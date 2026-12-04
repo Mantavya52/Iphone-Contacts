@@ -46,6 +46,14 @@
     <color name="glass_sheen_top">#70FFFFFF</color>
     <color name="glass_sheen_bottom">#00FFFFFF</color>
 
+    <color name="glass_filter_tint_top">#E6D2F3FF</color>
+    <color name="glass_filter_tint_mid">#D49CE2FC</color>
+    <color name="glass_filter_tint_bottom">#DE7AD3F6</color>
+    <color name="glass_filter_tint_rim_top">#FFFFFFFF</color>
+    <color name="glass_filter_tint_rim_mid">#9958BEEB</color>
+    <color name="glass_filter_tint_rim_bottom">#DDFFFFFF</color>
+    <color name="glass_filter_tint_icon">#0068B8</color>
+
     <color name="glass_lens_top">#E8DCE2EE</color>
     <color name="glass_lens_bottom">#F0C9D2E2</color>
     <color name="glass_lens_stroke">#E6FFFFFF</color>

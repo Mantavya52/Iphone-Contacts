@@ -5,10 +5,10 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.ArrayAdapter;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -24,6 +24,7 @@ import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
+import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.List;
@@ -38,6 +39,9 @@ public class CallsFragment extends Fragment {
     private RecentsAdapter adapter;
     private boolean isEditMode = false;
     private boolean isPopoverVisible = false;
+    private LiquidGlassHelper.GlassButtonTintController filterButtonTintController;
+    private LiquidMorphPopoverHelper popoverMorphHelper;
+    private OnBackPressedCallback popoverBackCallback;
 
     @Nullable
     @Override
@@ -53,7 +57,49 @@ public class CallsFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         IosAnimHelper.applySpringTouch(binding.btnEditCalls);
-        IosAnimHelper.applySpringTouch(binding.btnCallsFilter);
+        filterButtonTintController = new LiquidGlassHelper.GlassButtonTintController(binding.btnCallsFilter);
+        IosAnimHelper.applySpringTouch(binding.btnCallsFilter, pressed -> {
+            if (filterButtonTintController != null) {
+                filterButtonTintController.setPressed(pressed);
+            }
+        });
+
+        popoverBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isVisible() && !isHidden() && isPopoverVisible) {
+                    hidePopover();
+                } else {
+                    setEnabled(false);
+                }
+            }
+        };
+
+        popoverMorphHelper = LiquidMorphPopoverHelper.attach(
+                binding.popoverScrim,
+                binding.filterPopoverCard,
+                binding.btnCallsFilter);
+        popoverMorphHelper.setAnchorTintController(filterButtonTintController);
+        popoverMorphHelper.setMorphListener(new LiquidMorphPopoverHelper.MorphListener() {
+            @Override
+            public void onOpenStart() {
+                if (binding != null) {
+                    LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, true, 16f);
+                    LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, true, 16f);
+                }
+            }
+
+            @Override
+            public void onCloseEnd() {
+                if (binding != null) {
+                    LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, false, 0f);
+                    LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, false, 0f);
+                }
+                if (popoverBackCallback != null) {
+                    popoverBackCallback.setEnabled(false);
+                }
+            }
+        });
 
         adapter = new RecentsAdapter(
                 true,
@@ -235,6 +281,10 @@ public class CallsFragment extends Fragment {
             }
 
             updateSegmentIndicator(filter, true);
+            if (filterButtonTintController != null) {
+                filterButtonTintController.setActive(
+                        filter != null && filter != MainViewModel.CallFilterType.ALL);
+            }
         });
     }
 
@@ -288,51 +338,27 @@ public class CallsFragment extends Fragment {
     }
 
     private void showPopover() {
+        if (binding == null || popoverMorphHelper == null) {
+            return;
+        }
         isPopoverVisible = true;
-        LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, true, 16f);
-        LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, true, 16f);
-        binding.popoverScrim.setAlpha(0f);
-        binding.popoverScrim.setVisibility(View.VISIBLE);
-        binding.popoverScrim.animate().alpha(1f).setDuration(180).start();
-        binding.filterPopoverCard.setAlpha(0f);
-        binding.filterPopoverCard.setScaleX(0.84f);
-        binding.filterPopoverCard.setScaleY(0.84f);
-        binding.filterPopoverCard.post(() -> {
-            if (binding == null) {
-                return;
-            }
-            binding.filterPopoverCard.setPivotX(binding.filterPopoverCard.getWidth());
-            binding.filterPopoverCard.setPivotY(0f);
-            binding.filterPopoverCard.animate()
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(220)
-                    .setInterpolator(new OvershootInterpolator(1.08f))
-                    .start();
-        });
+        if (popoverBackCallback != null) {
+            popoverBackCallback.remove();
+            requireActivity().getOnBackPressedDispatcher().addCallback(
+                    getViewLifecycleOwner(), popoverBackCallback);
+            popoverBackCallback.setEnabled(true);
+        }
+        popoverMorphHelper.show();
     }
 
     private void hidePopover() {
-        if (!isPopoverVisible) {
+        if (!isPopoverVisible && (popoverMorphHelper == null || !popoverMorphHelper.isShowingOrOpening())) {
             return;
         }
         isPopoverVisible = false;
-        LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, false, 0f);
-        LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, false, 0f);
-        binding.popoverScrim.animate().alpha(0f).setDuration(150).start();
-        binding.filterPopoverCard.animate()
-                .alpha(0f)
-                .scaleX(0.86f)
-                .scaleY(0.86f)
-                .setDuration(150)
-                .withEndAction(() -> {
-                    if (binding != null) {
-                        binding.popoverScrim.setVisibility(View.GONE);
-                        binding.popoverScrim.setAlpha(1f);
-                    }
-                })
-                .start();
+        if (popoverMorphHelper != null) {
+            popoverMorphHelper.dismiss();
+        }
     }
 
     private void showAllFavoritesDialog() {
@@ -373,7 +399,38 @@ public class CallsFragment extends Fragment {
     }
 
     @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (hidden) {
+            isPopoverVisible = false;
+            if (popoverMorphHelper != null) {
+                popoverMorphHelper.dismissImmediate();
+            }
+            if (popoverBackCallback != null) {
+                popoverBackCallback.setEnabled(false);
+            }
+            if (binding != null) {
+                LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, false, 0f);
+                LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, false, 0f);
+            }
+        }
+    }
+
+    @Override
     public void onDestroyView() {
+        if (popoverBackCallback != null) {
+            popoverBackCallback.setEnabled(false);
+            popoverBackCallback.remove();
+            popoverBackCallback = null;
+        }
+        if (popoverMorphHelper != null) {
+            popoverMorphHelper.release();
+            popoverMorphHelper = null;
+        }
+        if (filterButtonTintController != null) {
+            filterButtonTintController.release();
+            filterButtonTintController = null;
+        }
         super.onDestroyView();
         binding = null;
     }

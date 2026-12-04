@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="glass_radius_capsule">32dp</dimen>
+    <dimen name="glass_radius_pill">22dp</dimen>
+    <dimen name="glass_radius_card">24dp</dimen>
+    <dimen name="glass_radius_popover">28dp</dimen>
+    <dimen name="glass_radius_search">21dp</dimen>
+
+    <dimen name="ios_screen_horizontal_padding">16dp</dimen>
+    <dimen name="ios_header_bar_height">60dp</dimen>
+    <dimen name="ios_bottom_dock_height">64dp</dimen>
+    <dimen name="ios_list_bottom_clearance">112dp</dimen>
+
+    <dimen name="keypad_key_size">78dp</dimen>
+    <dimen name="keypad_key_spacing">22dp</dimen>
+    <dimen name="keypad_row_spacing">14dp</dimen>
+    <dimen name="detail_avatar_size">148dp</dimen>
+    <dimen name="detail_action_size">60dp</dimen>
+</resources>

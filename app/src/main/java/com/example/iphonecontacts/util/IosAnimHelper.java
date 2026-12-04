@@ -8,6 +8,8 @@ import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 
+import androidx.annotation.Nullable;
+
 import com.example.iphonecontacts.R;
 
 /**
@@ -15,17 +17,32 @@ import com.example.iphonecontacts.R;
  */
 public final class IosAnimHelper {
 
+    /**
+     * Optional callback notified on spring press/release transitions.
+     */
+    public interface OnSpringTouchListener {
+        void onTouchStateChanged(boolean pressed);
+    }
+
     private IosAnimHelper() {
     }
 
     @SuppressLint("ClickableViewAccessibility")
     public static void applySpringTouch(View view) {
+        applySpringTouch(view, null);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    public static void applySpringTouch(View view, @Nullable OnSpringTouchListener listener) {
         if (view == null) {
             return;
         }
         view.setOnTouchListener((v, event) -> {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    if (listener != null) {
+                        listener.onTouchStateChanged(true);
+                    }
                     v.animate()
                             .scaleX(0.94f)
                             .scaleY(0.94f)
@@ -36,6 +53,9 @@ public final class IosAnimHelper {
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    if (listener != null) {
+                        listener.onTouchStateChanged(false);
+                    }
                     v.animate()
                             .scaleX(1.0f)
                             .scaleY(1.0f)
