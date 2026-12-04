@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Core iOS Colors (Dark) -->
+    <color name="ios_bg_grouped">#000000</color>
+    <color name="ios_bg_primary">#000000</color>
+    <color name="ios_surface_card">#1C1C1E</color>
+    <color name="ios_surface_pill">#242426</color>
+    <color name="ios_surface_pill_stroke">#38383A</color>
+    <color name="ios_surface_active_tab">#333336</color>
+    <color name="ios_surface_keypad">#2C2C2E</color>
+    <color name="ios_surface_keypad_pressed">#48484A</color>
+    <color name="ios_surface_favorite">#2C2C2E</color>
+    <color name="ios_surface_call_btn">#2C2C2E</color>
+    <color name="ios_surface_popover">#252528</color>
+
+    <color name="ios_text_primary">#FFFFFF</color>
+    <color name="ios_text_secondary">#8E8E93</color>
+    <color name="ios_text_tertiary">#636366</color>
+
+    <color name="ios_blue">#0A84FF</color>
+    <color name="ios_green">#30D158</color>
+    <color name="ios_red">#FF453A</color>
+    <color name="ios_avatar_monogram">#6E7694</color>
+    <color name="ios_avatar_unknown">#636A80</color>
+
+    <color name="ios_divider">#38383A</color>
+    <color name="ios_chevron">#545458</color>
+    <color name="ios_collapse_circle">#636366</color>
+    <color name="ios_scrim">#66000000</color>
+
+    <!-- Contact Detail defaults -->
+    <color name="ios_detail_fallback_top">#594A36</color>
+    <color name="ios_detail_fallback_bottom">#382E22</color>
+    <color name="ios_detail_card_overlay">#24FFFFFF</color>
+    <color name="ios_detail_btn_overlay">#2CFFFFFF</color>
+    <color name="ios_detail_divider">#2EFFFFFF</color>
+    <color name="ios_detail_nav_pill">#2EFFFFFF</color>
+</resources>

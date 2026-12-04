@@ -1,0 +1,395 @@
+package com.example.iphonecontacts.ui.main;
+
+import android.app.Application;
+import android.provider.CallLog;
+import android.text.TextUtils;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+
+import com.example.iphonecontacts.data.model.CallLogItem;
+import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.model.ContactAccountGroup;
+import com.example.iphonecontacts.data.model.FavoriteContact;
+import com.example.iphonecontacts.data.repository.CallLogRepository;
+import com.example.iphonecontacts.data.repository.ContactsRepository;
+import com.example.iphonecontacts.util.PhoneFormatUtils;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Shared ViewModel across MainActivity tabs so 1,500+ contacts and call logs load once
+ * and filter instantaneously across Lists, Directory, Calls, and Search.
+ */
+public class MainViewModel extends AndroidViewModel {
+
+    public enum CallLayoutMode {
+        CLASSIC,
+        UNIFIED
+    }
+
+    public enum CallFilterType {
+        ALL,
+        MISSED,
+        VOICEMAIL,
+        SPAM
+    }
+
+    private final ContactsRepository contactsRepository;
+    private final CallLogRepository callLogRepository;
+
+    private final MutableLiveData<List<Contact>> allContactsLive = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<List<ContactAccountGroup>> accountGroupsLive = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<Contact> myCardLive = new MutableLiveData<>(null);
+
+    private final MutableLiveData<List<CallLogItem>> filteredCallsLive = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<List<FavoriteContact>> favoritesGridLive = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<List<Contact>> allFavoritesLive = new MutableLiveData<>(Collections.emptyList());
+
+    private final MutableLiveData<CallLayoutMode> callLayoutModeLive = new MutableLiveData<>(CallLayoutMode.UNIFIED);
+    private final MutableLiveData<CallFilterType> callFilterTypeLive = new MutableLiveData<>(CallFilterType.ALL);
+
+    private final MutableLiveData<String> selectedAccountFilterLive = new MutableLiveData<>("");
+    private final MutableLiveData<String> selectedAccountTitleLive = new MutableLiveData<>("Contacts");
+    private final MutableLiveData<Boolean> permissionsGrantedLive = new MutableLiveData<>(false);
+
+    private List<CallLogItem> allCallsCache = new ArrayList<>();
+    private Map<String, Contact> phoneLookupCache = new HashMap<>();
+    private final Set<Long> dismissedAutoFavorites = new HashSet<>();
+
+    public MainViewModel(@NonNull Application application) {
+        super(application);
+        this.contactsRepository = new ContactsRepository(application);
+        this.callLogRepository = new CallLogRepository(application);
+    }
+
+    public LiveData<List<Contact>> getAllContacts() {
+        return allContactsLive;
+    }
+
+    public LiveData<List<ContactAccountGroup>> getAccountGroups() {
+        return accountGroupsLive;
+    }
+
+    public LiveData<Contact> getMyCard() {
+        return myCardLive;
+    }
+
+    public LiveData<List<CallLogItem>> getFilteredCalls() {
+        return filteredCallsLive;
+    }
+
+    public LiveData<List<FavoriteContact>> getFavoritesGrid() {
+        return favoritesGridLive;
+    }
+
+    public LiveData<List<Contact>> getAllFavorites() {
+        return allFavoritesLive;
+    }
+
+    public LiveData<CallLayoutMode> getCallLayoutMode() {
+        return callLayoutModeLive;
+    }
+
+    public LiveData<CallFilterType> getCallFilterType() {
+        return callFilterTypeLive;
+    }
+
+    public LiveData<String> getSelectedAccountFilter() {
+        return selectedAccountFilterLive;
+    }
+
+    public LiveData<String> getSelectedAccountTitle() {
+        return selectedAccountTitleLive;
+    }
+
+    public LiveData<Boolean> getPermissionsGranted() {
+        return permissionsGrantedLive;
+    }
+
+    public void setPermissionsGranted(boolean granted) {
+        permissionsGrantedLive.setValue(granted);
+    }
+
+    public void refreshAllData() {
+        contactsRepository.loadAllContacts(snapshot -> {
+            phoneLookupCache = snapshot.phoneLookupMap;
+            allContactsLive.postValue(snapshot.contacts);
+            accountGroupsLive.postValue(snapshot.accountGroups);
+            myCardLive.postValue(snapshot.myCard);
+
+            buildFavorites(snapshot.contacts);
+
+            callLogRepository.loadCallLogs(phoneLookupCache, items -> {
+                allCallsCache = items;
+                applyCallFilterPost();
+            });
+        });
+    }
+
+    public void setSelectedAccount(ContactAccountGroup group) {
+        if (group == null || group.isAllContacts) {
+            selectedAccountFilterLive.setValue("");
+            selectedAccountTitleLive.setValue("Contacts");
+        } else {
+            selectedAccountFilterLive.setValue(group.accountName);
+            selectedAccountTitleLive.setValue(group.rowTitle);
+        }
+    }
+
+    public List<Contact> getContactsForActiveAccount() {
+        List<Contact> all = allContactsLive.getValue();
+        if (all == null) {
+            return Collections.emptyList();
+        }
+        String filter = selectedAccountFilterLive.getValue();
+        if (TextUtils.isEmpty(filter)) {
+            return all;
+        }
+        List<Contact> filtered = new ArrayList<>();
+        for (Contact c : all) {
+            if (filter.equals(c.accountName)) {
+                filtered.add(c);
+            }
+        }
+        return filtered;
+    }
+
+    public void setCallLayoutMode(CallLayoutMode mode) {
+        callLayoutModeLive.setValue(mode);
+        if (mode == CallLayoutMode.CLASSIC) {
+            CallFilterType current = callFilterTypeLive.getValue();
+            if (current != CallFilterType.ALL && current != CallFilterType.MISSED) {
+                setCallFilterType(CallFilterType.ALL);
+            }
+        }
+    }
+
+    public void setCallFilterType(CallFilterType filterType) {
+        callFilterTypeLive.setValue(filterType);
+        applyCallFilterPost();
+    }
+
+    public void setContactStarred(long contactId, boolean starred) {
+        if (starred) {
+            dismissedAutoFavorites.remove(contactId);
+        }
+        contactsRepository.setContactStarred(contactId, starred, this::refreshAllData);
+    }
+
+    public void addFavorites(List<Long> contactIds) {
+        if (contactIds == null || contactIds.isEmpty()) {
+            return;
+        }
+        for (Long id : contactIds) {
+            if (id != null && id > 0) {
+                dismissedAutoFavorites.remove(id);
+            }
+        }
+        contactsRepository.setContactsStarred(contactIds, true, this::refreshAllData);
+    }
+
+    public void removeFavorite(Contact contact) {
+        if (contact == null || contact.id <= 0) {
+            return;
+        }
+        dismissedAutoFavorites.add(contact.id);
+        if (contact.starred) {
+            contactsRepository.setContactStarred(contact.id, false, this::refreshAllData);
+        } else {
+            List<Contact> currentContacts = allContactsLive.getValue();
+            if (currentContacts != null) {
+                buildFavorites(currentContacts);
+            }
+        }
+    }
+
+    public void deleteCallItem(CallLogItem item) {
+        callLogRepository.deleteCallLogItem(item, this::refreshAllData);
+    }
+
+    public void addCustomList(String name) {
+        contactsRepository.addCustomList(name, this::refreshAllData);
+    }
+
+    public void removeCustomList(String name) {
+        contactsRepository.removeCustomList(name, this::refreshAllData);
+    }
+
+    public Contact findContactByPhone(String phone) {
+        if (TextUtils.isEmpty(phone) || phoneLookupCache == null) {
+            return null;
+        }
+        return phoneLookupCache.get(PhoneFormatUtils.matchKey(phone));
+    }
+
+    public List<CallLogItem> searchCalls(String query) {
+        if (allCallsCache == null) {
+            return Collections.emptyList();
+        }
+        if (TextUtils.isEmpty(query)) {
+            return allCallsCache;
+        }
+        String q = query.trim().toLowerCase();
+        String qDigits = PhoneFormatUtils.normalizeDigits(q);
+        List<CallLogItem> matches = new ArrayList<>();
+        for (CallLogItem item : allCallsCache) {
+            String title = item.getTitleText().toLowerCase();
+            String numDigits = PhoneFormatUtils.normalizeDigits(item.number);
+            if (title.contains(q)
+                    || (!TextUtils.isEmpty(qDigits) && numDigits.contains(qDigits))
+                    || (item.number != null && item.number.toLowerCase().contains(q))) {
+                matches.add(item);
+            }
+        }
+        return matches;
+    }
+
+    public List<Contact> searchContacts(String query) {
+        List<Contact> all = allContactsLive.getValue();
+        if (all == null) {
+            return Collections.emptyList();
+        }
+        if (TextUtils.isEmpty(query)) {
+            return Collections.emptyList();
+        }
+        String q = query.trim().toLowerCase();
+        String qDigits = PhoneFormatUtils.normalizeDigits(q);
+        List<Contact> matches = new ArrayList<>();
+        for (Contact c : all) {
+            boolean nameMatch = c.displayName != null && c.displayName.toLowerCase().contains(q);
+            boolean companyMatch = c.company != null && c.company.toLowerCase().contains(q);
+            boolean phoneMatch = false;
+            if (!TextUtils.isEmpty(qDigits)) {
+                for (Contact.PhoneEntry p : c.phones) {
+                    if (PhoneFormatUtils.normalizeDigits(p.number).contains(qDigits)) {
+                        phoneMatch = true;
+                        break;
+                    }
+                }
+            }
+            if (nameMatch || companyMatch || phoneMatch) {
+                matches.add(c);
+            }
+        }
+        return matches;
+    }
+
+    private void applyCallFilterPost() {
+        CallFilterType filter = callFilterTypeLive.getValue();
+        if (filter == null) {
+            filter = CallFilterType.ALL;
+        }
+        List<CallLogItem> filtered = new ArrayList<>();
+        for (CallLogItem item : allCallsCache) {
+            switch (filter) {
+                case ALL:
+                    filtered.add(item);
+                    break;
+                case MISSED:
+                    if (item.callType == CallLog.Calls.MISSED_TYPE
+                            || item.callType == CallLog.Calls.REJECTED_TYPE) {
+                        filtered.add(item);
+                    }
+                    break;
+                case VOICEMAIL:
+                    if (item.callType == CallLog.Calls.VOICEMAIL_TYPE) {
+                        filtered.add(item);
+                    }
+                    break;
+                case SPAM:
+                    if (item.isSpam || item.callType == CallLog.Calls.BLOCKED_TYPE) {
+                        filtered.add(item);
+                    }
+                    break;
+            }
+        }
+        filteredCallsLive.postValue(filtered);
+    }
+
+    private void buildFavorites(List<Contact> contacts) {
+        List<Contact> starred = new ArrayList<>();
+        List<Contact> frequent = new ArrayList<>();
+        for (Contact c : contacts) {
+            if (TextUtils.isEmpty(c.getPrimaryPhone())) {
+                continue;
+            }
+            if (c.starred) {
+                starred.add(c);
+            } else if (c.timesContacted > 0 && !dismissedAutoFavorites.contains(c.id)) {
+                frequent.add(c);
+            }
+        }
+        Collections.sort(frequent, new Comparator<Contact>() {
+            @Override
+            public int compare(Contact a, Contact b) {
+                return Integer.compare(b.timesContacted, a.timesContacted);
+            }
+        });
+
+        List<Contact> combined = new ArrayList<>(starred);
+        Set<Long> seen = new HashSet<>();
+        for (Contact c : starred) {
+            seen.add(c.id);
+        }
+        for (Contact c : frequent) {
+            if (!seen.contains(c.id)) {
+                combined.add(c);
+                seen.add(c.id);
+            }
+        }
+        // If user has fewer than 8 starred/frequent, top up with contacts that have photos or numbers
+        if (combined.size() < 8) {
+            for (Contact c : contacts) {
+                if (!seen.contains(c.id) && !dismissedAutoFavorites.contains(c.id)
+                        && !TextUtils.isEmpty(c.getPrimaryPhone()) && !TextUtils.isEmpty(c.photoUri)) {
+                    combined.add(c);
+                    seen.add(c.id);
+                }
+                if (combined.size() >= 12) {
+                    break;
+                }
+            }
+        }
+        if (combined.size() < 8) {
+            for (Contact c : contacts) {
+                if (!seen.contains(c.id) && !dismissedAutoFavorites.contains(c.id)
+                        && !TextUtils.isEmpty(c.getPrimaryPhone())) {
+                    combined.add(c);
+                    seen.add(c.id);
+                }
+                if (combined.size() >= 12) {
+                    break;
+                }
+            }
+        }
+
+        allFavoritesLive.postValue(combined);
+
+        List<FavoriteContact> grid = new ArrayList<>();
+        if (combined.size() <= 7) {
+            for (Contact c : combined) {
+                grid.add(new FavoriteContact(c));
+            }
+        } else {
+            for (int i = 0; i < 7; i++) {
+                grid.add(new FavoriteContact(combined.get(i)));
+            }
+            List<Contact> collage = new ArrayList<>();
+            for (int i = 7; i < Math.min(combined.size(), 11); i++) {
+                collage.add(combined.get(i));
+            }
+            grid.add(new FavoriteContact(collage));
+        }
+        favoritesGridLive.postValue(grid);
+    }
+}

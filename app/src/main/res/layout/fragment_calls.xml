@@ -1,0 +1,443 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ios_bg_primary">
+
+    <!-- Top Header Bar -->
+    <RelativeLayout
+        android:id="@+id/header_calls"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_alignParentTop="true"
+        android:paddingHorizontal="16dp">
+
+        <TextView
+            android:id="@+id/btn_edit_calls"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_header_pill"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="66dp"
+            android:paddingHorizontal="16dp"
+            android:text="@string/edit"
+            android:textColor="@color/ios_text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_calls_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:text="@string/calls_title"
+            android:textColor="@color/ios_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- Classic Mode All / Missed Segmented Pill -->
+        <RelativeLayout
+            android:id="@+id/segmented_calls_filter"
+            android:layout_width="148dp"
+            android:layout_height="38dp"
+            android:layout_centerInParent="true"
+            android:background="@drawable/bg_header_pill"
+            android:elevation="2dp"
+            android:padding="3dp"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/seg_active_indicator"
+                android:layout_width="71dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_active_tab_pill" />
+
+            <LinearLayout
+                android:id="@+id/seg_tabs_row"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:weightSum="2">
+
+                <TextView
+                    android:id="@+id/btn_seg_all"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/filter_all"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_seg_missed"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/filter_missed"
+                    android:textColor="@color/ios_text_secondary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </RelativeLayout>
+
+        <FrameLayout
+            android:id="@+id/btn_calls_filter"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_header_circle"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/filter_calls"
+                android:src="@drawable/ic_filter_lines"
+                app:tint="@color/ios_text_primary" />
+        </FrameLayout>
+    </RelativeLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_calls"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/header_calls"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingBottom="104dp" />
+
+    <TextView
+        android:id="@+id/tv_calls_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:text="@string/no_calls"
+        android:textColor="@color/ios_text_secondary"
+        android:textSize="16sp"
+        android:visibility="gone" />
+
+    <!-- Animated Floating Filter & Layout Popover (Image 7) -->
+    <RelativeLayout
+        android:id="@+id/popover_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:elevation="12dp"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/filter_popover_card"
+            android:layout_width="242dp"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_popover_card"
+            android:clickable="true"
+            android:elevation="14dp"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:paddingTop="18dp"
+            android:paddingBottom="8dp">
+
+            <!-- Classic vs Unified Mode Selector -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingBottom="16dp"
+                android:weightSum="2">
+
+                <!-- Classic -->
+                <LinearLayout
+                    android:id="@+id/opt_layout_classic"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iv_wireframe_classic"
+                        android:layout_width="50dp"
+                        android:layout_height="82dp"
+                        android:contentDescription="@string/classic"
+                        android:src="@drawable/ic_wireframe_classic" />
+
+                    <TextView
+                        android:id="@+id/tv_label_classic"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/classic"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="13sp" />
+
+                    <FrameLayout
+                        android:id="@+id/radio_classic"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_radio_unselected">
+
+                        <ImageView
+                            android:id="@+id/iv_check_classic"
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_check"
+                            android:visibility="gone"
+                            app:tint="@color/white" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- Unified -->
+                <LinearLayout
+                    android:id="@+id/opt_layout_unified"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iv_wireframe_unified"
+                        android:layout_width="50dp"
+                        android:layout_height="82dp"
+                        android:contentDescription="@string/unified"
+                        android:src="@drawable/ic_wireframe_unified" />
+
+                    <TextView
+                        android:id="@+id/tv_label_unified"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/unified"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="13sp" />
+
+                    <FrameLayout
+                        android:id="@+id/radio_unified"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_radio_selected">
+
+                        <ImageView
+                            android:id="@+id/iv_check_unified"
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_check"
+                            app:tint="@color/white" />
+                    </FrameLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.6dp"
+                android:background="@color/ios_divider" />
+
+            <!-- Filter: Calls -->
+            <LinearLayout
+                android:id="@+id/opt_filter_calls"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
+
+                <ImageView
+                    android:id="@+id/iv_chk_calls"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_check"
+                    app:tint="@color/ios_text_primary" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="12dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_phone_outline"
+                    app:tint="@color/ios_text_primary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="@string/filter_calls"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <!-- Filter: Missed -->
+            <LinearLayout
+                android:id="@+id/opt_filter_missed"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
+
+                <ImageView
+                    android:id="@+id/iv_chk_missed"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_check"
+                    android:visibility="invisible"
+                    app:tint="@color/ios_text_primary" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="12dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_call_missed"
+                    app:tint="@color/ios_text_primary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="@string/filter_missed"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <!-- Filter: Voicemail -->
+            <LinearLayout
+                android:id="@+id/opt_filter_voicemail"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
+
+                <ImageView
+                    android:id="@+id/iv_chk_voicemail"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_check"
+                    android:visibility="invisible"
+                    app:tint="@color/ios_text_primary" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="12dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_voicemail"
+                    app:tint="@color/ios_text_primary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="@string/filter_voicemail"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <!-- Filter: Spam -->
+            <LinearLayout
+                android:id="@+id/opt_filter_spam"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
+
+                <ImageView
+                    android:id="@+id/iv_chk_spam"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_check"
+                    android:visibility="invisible"
+                    app:tint="@color/ios_text_primary" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="12dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_spam_trash"
+                    app:tint="@color/ios_text_primary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="@string/filter_spam"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.6dp"
+                android:layout_marginTop="4dp"
+                android:background="@color/ios_divider" />
+
+            <TextView
+                android:id="@+id/opt_manage_filtering"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="44dp"
+                android:text="@string/manage_filtering"
+                android:textColor="@color/ios_text_primary"
+                android:textSize="16sp" />
+
+        </LinearLayout>
+    </RelativeLayout>
+
+</RelativeLayout>
