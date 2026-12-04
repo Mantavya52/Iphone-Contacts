@@ -118,6 +118,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             } else {
                 hh.binding.rvFavoritesGrid.setVisibility(View.GONE);
             }
+            hh.binding.tvRecentsHeading.setVisibility(showFavoritesGrid ? View.VISIBLE : View.GONE);
             return;
         }
 

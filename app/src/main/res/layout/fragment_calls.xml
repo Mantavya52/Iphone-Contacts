@@ -5,13 +5,20 @@
     android:layout_height="match_parent"
     android:background="@color/ios_bg_primary">
 
-    <!-- Top Header Bar -->
-    <RelativeLayout
-        android:id="@+id/header_calls"
+    <!-- Top Header Container (Bar + Classic Recents Title & Search) -->
+    <LinearLayout
+        android:id="@+id/top_header_container"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:paddingHorizontal="16dp">
+        android:orientation="vertical">
+
+        <!-- Top Header Bar -->
+        <RelativeLayout
+            android:id="@+id/header_calls"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:paddingHorizontal="16dp">
 
         <TextView
             android:id="@+id/btn_edit_calls"
@@ -39,7 +46,8 @@
             android:text="@string/calls_title"
             android:textColor="@color/ios_text_primary"
             android:textSize="18sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <!-- Classic Mode All / Missed Segmented Pill -->
         <RelativeLayout
@@ -50,7 +58,7 @@
             android:background="@drawable/bg_header_pill"
             android:elevation="2dp"
             android:padding="3dp"
-            android:visibility="gone">
+            android:visibility="visible">
 
             <View
                 android:id="@+id/seg_active_indicator"
@@ -112,13 +120,70 @@
                 android:src="@drawable/ic_filter_lines"
                 app:tint="@color/ios_text_primary" />
         </FrameLayout>
-    </RelativeLayout>
+        </RelativeLayout>
+
+        <!-- Classic Mode Large Recents Title -->
+        <TextView
+            android:id="@+id/tv_recents_classic_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/recents_title"
+            android:textColor="@color/ios_text_primary"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:visibility="visible" />
+
+        <!-- Classic Mode Top Search Bar -->
+        <LinearLayout
+            android:id="@+id/inline_search_calls"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_active_tab_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:visibility="visible">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_search"
+                app:tint="@color/ios_text_secondary" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/search_hint"
+                android:textColor="@color/ios_text_secondary"
+                android:textSize="16sp" />
+
+            <ImageView
+                android:id="@+id/btn_voice_search_calls"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:clickable="true"
+                android:contentDescription="Voice search"
+                android:focusable="true"
+                android:src="@drawable/ic_mic"
+                app:tint="@color/ios_text_secondary" />
+        </LinearLayout>
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_calls"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/header_calls"
+        android:layout_below="@id/top_header_container"
         android:clipToPadding="false"
         android:overScrollMode="always"
         android:paddingBottom="104dp" />
@@ -186,7 +251,7 @@
                         android:layout_width="50dp"
                         android:layout_height="82dp"
                         android:contentDescription="@string/classic"
-                        android:src="@drawable/ic_wireframe_classic" />
+                        android:src="@drawable/ic_wireframe_classic_selected" />
 
                     <TextView
                         android:id="@+id/tv_label_classic"
@@ -202,7 +267,7 @@
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_radio_unselected">
+                        android:background="@drawable/bg_radio_selected">
 
                         <ImageView
                             android:id="@+id/iv_check_classic"
@@ -211,7 +276,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_check"
-                            android:visibility="gone"
+                            android:visibility="visible"
                             app:tint="@color/white" />
                     </FrameLayout>
                 </LinearLayout>
@@ -232,7 +297,7 @@
                         android:layout_width="50dp"
                         android:layout_height="82dp"
                         android:contentDescription="@string/unified"
-                        android:src="@drawable/ic_wireframe_unified" />
+                        android:src="@drawable/ic_wireframe_unified_unselected" />
 
                     <TextView
                         android:id="@+id/tv_label_unified"
@@ -248,7 +313,7 @@
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_radio_selected">
+                        android:background="@drawable/bg_radio_unselected">
 
                         <ImageView
                             android:id="@+id/iv_check_unified"
@@ -257,6 +322,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_check"
+                            android:visibility="gone"
                             app:tint="@color/white" />
                     </FrameLayout>
                 </LinearLayout>

@@ -142,6 +142,18 @@ public class CallsFragment extends Fragment {
         binding.btnSegMissed.setOnClickListener(v ->
                 viewModel.setCallFilterType(MainViewModel.CallFilterType.MISSED));
 
+        IosAnimHelper.applySpringTouch(binding.inlineSearchCalls);
+        binding.inlineSearchCalls.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).openSearch();
+            }
+        });
+        binding.btnVoiceSearchCalls.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).openSearch(true);
+            }
+        });
+
         observeViewModel();
     }
 
@@ -156,15 +168,21 @@ public class CallsFragment extends Fragment {
         viewModel.getCallLayoutMode().observe(getViewLifecycleOwner(), mode -> {
             boolean unified = mode == MainViewModel.CallLayoutMode.UNIFIED;
             adapter.setShowFavoritesGrid(unified);
+            binding.ivWireframeClassic.setImageResource(
+                    unified ? R.drawable.ic_wireframe_classic : R.drawable.ic_wireframe_classic_selected);
             binding.radioClassic.setBackgroundResource(
                     unified ? R.drawable.bg_radio_unselected : R.drawable.bg_radio_selected);
             binding.ivCheckClassic.setVisibility(unified ? View.GONE : View.VISIBLE);
+            binding.ivWireframeUnified.setImageResource(
+                    unified ? R.drawable.ic_wireframe_unified : R.drawable.ic_wireframe_unified_unselected);
             binding.radioUnified.setBackgroundResource(
                     unified ? R.drawable.bg_radio_selected : R.drawable.bg_radio_unselected);
             binding.ivCheckUnified.setVisibility(unified ? View.VISIBLE : View.GONE);
 
             binding.tvCallsTitle.setVisibility(unified ? View.VISIBLE : View.GONE);
             binding.segmentedCallsFilter.setVisibility(unified ? View.GONE : View.VISIBLE);
+            binding.tvRecentsClassicTitle.setVisibility(unified ? View.GONE : View.VISIBLE);
+            binding.inlineSearchCalls.setVisibility(unified ? View.GONE : View.VISIBLE);
             if (!unified) {
                 binding.segTabsRow.post(() -> updateSegmentIndicator(
                         viewModel.getCallFilterType().getValue(), false));

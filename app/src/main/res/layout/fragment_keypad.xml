@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/ios_bg_primary"
-    android:paddingBottom="96dp">
+    android:paddingBottom="115dp">
 
     <!-- Top Dialed Number Display + Add Number -->
     <LinearLayout

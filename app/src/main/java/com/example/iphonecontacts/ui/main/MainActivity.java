@@ -20,7 +20,6 @@ import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.iphonecontacts.R;
-import com.example.iphonecontacts.data.model.ContactAccountGroup;
 import com.example.iphonecontacts.databinding.ActivityMainBinding;
 import com.example.iphonecontacts.ui.calls.CallsFragment;
 import com.example.iphonecontacts.ui.contacts.ContactsDirectoryFragment;
@@ -29,13 +28,12 @@ import com.example.iphonecontacts.ui.detail.ContactDetailActivity;
 import com.example.iphonecontacts.ui.favorites.FavoriteContactsPickerFragment;
 import com.example.iphonecontacts.ui.favorites.FavoritesFragment;
 import com.example.iphonecontacts.ui.keypad.KeypadFragment;
-import com.example.iphonecontacts.ui.lists.ListsFragment;
 import com.example.iphonecontacts.ui.search.SearchFragment;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
 
 /**
- * Single host Activity managing Calls, Contacts (Lists -> Directory), Keypad, and Search fragments
+ * Single host Activity managing Calls, Contacts Directory, Keypad, and Search fragments
  * with a persistent floating iOS pill navigation bar and detached circular Search button.
  */
 public class MainActivity extends AppCompatActivity {
@@ -50,16 +48,14 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private MainViewModel viewModel;
 
-    private Tab currentTab = Tab.CONTACTS;
-    private boolean isShowingDirectory = false;
+    private Tab currentTab = Tab.CALLS;
     private boolean isSearchOpen = false;
     private boolean isFavoritePickerOpen = false;
-    private boolean isClassicMode = false;
+    private boolean isClassicMode = true;
 
     private FavoritesFragment favoritesFragment;
     private FavoriteContactsPickerFragment favoritePickerFragment;
     private CallsFragment callsFragment;
-    private ListsFragment listsFragment;
     private ContactsDirectoryFragment directoryFragment;
     private KeypadFragment keypadFragment;
     private SearchFragment searchFragment;
@@ -131,13 +127,7 @@ public class MainActivity extends AppCompatActivity {
 
         binding.tabFavorites.setOnClickListener(v -> selectTab(Tab.FAVORITES));
         binding.tabCalls.setOnClickListener(v -> selectTab(Tab.CALLS));
-        binding.tabContacts.setOnClickListener(v -> {
-            if (currentTab == Tab.CONTACTS && isShowingDirectory) {
-                navigateBackToLists();
-            } else {
-                selectTab(Tab.CONTACTS);
-            }
-        });
+        binding.tabContacts.setOnClickListener(v -> selectTab(Tab.CONTACTS));
         binding.tabKeypad.setOnClickListener(v -> selectTab(Tab.KEYPAD));
         binding.btnBottomSearch.setOnClickListener(v -> openSearch());
         binding.btnGrantPermission.setOnClickListener(v ->
@@ -180,7 +170,6 @@ public class MainActivity extends AppCompatActivity {
             favoritesFragment = new FavoritesFragment();
             favoritePickerFragment = new FavoriteContactsPickerFragment();
             callsFragment = new CallsFragment();
-            listsFragment = new ListsFragment();
             directoryFragment = new ContactsDirectoryFragment();
             keypadFragment = new KeypadFragment();
             searchFragment = new SearchFragment();
@@ -190,21 +179,18 @@ public class MainActivity extends AppCompatActivity {
                     .hide(favoritesFragment)
                     .add(R.id.fragment_container, favoritePickerFragment, "FAV_PICKER")
                     .hide(favoritePickerFragment)
-                    .add(R.id.fragment_container, callsFragment, "CALLS")
-                    .hide(callsFragment)
                     .add(R.id.fragment_container, directoryFragment, "DIR")
                     .hide(directoryFragment)
                     .add(R.id.fragment_container, keypadFragment, "KEYPAD")
                     .hide(keypadFragment)
                     .add(R.id.fragment_container, searchFragment, "SEARCH")
                     .hide(searchFragment)
-                    .add(R.id.fragment_container, listsFragment, "LISTS")
+                    .add(R.id.fragment_container, callsFragment, "CALLS")
                     .commitNow();
         } else {
             favoritesFragment = (FavoritesFragment) getSupportFragmentManager().findFragmentByTag("FAVORITES");
             favoritePickerFragment = (FavoriteContactsPickerFragment) getSupportFragmentManager().findFragmentByTag("FAV_PICKER");
             callsFragment = (CallsFragment) getSupportFragmentManager().findFragmentByTag("CALLS");
-            listsFragment = (ListsFragment) getSupportFragmentManager().findFragmentByTag("LISTS");
             directoryFragment = (ContactsDirectoryFragment) getSupportFragmentManager().findFragmentByTag("DIR");
             keypadFragment = (KeypadFragment) getSupportFragmentManager().findFragmentByTag("KEYPAD");
             searchFragment = (SearchFragment) getSupportFragmentManager().findFragmentByTag("SEARCH");
@@ -219,10 +205,8 @@ public class MainActivity extends AppCompatActivity {
                     closeFavoriteContactPicker();
                 } else if (isSearchOpen) {
                     closeSearch();
-                } else if (currentTab == Tab.CONTACTS && isShowingDirectory) {
-                    navigateBackToLists();
-                } else if (currentTab != Tab.CONTACTS) {
-                    selectTab(Tab.CONTACTS);
+                } else if (currentTab != Tab.CALLS) {
+                    selectTab(Tab.CALLS);
                 } else {
                     setEnabled(false);
                     getOnBackPressedDispatcher().onBackPressed();
@@ -254,11 +238,11 @@ public class MainActivity extends AppCompatActivity {
         } else if (tab == Tab.KEYPAD) {
             target = keypadFragment;
         } else {
-            target = isShowingDirectory ? directoryFragment : listsFragment;
+            target = directoryFragment;
         }
 
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
-        for (Fragment f : new Fragment[]{favoritesFragment, favoritePickerFragment, callsFragment, listsFragment, directoryFragment, keypadFragment, searchFragment}) {
+        for (Fragment f : new Fragment[]{favoritesFragment, favoritePickerFragment, callsFragment, directoryFragment, keypadFragment, searchFragment}) {
             if (f != null) {
                 if (f == target) {
                     tx.show(f);
@@ -271,29 +255,11 @@ public class MainActivity extends AppCompatActivity {
         updateTabIndicator(tab, true);
     }
 
-    public void openContactsDirectory(ContactAccountGroup group) {
-        viewModel.setSelectedAccount(group);
-        isShowingDirectory = true;
-        currentTab = Tab.CONTACTS;
-
-        getSupportFragmentManager().beginTransaction()
-                .setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left)
-                .hide(listsFragment)
-                .show(directoryFragment)
-                .commit();
-        updateTabIndicator(Tab.CONTACTS, true);
-    }
-
-    public void navigateBackToLists() {
-        isShowingDirectory = false;
-        getSupportFragmentManager().beginTransaction()
-                .setCustomAnimations(R.anim.slide_in_left, R.anim.slide_out_right)
-                .hide(directoryFragment)
-                .show(listsFragment)
-                .commit();
-    }
-
     public void openSearch() {
+        openSearch(false);
+    }
+
+    public void openSearch(boolean startVoice) {
         isSearchOpen = true;
         isFavoritePickerOpen = false;
         binding.bottomNavContainer.animate()
@@ -305,14 +271,14 @@ public class MainActivity extends AppCompatActivity {
 
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
         tx.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
-        for (Fragment f : new Fragment[]{favoritesFragment, favoritePickerFragment, callsFragment, listsFragment, directoryFragment, keypadFragment}) {
+        for (Fragment f : new Fragment[]{favoritesFragment, favoritePickerFragment, callsFragment, directoryFragment, keypadFragment}) {
             if (f != null) {
                 tx.hide(f);
             }
         }
         tx.show(searchFragment);
         tx.commitNowAllowingStateLoss();
-        searchFragment.onSearchActivated();
+        searchFragment.onSearchActivated(startVoice);
     }
 
     public void closeSearch() {
@@ -340,7 +306,7 @@ public class MainActivity extends AppCompatActivity {
 
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
         tx.setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left);
-        for (Fragment f : new Fragment[]{favoritesFragment, callsFragment, listsFragment, directoryFragment, keypadFragment, searchFragment}) {
+        for (Fragment f : new Fragment[]{favoritesFragment, callsFragment, directoryFragment, keypadFragment, searchFragment}) {
             if (f != null) {
                 tx.hide(f);
             }

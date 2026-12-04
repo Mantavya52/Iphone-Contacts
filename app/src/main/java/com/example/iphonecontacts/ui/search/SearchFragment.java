@@ -160,12 +160,20 @@ public class SearchFragment extends Fragment {
     }
 
     public void onSearchActivated() {
+        onSearchActivated(false);
+    }
+
+    public void onSearchActivated(boolean startVoice) {
         if (binding == null) {
             return;
         }
         showAllResults = false;
         binding.btnSeeAll.setText(R.string.see_all);
         updateSearchResults(binding.etSearch.getText().toString());
+        if (startVoice) {
+            launchVoiceInput();
+            return;
+        }
         binding.etSearch.postDelayed(() -> {
             if (binding == null || getActivity() == null) {
                 return;

@@ -1,6 +1,8 @@
 package com.example.iphonecontacts.ui.main;
 
 import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.provider.CallLog;
 import android.text.TextUtils;
 
@@ -44,8 +46,12 @@ public class MainViewModel extends AndroidViewModel {
         SPAM
     }
 
+    private static final String PREFS_NAME = "iphone_contacts_prefs";
+    private static final String KEY_CALL_LAYOUT_MODE = "call_layout_mode";
+
     private final ContactsRepository contactsRepository;
     private final CallLogRepository callLogRepository;
+    private final SharedPreferences prefs;
 
     private final MutableLiveData<List<Contact>> allContactsLive = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<ContactAccountGroup>> accountGroupsLive = new MutableLiveData<>(Collections.emptyList());
@@ -55,7 +61,7 @@ public class MainViewModel extends AndroidViewModel {
     private final MutableLiveData<List<FavoriteContact>> favoritesGridLive = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<Contact>> allFavoritesLive = new MutableLiveData<>(Collections.emptyList());
 
-    private final MutableLiveData<CallLayoutMode> callLayoutModeLive = new MutableLiveData<>(CallLayoutMode.UNIFIED);
+    private final MutableLiveData<CallLayoutMode> callLayoutModeLive = new MutableLiveData<>(CallLayoutMode.CLASSIC);
     private final MutableLiveData<CallFilterType> callFilterTypeLive = new MutableLiveData<>(CallFilterType.ALL);
 
     private final MutableLiveData<String> selectedAccountFilterLive = new MutableLiveData<>("");
@@ -70,6 +76,12 @@ public class MainViewModel extends AndroidViewModel {
         super(application);
         this.contactsRepository = new ContactsRepository(application);
         this.callLogRepository = new CallLogRepository(application);
+        this.prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String savedMode = prefs.getString(KEY_CALL_LAYOUT_MODE, CallLayoutMode.CLASSIC.name());
+        CallLayoutMode initialMode = CallLayoutMode.UNIFIED.name().equals(savedMode)
+                ? CallLayoutMode.UNIFIED
+                : CallLayoutMode.CLASSIC;
+        callLayoutModeLive.setValue(initialMode);
     }
 
     public LiveData<List<Contact>> getAllContacts() {
@@ -166,6 +178,7 @@ public class MainViewModel extends AndroidViewModel {
 
     public void setCallLayoutMode(CallLayoutMode mode) {
         callLayoutModeLive.setValue(mode);
+        prefs.edit().putString(KEY_CALL_LAYOUT_MODE, mode.name()).apply();
         if (mode == CallLayoutMode.CLASSIC) {
             CallFilterType current = callFilterTypeLive.getValue();
             if (current != CallFilterType.ALL && current != CallFilterType.MISSED) {

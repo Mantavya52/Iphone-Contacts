@@ -42,7 +42,6 @@ public class ContactsDirectoryFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
-        IosAnimHelper.applySpringTouch(binding.btnBackLists);
         IosAnimHelper.applySpringTouch(binding.btnAddContact);
 
         layoutManager = new LinearLayoutManager(requireContext());
@@ -66,12 +65,6 @@ public class ContactsDirectoryFragment extends Fragment {
             }
         });
         binding.rvContacts.setAdapter(adapter);
-
-        binding.btnBackLists.setOnClickListener(v -> {
-            if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).navigateBackToLists();
-            }
-        });
 
         binding.btnAddContact.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
