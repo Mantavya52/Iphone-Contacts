@@ -6,7 +6,7 @@
     android:background="@color/ios_bg_primary"
     android:paddingBottom="115dp">
 
-    <!-- Top Dialed Number Display + Add Number -->
+    <!-- Top Dialed Number Display + Add Number Pill -->
     <LinearLayout
         android:id="@+id/dialed_header"
         android:layout_width="match_parent"
@@ -22,10 +22,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
+            android:letterSpacing="0.02"
             android:maxLines="1"
             android:textColor="@color/ios_text_primary"
-            android:textSize="34sp"
-            app:autoSizeMaxTextSize="34sp"
+            android:textSize="36sp"
+            app:autoSizeMaxTextSize="36sp"
             app:autoSizeMinTextSize="20sp"
             app:autoSizeTextType="uniform" />
 
@@ -43,7 +44,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:background="@drawable/bg_header_pill"
             android:clickable="true"
+            android:elevation="4dp"
             android:focusable="true"
             android:paddingHorizontal="12dp"
             android:paddingVertical="4dp"
@@ -53,7 +56,7 @@
             android:visibility="invisible" />
     </LinearLayout>
 
-    <!-- 3x4 Circular Dialpad Grid -->
+    <!-- 3x4 Circular Liquid Glass Dialpad Grid -->
     <LinearLayout
         android:id="@+id/keypad_grid"
         android:layout_width="wrap_content"
@@ -61,22 +64,27 @@
         android:layout_above="@id/call_action_row"
         android:layout_centerHorizontal="true"
         android:layout_marginBottom="16dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
 
         <!-- Row 1: 1, 2, 3 -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="@dimen/keypad_row_spacing"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/key_1"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
-                android:layout_marginEnd="22dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
+                android:layout_marginEnd="@dimen/keypad_key_spacing"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -97,11 +105,12 @@
 
             <LinearLayout
                 android:id="@+id/key_2"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
-                android:layout_marginEnd="22dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
+                android:layout_marginEnd="@dimen/keypad_key_spacing"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -125,10 +134,11 @@
 
             <LinearLayout
                 android:id="@+id/key_3"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -155,16 +165,19 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="@dimen/keypad_row_spacing"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/key_4"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
-                android:layout_marginEnd="22dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
+                android:layout_marginEnd="@dimen/keypad_key_spacing"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -188,11 +201,12 @@
 
             <LinearLayout
                 android:id="@+id/key_5"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
-                android:layout_marginEnd="22dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
+                android:layout_marginEnd="@dimen/keypad_key_spacing"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -216,10 +230,11 @@
 
             <LinearLayout
                 android:id="@+id/key_6"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -246,16 +261,19 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="@dimen/keypad_row_spacing"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/key_7"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
-                android:layout_marginEnd="22dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
+                android:layout_marginEnd="@dimen/keypad_key_spacing"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -279,11 +297,12 @@
 
             <LinearLayout
                 android:id="@+id/key_8"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
-                android:layout_marginEnd="22dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
+                android:layout_marginEnd="@dimen/keypad_key_spacing"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -307,10 +326,11 @@
 
             <LinearLayout
                 android:id="@+id/key_9"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -337,15 +357,18 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal">
 
             <FrameLayout
                 android:id="@+id/key_star"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
-                android:layout_marginEnd="22dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
+                android:layout_marginEnd="@dimen/keypad_key_spacing"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true">
 
                 <TextView
@@ -360,11 +383,12 @@
 
             <LinearLayout
                 android:id="@+id/key_0"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
-                android:layout_marginEnd="22dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
+                android:layout_marginEnd="@dimen/keypad_key_spacing"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="vertical">
@@ -387,10 +411,11 @@
 
             <FrameLayout
                 android:id="@+id/key_hash"
-                android:layout_width="78dp"
-                android:layout_height="78dp"
+                android:layout_width="@dimen/keypad_key_size"
+                android:layout_height="@dimen/keypad_key_size"
                 android:background="@drawable/bg_keypad_key"
                 android:clickable="true"
+                android:elevation="4dp"
                 android:focusable="true">
 
                 <TextView
@@ -404,23 +429,25 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Bottom Green Call Button + Backspace -->
+    <!-- Bottom Luminous Green Liquid Glass Call Button + Backspace -->
     <RelativeLayout
         android:id="@+id/call_action_row"
         android:layout_width="278dp"
         android:layout_height="84dp"
         android:layout_alignParentBottom="true"
         android:layout_centerHorizontal="true"
-        android:layout_marginBottom="16dp">
+        android:layout_marginBottom="16dp"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
         <FrameLayout
             android:id="@+id/btn_keypad_call"
-            android:layout_width="78dp"
-            android:layout_height="78dp"
+            android:layout_width="@dimen/keypad_key_size"
+            android:layout_height="@dimen/keypad_key_size"
             android:layout_centerInParent="true"
             android:background="@drawable/bg_call_green_circle"
             android:clickable="true"
-            android:elevation="2dp"
+            android:elevation="8dp"
             android:focusable="true">
 
             <ImageView

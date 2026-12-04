@@ -16,11 +16,12 @@ import com.example.iphonecontacts.databinding.FragmentContactsDirectoryBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.LiquidGlassHelper;
 
 import java.util.List;
 
 /**
- * Contacts Directory screen (Image 5) with My Card, grouped A-Z list, and quick-scroll strip.
+ * Contacts Directory screen with Liquid Glass floating header, My Card, grouped A-Z list, and quick-scroll strip.
  */
 public class ContactsDirectoryFragment extends Fragment {
 
@@ -46,6 +47,28 @@ public class ContactsDirectoryFragment extends Fragment {
 
         layoutManager = new LinearLayoutManager(requireContext());
         binding.rvContacts.setLayoutManager(layoutManager);
+
+        LiquidGlassHelper.attachScrollGlassScrim(binding.rvContacts, binding.contactsHeaderScrim);
+        binding.topHeaderContainer.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                                            oldLeft, oldTop, oldRight, oldBottom) -> {
+            int headerHeight = bottom - top;
+            if (binding != null && headerHeight > 0 && binding.rvContacts.getPaddingTop() != headerHeight) {
+                boolean atTop = !binding.rvContacts.canScrollVertically(-1);
+                binding.rvContacts.setPadding(
+                        binding.rvContacts.getPaddingLeft(),
+                        headerHeight,
+                        binding.rvContacts.getPaddingRight(),
+                        binding.rvContacts.getPaddingBottom());
+                ViewGroup.LayoutParams scrimLp = binding.contactsHeaderScrim.getLayoutParams();
+                if (scrimLp != null && scrimLp.height != headerHeight + 24) {
+                    scrimLp.height = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
+                    binding.contactsHeaderScrim.setLayoutParams(scrimLp);
+                }
+                if (atTop) {
+                    layoutManager.scrollToPositionWithOffset(0, headerHeight);
+                }
+            }
+        });
 
         adapter = new ContactsAdapter(new ContactsAdapter.OnContactClickListener() {
             @Override
@@ -88,16 +111,16 @@ public class ContactsDirectoryFragment extends Fragment {
             @Override
             public void onLetterSelected(String letter) {
                 binding.tvIndexBubble.setText(letter);
-                binding.tvIndexBubble.setVisibility(View.VISIBLE);
+                IosAnimHelper.animateBubbleShow(binding.tvIndexBubble);
                 int pos = adapter.getPositionForSection(letter);
                 if (pos >= 0) {
-                    layoutManager.scrollToPositionWithOffset(pos, 0);
+                    layoutManager.scrollToPositionWithOffset(pos, binding.rvContacts.getPaddingTop());
                 }
             }
 
             @Override
             public void onTouchEnd() {
-                binding.tvIndexBubble.setVisibility(View.GONE);
+                IosAnimHelper.animateBubbleHide(binding.tvIndexBubble);
             }
         });
 

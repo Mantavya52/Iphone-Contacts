@@ -1,9 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/ios_surface_pill" />
-    <corners android:radius="32dp" />
-    <stroke
-        android:width="0.75dp"
-        android:color="@color/ios_surface_pill_stroke" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer subtle refraction shadow/border -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_rim_bottom"
+                android:centerColor="@color/glass_rim_mid"
+                android:startColor="@color/glass_rim_top" />
+            <corners android:radius="32dp" />
+        </shape>
+    </item>
+    <!-- Frosted translucent glass body -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@color/glass_capsule_mid"
+                android:endColor="@color/glass_capsule_bottom"
+                android:startColor="@color/glass_capsule_top" />
+            <corners android:radius="31dp" />
+        </shape>
+    </item>
+    <!-- Upper specular dome reflection -->
+    <item
+        android:bottom="28dp"
+        android:left="6dp"
+        android:right="6dp"
+        android:top="1.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_sheen_bottom"
+                android:startColor="@color/glass_sheen_top" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+</layer-list>

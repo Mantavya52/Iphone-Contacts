@@ -20,6 +20,7 @@ import com.example.iphonecontacts.databinding.FragmentFavoritesBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 /**
@@ -80,8 +81,31 @@ public class FavoritesFragment extends Fragment {
             }
         });
 
-        binding.rvFavorites.setLayoutManager(new LinearLayoutManager(requireContext()));
+        LinearLayoutManager favLm = new LinearLayoutManager(requireContext());
+        binding.rvFavorites.setLayoutManager(favLm);
         binding.rvFavorites.setAdapter(adapter);
+
+        LiquidGlassHelper.attachScrollGlassScrim(binding.rvFavorites, binding.favoritesHeaderScrim);
+        binding.favoritesTopContainer.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                                                 oldLeft, oldTop, oldRight, oldBottom) -> {
+            int headerHeight = bottom - top;
+            if (binding != null && headerHeight > 0 && binding.rvFavorites.getPaddingTop() != headerHeight) {
+                boolean atTop = !binding.rvFavorites.canScrollVertically(-1);
+                binding.rvFavorites.setPadding(
+                        binding.rvFavorites.getPaddingLeft(),
+                        headerHeight,
+                        binding.rvFavorites.getPaddingRight(),
+                        binding.rvFavorites.getPaddingBottom());
+                ViewGroup.LayoutParams scrimLp = binding.favoritesHeaderScrim.getLayoutParams();
+                if (scrimLp != null && scrimLp.height != headerHeight + 24) {
+                    scrimLp.height = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
+                    binding.favoritesHeaderScrim.setLayoutParams(scrimLp);
+                }
+                if (atTop) {
+                    favLm.scrollToPositionWithOffset(0, headerHeight);
+                }
+            }
+        });
 
         itemTouchHelper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
                 ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {

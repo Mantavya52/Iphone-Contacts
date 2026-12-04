@@ -15,12 +15,12 @@
         android:orientation="horizontal"
         android:paddingStart="16dp"
         android:paddingTop="10dp"
-        android:paddingEnd="28dp"
+        android:paddingEnd="30dp"
         android:paddingBottom="10dp">
 
         <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp">
+            android:layout_width="42dp"
+            android:layout_height="42dp">
 
             <TextView
                 android:id="@+id/tv_contact_initials"
@@ -55,7 +55,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/ios_text_primary"
-                android:textSize="16sp"
+                android:textSize="16.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -66,7 +66,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/ios_text_secondary"
-                android:textSize="14sp"
+                android:textSize="13.5sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -76,8 +76,8 @@
         android:layout_width="match_parent"
         android:layout_height="0.6dp"
         android:layout_below="@id/row_content"
-        android:layout_marginStart="70dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginStart="72dp"
+        android:layout_marginEnd="28dp"
         android:background="@color/ios_divider" />
 
 </RelativeLayout>

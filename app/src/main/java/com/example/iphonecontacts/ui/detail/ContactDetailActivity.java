@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.CallLog;
 import android.text.TextUtils;
@@ -41,6 +42,7 @@ import com.example.iphonecontacts.databinding.ActivityContactDetailBinding;
 import com.example.iphonecontacts.databinding.ItemDetailPhoneCardBinding;
 import com.example.iphonecontacts.ui.create.CreateEditContactActivity;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 import com.example.iphonecontacts.util.VCardHelper;
 
@@ -48,7 +50,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Contact Profile screen (Image 2) with Palette-sampled warm gradient background,
+ * Contact Profile screen with Palette-sampled Liquid Glass Contact Poster backdrop,
  * Call History card, Phone cards, Notes, Favorites toggle, and vCard Share.
  */
 public class ContactDetailActivity extends AppCompatActivity {
@@ -65,6 +67,7 @@ public class ContactDetailActivity extends AppCompatActivity {
     private Contact loadedContact;
     private List<CallLogItem> contactCallHistory = Collections.emptyList();
     private boolean dataChanged = false;
+    private boolean hasPlayedEntrance = false;
 
     private final ActivityResultLauncher<Intent> editLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -112,7 +115,16 @@ public class ContactDetailActivity extends AppCompatActivity {
     private void setupInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            binding.getRoot().setPadding(sys.left, sys.top, sys.right, sys.bottom);
+            int horizPad = (int) getResources().getDimension(R.dimen.ios_screen_horizontal_padding);
+            int topBarPad = (int) (10 * getResources().getDisplayMetrics().density);
+            binding.detailTopBar.setPadding(
+                    sys.left + horizPad,
+                    sys.top + topBarPad,
+                    sys.right + horizPad,
+                    topBarPad);
+            int scrollTopPad = sys.top + (int) (72 * getResources().getDisplayMetrics().density);
+            int scrollBottomPad = sys.bottom + (int) (36 * getResources().getDisplayMetrics().density);
+            binding.detailScroll.setPadding(sys.left, scrollTopPad, sys.right, scrollBottomPad);
             return insets;
         });
     }
@@ -124,6 +136,9 @@ public class ContactDetailActivity extends AppCompatActivity {
         IosAnimHelper.applySpringTouch(binding.btnActionCall);
         IosAnimHelper.applySpringTouch(binding.btnActionVideo);
         IosAnimHelper.applySpringTouch(binding.btnActionMail);
+        IosAnimHelper.applySpringTouch(binding.cardCallHistory);
+        IosAnimHelper.applySpringTouch(binding.btnToggleFavorite);
+        IosAnimHelper.applySpringTouch(binding.btnShareContact);
 
         binding.btnDetailBack.setOnClickListener(v -> finishWithResult());
 
@@ -252,6 +267,8 @@ public class ContactDetailActivity extends AppCompatActivity {
         } else {
             binding.ivDetailAvatar.setVisibility(View.GONE);
             binding.tvDetailInitials.setVisibility(View.VISIBLE);
+            binding.ivDetailPosterBackdrop.setVisibility(View.GONE);
+            LiquidGlassHelper.applyBackdropBlur(binding.ivDetailPosterBackdrop, false, 0f);
             applyDefaultGradient();
         }
 
@@ -275,6 +292,17 @@ public class ContactDetailActivity extends AppCompatActivity {
 
         binding.btnToggleFavorite.setVisibility(c.id > 0 ? View.VISIBLE : View.GONE);
         updateFavoriteButton();
+
+        if (!hasPlayedEntrance) {
+            hasPlayedEntrance = true;
+            IosAnimHelper.animateEntranceStagger(
+                    binding.detailAvatarFrame,
+                    binding.tvDetailName,
+                    binding.detailActionsRow,
+                    binding.cardCallHistory,
+                    binding.phoneCardsContainer,
+                    binding.cardNotes);
+        }
     }
 
     private void renderPhoneCards(Contact c) {
@@ -289,6 +317,7 @@ public class ContactDetailActivity extends AppCompatActivity {
             boolean showBadge = i == 0;
             card.ivRecentStar.setVisibility(showBadge ? View.VISIBLE : View.GONE);
             card.tvRecentBadge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
+            IosAnimHelper.applySpringTouch(card.getRoot());
             card.getRoot().setOnClickListener(v -> PhoneFormatUtils.placeCall(this, entry.number));
             binding.phoneCardsContainer.addView(card.getRoot());
         }
@@ -305,6 +334,7 @@ public class ContactDetailActivity extends AppCompatActivity {
             card.ivRecentStar.setVisibility(View.GONE);
             card.tvRecentBadge.setVisibility(View.GONE);
             card.ivPhoneQuickCall.setImageResource(R.drawable.ic_mail);
+            IosAnimHelper.applySpringTouch(card.getRoot());
             card.getRoot().setOnClickListener(v -> {
                 Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(entry.address)));
                 try {
@@ -359,11 +389,12 @@ public class ContactDetailActivity extends AppCompatActivity {
                     + "\n"
                     + PhoneFormatUtils.formatDuration(item.durationSeconds, item.callType);
         }
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.call_history)
                 .setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, rows), null)
                 .setPositiveButton(R.string.done, null)
-                .show();
+                .create();
+        LiquidGlassHelper.showGlassDialog(dialog);
     }
 
     private void updateFavoriteButton() {
@@ -389,6 +420,21 @@ public class ContactDetailActivity extends AppCompatActivity {
                     @Override
                     public void onResourceReady(@NonNull Bitmap resource,
                                                 @Nullable Transition<? super Bitmap> transition) {
+                        if (isDestroyed() || isFinishing() || binding == null) {
+                            return;
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            binding.ivDetailPosterBackdrop.setImageBitmap(resource);
+                            binding.ivDetailPosterBackdrop.setVisibility(View.VISIBLE);
+                            LiquidGlassHelper.applyBackdropBlur(binding.ivDetailPosterBackdrop, true, 90f);
+                        } else {
+                            Bitmap softPoster = LiquidGlassHelper.createSoftPosterFallback(resource);
+                            if (softPoster != null) {
+                                binding.ivDetailPosterBackdrop.setImageBitmap(softPoster);
+                                binding.ivDetailPosterBackdrop.setVisibility(View.VISIBLE);
+                            }
+                        }
+
                         Palette.from(resource).generate(palette -> {
                             if (palette == null || isDestroyed() || isFinishing()) {
                                 return;
@@ -399,7 +445,7 @@ public class ContactDetailActivity extends AppCompatActivity {
                                     palette.getMutedColor(palette.getVibrantColor(fallback)));
                             // Ensure rich warm depth so white text stays highly readable
                             int topColor = ColorUtils.blendARGB(sampled, Color.BLACK, 0.25f);
-                            int bottomColor = ColorUtils.blendARGB(sampled, Color.BLACK, 0.42f);
+                            int bottomColor = ColorUtils.blendARGB(sampled, Color.BLACK, 0.45f);
                             applyGradientColors(topColor, bottomColor);
                         });
                     }

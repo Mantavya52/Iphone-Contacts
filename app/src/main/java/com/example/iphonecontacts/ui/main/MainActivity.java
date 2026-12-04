@@ -4,7 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -389,8 +389,8 @@ public class MainActivity extends AppCompatActivity {
             if (animate) {
                 binding.tabActiveIndicator.animate()
                         .translationX(targetX)
-                        .setDuration(220)
-                        .setInterpolator(new DecelerateInterpolator(1.6f))
+                        .setDuration(250)
+                        .setInterpolator(new OvershootInterpolator(0.95f))
                         .start();
             } else {
                 binding.tabActiveIndicator.setTranslationX(targetX);

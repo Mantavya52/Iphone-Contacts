@@ -1,8 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <solid android:color="@color/ios_detail_btn_overlay" />
-    <stroke
-        android:width="0.75dp"
-        android:color="#33FFFFFF" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_detail_rim_bottom"
+                android:startColor="@color/glass_detail_rim_top" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_detail_surface_bottom"
+                android:startColor="@color/glass_detail_surface_top" />
+        </shape>
+    </item>
+    <item
+        android:bottom="24dp"
+        android:left="6dp"
+        android:right="6dp"
+        android:top="2dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:endColor="#00FFFFFF"
+                android:startColor="@color/glass_detail_sheen_top" />
+        </shape>
+    </item>
+</layer-list>

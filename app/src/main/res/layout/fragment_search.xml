@@ -6,13 +6,33 @@
     android:layout_height="match_parent"
     android:background="@color/ios_bg_primary">
 
-    <!-- Top Header: Calls + See All -->
+    <!-- Results List (scrolls cleanly beneath glass top header & bottom search dock) -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_search_results"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@id/search_bar_container"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingTop="58dp"
+        android:paddingBottom="16dp" />
+
+    <!-- Subtle Scroll-Activated Glass Header Scrim -->
+    <View
+        android:id="@+id/search_header_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_alignParentTop="true"
+        android:alpha="0"
+        android:background="@drawable/bg_glass_header_scrim" />
+
+    <!-- Top Header: Calls / Results + See All -->
     <RelativeLayout
         android:id="@+id/header_search"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="56dp"
         android:layout_alignParentTop="true"
-        android:paddingHorizontal="16dp">
+        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
 
         <TextView
             android:id="@+id/tv_search_section_title"
@@ -20,44 +40,41 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
+            android:letterSpacing="-0.01"
             android:text="@string/calls_title"
             android:textColor="@color/ios_text_primary"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/btn_see_all"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="34dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
+            android:background="@drawable/bg_header_pill"
             android:clickable="true"
+            android:elevation="4dp"
             android:focusable="true"
-            android:paddingVertical="6dp"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
             android:text="@string/see_all"
             android:textColor="@color/ios_blue"
-            android:textSize="16sp" />
+            android:textSize="14sp"
+            android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- Results List -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rv_search_results"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_above="@id/search_bar_container"
-        android:layout_below="@id/header_search"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp" />
-
-    <!-- Bottom IME-Anchored Search Pill + Circular Close Button -->
+    <!-- Bottom IME-Anchored Liquid Glass Search Pill + Circular Close Orb -->
     <RelativeLayout
         android:id="@+id/search_bar_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:background="@color/ios_bg_primary"
+        android:background="@drawable/bg_glass_bottom_scrim"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:paddingHorizontal="14dp"
-        android:paddingTop="8dp"
+        android:paddingTop="10dp"
         android:paddingBottom="10dp">
 
         <LinearLayout
@@ -66,8 +83,8 @@
             android:layout_height="48dp"
             android:layout_marginEnd="10dp"
             android:layout_toStartOf="@id/btn_search_close"
-            android:background="@drawable/bg_bottom_bar_pill"
-            android:elevation="2dp"
+            android:background="@drawable/bg_glass_search_pill"
+            android:elevation="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="14dp">
@@ -112,7 +129,7 @@
             android:layout_alignParentEnd="true"
             android:background="@drawable/bg_header_circle"
             android:clickable="true"
-            android:elevation="2dp"
+            android:elevation="8dp"
             android:focusable="true">
 
             <ImageView

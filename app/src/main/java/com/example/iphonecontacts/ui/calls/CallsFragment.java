@@ -23,6 +23,7 @@ import com.example.iphonecontacts.databinding.FragmentCallsBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.List;
@@ -94,8 +95,31 @@ public class CallsFragment extends Fragment {
                     }
                 });
 
-        binding.rvCalls.setLayoutManager(new LinearLayoutManager(requireContext()));
+        LinearLayoutManager callsLm = new LinearLayoutManager(requireContext());
+        binding.rvCalls.setLayoutManager(callsLm);
         binding.rvCalls.setAdapter(adapter);
+
+        LiquidGlassHelper.attachScrollGlassScrim(binding.rvCalls, binding.callsHeaderScrim);
+        binding.topHeaderContainer.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                                            oldLeft, oldTop, oldRight, oldBottom) -> {
+            int headerHeight = bottom - top;
+            if (binding != null && headerHeight > 0 && binding.rvCalls.getPaddingTop() != headerHeight) {
+                boolean atTop = !binding.rvCalls.canScrollVertically(-1);
+                binding.rvCalls.setPadding(
+                        binding.rvCalls.getPaddingLeft(),
+                        headerHeight,
+                        binding.rvCalls.getPaddingRight(),
+                        binding.rvCalls.getPaddingBottom());
+                ViewGroup.LayoutParams scrimLp = binding.callsHeaderScrim.getLayoutParams();
+                if (scrimLp != null && scrimLp.height != headerHeight + 24) {
+                    scrimLp.height = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
+                    binding.callsHeaderScrim.setLayoutParams(scrimLp);
+                }
+                if (atTop) {
+                    callsLm.scrollToPositionWithOffset(0, headerHeight);
+                }
+            }
+        });
 
         binding.btnEditCalls.setOnClickListener(v -> {
             isEditMode = !isEditMode;
@@ -241,8 +265,8 @@ public class CallsFragment extends Fragment {
             if (animate) {
                 binding.segActiveIndicator.animate()
                         .translationX(targetX)
-                        .setDuration(200)
-                        .setInterpolator(new DecelerateInterpolator(1.6f))
+                        .setDuration(220)
+                        .setInterpolator(new OvershootInterpolator(1.0f))
                         .start();
             } else {
                 binding.segActiveIndicator.setTranslationX(targetX);
@@ -265,19 +289,26 @@ public class CallsFragment extends Fragment {
 
     private void showPopover() {
         isPopoverVisible = true;
+        LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, true, 16f);
+        LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, true, 16f);
+        binding.popoverScrim.setAlpha(0f);
         binding.popoverScrim.setVisibility(View.VISIBLE);
+        binding.popoverScrim.animate().alpha(1f).setDuration(180).start();
         binding.filterPopoverCard.setAlpha(0f);
         binding.filterPopoverCard.setScaleX(0.84f);
         binding.filterPopoverCard.setScaleY(0.84f);
         binding.filterPopoverCard.post(() -> {
+            if (binding == null) {
+                return;
+            }
             binding.filterPopoverCard.setPivotX(binding.filterPopoverCard.getWidth());
             binding.filterPopoverCard.setPivotY(0f);
             binding.filterPopoverCard.animate()
                     .alpha(1f)
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(210)
-                    .setInterpolator(new OvershootInterpolator(1.05f))
+                    .setDuration(220)
+                    .setInterpolator(new OvershootInterpolator(1.08f))
                     .start();
         });
     }
@@ -287,6 +318,9 @@ public class CallsFragment extends Fragment {
             return;
         }
         isPopoverVisible = false;
+        LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, false, 0f);
+        LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, false, 0f);
+        binding.popoverScrim.animate().alpha(0f).setDuration(150).start();
         binding.filterPopoverCard.animate()
                 .alpha(0f)
                 .scaleX(0.86f)
@@ -295,6 +329,7 @@ public class CallsFragment extends Fragment {
                 .withEndAction(() -> {
                     if (binding != null) {
                         binding.popoverScrim.setVisibility(View.GONE);
+                        binding.popoverScrim.setAlpha(1f);
                     }
                 })
                 .start();
@@ -310,15 +345,16 @@ public class CallsFragment extends Fragment {
             Contact c = allFavs.get(i);
             labels[i] = c.displayName + "  (" + PhoneFormatUtils.formatPhoneDisplay(c.getPrimaryPhone()) + ")";
         }
-        new AlertDialog.Builder(requireContext())
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setTitle("Favorites")
                 .setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, labels),
-                        (dialog, which) -> {
+                        (d, which) -> {
                             Contact chosen = allFavs.get(which);
                             PhoneFormatUtils.placeCall(requireContext(), chosen.getPrimaryPhone());
                         })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create();
+        LiquidGlassHelper.showGlassDialog(dialog);
     }
 
     private void showManageFilteringDialog() {
@@ -328,11 +364,12 @@ public class CallsFragment extends Fragment {
                 "Group Consecutive Calls"
         };
         boolean[] checked = {false, true, true};
-        new AlertDialog.Builder(requireContext())
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.manage_filtering)
-                .setMultiChoiceItems(options, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setMultiChoiceItems(options, checked, (d, which, isChecked) -> checked[which] = isChecked)
                 .setPositiveButton(R.string.done, null)
-                .show();
+                .create();
+        LiquidGlassHelper.showGlassDialog(dialog);
     }
 
     @Override

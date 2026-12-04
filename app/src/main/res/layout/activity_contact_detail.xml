@@ -6,70 +6,46 @@
     android:layout_height="match_parent"
     android:background="@color/ios_detail_fallback_top">
 
-    <!-- Top Navigation Overlay -->
-    <RelativeLayout
-        android:id="@+id/detail_top_bar"
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:layout_alignParentTop="true"
-        android:paddingHorizontal="16dp">
-
-        <FrameLayout
-            android:id="@+id/btn_detail_back"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
-            android:background="@drawable/bg_detail_circle"
-            android:clickable="true"
-            android:focusable="true">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
-                android:contentDescription="@string/cancel"
-                android:src="@drawable/ic_back"
-                app:tint="@color/white" />
-        </FrameLayout>
-
-        <TextView
-            android:id="@+id/btn_detail_edit"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:background="@drawable/bg_detail_pill"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="64dp"
-            android:paddingHorizontal="18dp"
-            android:text="@string/edit"
-            android:textColor="@color/white"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-    </RelativeLayout>
-
-    <ScrollView
+    <!-- Ambient Blurred Contact Poster Layer (edge-to-edge behind glass UI) -->
+    <ImageView
+        android:id="@+id/iv_detail_poster_backdrop"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/detail_top_bar"
+        android:alpha="0.45"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <!-- Subtle Atmospheric Veil so White Typography & Glass Edges Stay Crisp -->
+    <View
+        android:id="@+id/detail_poster_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#30000000" />
+
+    <!-- Scrollable Profile Content -->
+    <ScrollView
+        android:id="@+id/detail_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:clipToPadding="false"
         android:overScrollMode="always"
-        android:paddingBottom="32dp">
+        android:paddingTop="72dp"
+        android:paddingBottom="36dp">
 
         <LinearLayout
+            android:id="@+id/detail_content_column"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp">
+            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
 
-            <!-- Large Centered Circular Avatar -->
+            <!-- Large Centered Circular Avatar with Liquid Glass Outer Ring -->
             <FrameLayout
-                android:layout_width="152dp"
-                android:layout_height="152dp"
+                android:id="@+id/detail_avatar_frame"
+                android:layout_width="@dimen/detail_avatar_size"
+                android:layout_height="@dimen/detail_avatar_size"
                 android:layout_marginTop="4dp">
 
                 <TextView
@@ -89,6 +65,11 @@
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
                     android:visibility="gone" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_glass_avatar_ring" />
             </FrameLayout>
 
             <TextView
@@ -97,103 +78,169 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:gravity="center"
+                android:letterSpacing="-0.02"
                 android:textColor="@color/white"
-                android:textSize="26sp"
+                android:textSize="28sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_detail_company"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="3dp"
                 android:gravity="center"
-                android:textColor="#CCFFFFFF"
+                android:textColor="#D9FFFFFF"
                 android:textSize="15sp"
                 android:visibility="gone" />
 
-            <!-- 4 Circular Action Buttons -->
+            <!-- 4 Rounded Liquid Glass Action Buttons -->
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:id="@+id/detail_actions_row"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="20dp"
+                android:layout_marginTop="22dp"
+                android:layout_marginBottom="22dp"
                 android:gravity="center"
                 android:orientation="horizontal">
 
-                <FrameLayout
-                    android:id="@+id/btn_action_message"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
-                    android:layout_marginHorizontal="8dp"
-                    android:background="@drawable/bg_detail_circle"
-                    android:clickable="true"
-                    android:focusable="true">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Message"
-                        android:src="@drawable/ic_message"
-                        app:tint="@color/white" />
-                </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/btn_action_message"
+                        android:layout_width="@dimen/detail_action_size"
+                        android:layout_height="@dimen/detail_action_size"
+                        android:background="@drawable/bg_detail_circle"
+                        android:clickable="true"
+                        android:elevation="4dp"
+                        android:focusable="true">
 
-                <FrameLayout
-                    android:id="@+id/btn_action_call"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
-                    android:layout_marginHorizontal="8dp"
-                    android:background="@drawable/bg_detail_circle"
-                    android:clickable="true"
-                    android:focusable="true">
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Message"
+                            android:src="@drawable/ic_message"
+                            app:tint="@color/white" />
+                    </FrameLayout>
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Call"
-                        android:src="@drawable/ic_phone"
-                        app:tint="@color/white" />
-                </FrameLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="message"
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
-                <FrameLayout
-                    android:id="@+id/btn_action_video"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
-                    android:layout_marginHorizontal="8dp"
-                    android:background="@drawable/bg_detail_circle"
-                    android:clickable="true"
-                    android:focusable="true">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Video"
-                        android:src="@drawable/ic_video"
-                        app:tint="@color/white" />
-                </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/btn_action_call"
+                        android:layout_width="@dimen/detail_action_size"
+                        android:layout_height="@dimen/detail_action_size"
+                        android:background="@drawable/bg_detail_circle"
+                        android:clickable="true"
+                        android:elevation="4dp"
+                        android:focusable="true">
 
-                <FrameLayout
-                    android:id="@+id/btn_action_mail"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
-                    android:layout_marginHorizontal="8dp"
-                    android:background="@drawable/bg_detail_circle"
-                    android:clickable="true"
-                    android:focusable="true">
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Call"
+                            android:src="@drawable/ic_phone"
+                            app:tint="@color/white" />
+                    </FrameLayout>
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Mail"
-                        android:src="@drawable/ic_mail"
-                        app:tint="@color/white" />
-                </FrameLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="call"
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <FrameLayout
+                        android:id="@+id/btn_action_video"
+                        android:layout_width="@dimen/detail_action_size"
+                        android:layout_height="@dimen/detail_action_size"
+                        android:background="@drawable/bg_detail_circle"
+                        android:clickable="true"
+                        android:elevation="4dp"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Video"
+                            android:src="@drawable/ic_video"
+                            app:tint="@color/white" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="video"
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <FrameLayout
+                        android:id="@+id/btn_action_mail"
+                        android:layout_width="@dimen/detail_action_size"
+                        android:layout_height="@dimen/detail_action_size"
+                        android:background="@drawable/bg_detail_circle"
+                        android:clickable="true"
+                        android:elevation="4dp"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Mail"
+                            android:src="@drawable/ic_mail"
+                            app:tint="@color/white" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="mail"
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
             </LinearLayout>
 
-            <!-- Call History Card -->
+            <!-- Call History Liquid Glass Card -->
             <LinearLayout
                 android:id="@+id/card_call_history"
                 android:layout_width="match_parent"
@@ -216,7 +263,7 @@
                         android:layout_centerVertical="true"
                         android:text="@string/call_history"
                         android:textColor="@color/white"
-                        android:textSize="16sp"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <ImageView
@@ -226,7 +273,7 @@
                         android:layout_centerVertical="true"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/white" />
+                        app:tint="#CCFFFFFF" />
                 </RelativeLayout>
 
                 <View
@@ -281,7 +328,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
-            <!-- Notes Card -->
+            <!-- Notes Liquid Glass Card -->
             <LinearLayout
                 android:id="@+id/card_notes"
                 android:layout_width="match_parent"
@@ -305,36 +352,37 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:textColor="#CCFFFFFF"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="#D9FFFFFF"
                     android:textSize="15sp" />
             </LinearLayout>
 
-            <!-- Favorite Toggle Card -->
+            <!-- Favorite Toggle Liquid Glass Card -->
             <TextView
                 android:id="@+id/btn_toggle_favorite"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="54dp"
                 android:layout_marginBottom="14dp"
                 android:background="@drawable/bg_detail_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="18dp"
                 android:text="Add to Favorites"
                 android:textColor="@color/white"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- Share Contact Card -->
+            <!-- Share Contact Liquid Glass Card -->
             <TextView
                 android:id="@+id/btn_share_contact"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="54dp"
                 android:background="@drawable/bg_detail_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="18dp"
                 android:text="@string/share_contact"
                 android:textColor="@color/white"
                 android:textSize="16sp"
@@ -342,5 +390,56 @@
 
         </LinearLayout>
     </ScrollView>
+
+    <!-- Floating Liquid Glass Top Navigation Overlay -->
+    <RelativeLayout
+        android:id="@+id/detail_top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:minHeight="64dp"
+        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+        android:paddingVertical="10dp">
+
+        <FrameLayout
+            android:id="@+id/btn_detail_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_detail_circle"
+            android:clickable="true"
+            android:elevation="6dp"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/cancel"
+                android:src="@drawable/ic_back"
+                app:tint="@color/white" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/btn_detail_edit"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_detail_pill"
+            android:clickable="true"
+            android:elevation="6dp"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="68dp"
+            android:paddingHorizontal="18dp"
+            android:text="@string/edit"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </RelativeLayout>
 
 </RelativeLayout>

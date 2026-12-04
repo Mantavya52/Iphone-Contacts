@@ -22,6 +22,7 @@ import com.example.iphonecontacts.ui.contacts.AlphabetIndexView;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.ArrayList;
@@ -57,6 +58,31 @@ public class FavoriteContactsPickerFragment extends Fragment {
 
         layoutManager = new LinearLayoutManager(requireContext());
         binding.rvPickerContacts.setLayoutManager(layoutManager);
+
+        LiquidGlassHelper.attachScrollGlassScrim(binding.rvPickerContacts, binding.pickerHeaderScrim);
+        binding.pickerTopContainer.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                                              oldLeft, oldTop, oldRight, oldBottom) -> {
+            int headerHeight = bottom - top;
+            if (binding != null && headerHeight > 0 && binding.rvPickerContacts.getPaddingTop() != headerHeight) {
+                boolean atTop = !binding.rvPickerContacts.canScrollVertically(-1);
+                binding.rvPickerContacts.setPadding(
+                        binding.rvPickerContacts.getPaddingLeft(),
+                        headerHeight,
+                        binding.rvPickerContacts.getPaddingRight(),
+                        binding.rvPickerContacts.getPaddingBottom());
+                ViewGroup.LayoutParams scrimLp = binding.pickerHeaderScrim.getLayoutParams();
+                if (scrimLp != null && scrimLp.height != headerHeight + 24) {
+                    scrimLp.height = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
+                    binding.pickerHeaderScrim.setLayoutParams(scrimLp);
+                }
+                if (atTop) {
+                    layoutManager.scrollToPositionWithOffset(0, headerHeight);
+                }
+            }
+        });
+
+        binding.etPickerSearch.setOnFocusChangeListener((v, hasFocus) ->
+                IosAnimHelper.animateSearchFocus(binding.pickerSearchPill, hasFocus));
 
         adapter = new FavoriteContactsPickerAdapter(this::updateAddButtonState);
         binding.rvPickerContacts.setAdapter(adapter);
@@ -94,16 +120,16 @@ public class FavoriteContactsPickerFragment extends Fragment {
             @Override
             public void onLetterSelected(String letter) {
                 binding.tvPickerIndexBubble.setText(letter);
-                binding.tvPickerIndexBubble.setVisibility(View.VISIBLE);
+                IosAnimHelper.animateBubbleShow(binding.tvPickerIndexBubble);
                 int pos = adapter.getPositionForSection(letter);
                 if (pos >= 0) {
-                    layoutManager.scrollToPositionWithOffset(pos, 0);
+                    layoutManager.scrollToPositionWithOffset(pos, binding.rvPickerContacts.getPaddingTop());
                 }
             }
 
             @Override
             public void onTouchEnd() {
-                binding.tvPickerIndexBubble.setVisibility(View.GONE);
+                IosAnimHelper.animateBubbleHide(binding.tvPickerIndexBubble);
             }
         });
 

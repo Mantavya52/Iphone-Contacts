@@ -1,40 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Core iOS Colors (Light) -->
-    <color name="ios_bg_grouped">#F2F2F7</color>
+    <color name="ios_bg_grouped">#F2F3F7</color>
     <color name="ios_bg_primary">#FFFFFF</color>
     <color name="ios_surface_card">#FFFFFF</color>
-    <color name="ios_surface_pill">#FFFFFF</color>
-    <color name="ios_surface_pill_stroke">#E5E5EA</color>
-    <color name="ios_surface_active_tab">#E9E9EE</color>
-    <color name="ios_surface_keypad">#F4F4F6</color>
-    <color name="ios_surface_keypad_pressed">#E0E0E5</color>
-    <color name="ios_surface_favorite">#EBEBF0</color>
-    <color name="ios_surface_call_btn">#F2F2F7</color>
-    <color name="ios_surface_popover">#FCFCFE</color>
+    <color name="ios_surface_pill">#DDF8F9FC</color>
+    <color name="ios_surface_pill_stroke">#C8FFFFFF</color>
+    <color name="ios_surface_active_tab">#DCE8ECEF</color>
+    <color name="ios_surface_keypad">#CCF2F4F8</color>
+    <color name="ios_surface_keypad_pressed">#E6D8DCE6</color>
+    <color name="ios_surface_favorite">#E6EEF2F8</color>
+    <color name="ios_surface_call_btn">#CCEEF3FA</color>
+    <color name="ios_surface_popover">#EBFAFBFD</color>
 
-    <color name="ios_text_primary">#000000</color>
-    <color name="ios_text_secondary">#8E8E93</color>
-    <color name="ios_text_tertiary">#AEAEB2</color>
+    <color name="ios_text_primary">#0A0A0F</color>
+    <color name="ios_text_secondary">#7C7D85</color>
+    <color name="ios_text_tertiary">#AEAEB5</color>
 
     <color name="ios_blue">#007AFF</color>
     <color name="ios_green">#34C759</color>
     <color name="ios_red">#FF3B30</color>
-    <color name="ios_avatar_monogram">#8E95B3</color>
-    <color name="ios_avatar_unknown">#9DA4BF</color>
+    <color name="ios_avatar_monogram">#848FB3</color>
+    <color name="ios_avatar_unknown">#949EBF</color>
 
-    <color name="ios_divider">#E5E5EA</color>
-    <color name="ios_chevron">#C7C7CC</color>
+    <color name="ios_divider">#1A000000</color>
+    <color name="ios_chevron">#C4C4CA</color>
     <color name="ios_collapse_circle">#8E8E93</color>
-    <color name="ios_scrim">#28000000</color>
+    <color name="ios_scrim">#26000000</color>
 
     <!-- Contact Detail defaults -->
-    <color name="ios_detail_fallback_top">#9C8565</color>
-    <color name="ios_detail_fallback_bottom">#7E6A4E</color>
-    <color name="ios_detail_card_overlay">#24FFFFFF</color>
-    <color name="ios_detail_btn_overlay">#2CFFFFFF</color>
-    <color name="ios_detail_divider">#2EFFFFFF</color>
-    <color name="ios_detail_nav_pill">#2EFFFFFF</color>
+    <color name="ios_detail_fallback_top">#8E785A</color>
+    <color name="ios_detail_fallback_bottom">#5C4B36</color>
+    <color name="ios_detail_card_overlay">#2AFFFFFF</color>
+    <color name="ios_detail_btn_overlay">#34FFFFFF</color>
+    <color name="ios_detail_divider">#33FFFFFF</color>
+    <color name="ios_detail_nav_pill">#38FFFFFF</color>
+
+    <!-- iOS 26 Liquid Glass Tokens (Light) -->
+    <color name="glass_capsule_top">#EAFFFFFF</color>
+    <color name="glass_capsule_mid">#D4F5F7FB</color>
+    <color name="glass_capsule_bottom">#DEF0F3F9</color>
+    <color name="glass_rim_top">#FFFFFFFF</color>
+    <color name="glass_rim_mid">#88D6DCE8</color>
+    <color name="glass_rim_bottom">#CCFFFFFF</color>
+    <color name="glass_sheen_top">#70FFFFFF</color>
+    <color name="glass_sheen_bottom">#00FFFFFF</color>
+
+    <color name="glass_lens_top">#E8DCE2EE</color>
+    <color name="glass_lens_bottom">#F0C9D2E2</color>
+    <color name="glass_lens_stroke">#E6FFFFFF</color>
+
+    <color name="glass_search_top">#D9F3F5FA</color>
+    <color name="glass_search_bottom">#C7E8ECF4</color>
+    <color name="glass_search_focused_top">#EEFFFFFF</color>
+    <color name="glass_search_focused_bottom">#DDF0F5FF</color>
+    <color name="glass_search_stroke">#BDFFFFFF</color>
+    <color name="glass_search_focused_stroke">#99007AFF</color>
+
+    <color name="glass_card_top">#F7FFFFFF</color>
+    <color name="glass_card_bottom">#EBF6F7FB</color>
+    <color name="glass_card_stroke">#E0FFFFFF</color>
+    <color name="glass_card_outer_border">#14000000</color>
+
+    <color name="glass_popover_top">#F2FFFFFF</color>
+    <color name="glass_popover_bottom">#E4F3F6FB</color>
+    <color name="glass_popover_stroke">#FFFFFFFF</color>
+
+    <color name="glass_header_scrim_top">#F5FFFFFF</color>
+    <color name="glass_header_scrim_mid">#D6FFFFFF</color>
+    <color name="glass_header_scrim_bottom">#00FFFFFF</color>
+
+    <color name="glass_bottom_scrim_top">#00FFFFFF</color>
+    <color name="glass_bottom_scrim_bottom">#E6F4F6FA</color>
+
+    <color name="glass_keypad_top">#E8F8F9FC</color>
+    <color name="glass_keypad_bottom">#CCE8ECF3</color>
+    <color name="glass_keypad_pressed_top">#F2D4DEEE</color>
+    <color name="glass_keypad_pressed_bottom">#E0C4D0E5</color>
+
+    <color name="glass_blue_top">#F21A88FF</color>
+    <color name="glass_blue_bottom">#E6006AE0</color>
+    <color name="glass_blue_rim">#80FFFFFF</color>
+
+    <color name="glass_green_top">#F542D468</color>
+    <color name="glass_green_bottom">#EB24B049</color>
+    <color name="glass_green_rim">#88FFFFFF</color>
+
+    <color name="glass_red_top">#F2FF4E44</color>
+    <color name="glass_red_bottom">#E6E62E24</color>
+    <color name="glass_red_rim">#77FFFFFF</color>
+
+    <color name="glass_detail_surface_top">#38FFFFFF</color>
+    <color name="glass_detail_surface_bottom">#1EFFFFFF</color>
+    <color name="glass_detail_rim_top">#7AFFFFFF</color>
+    <color name="glass_detail_rim_bottom">#2EFFFFFF</color>
+    <color name="glass_detail_sheen_top">#3DFFFFFF</color>
+    <color name="glass_avatar_ring">#88FFFFFF</color>
 
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>

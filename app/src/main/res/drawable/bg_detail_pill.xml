@@ -1,9 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/ios_detail_nav_pill" />
-    <corners android:radius="22dp" />
-    <stroke
-        android:width="0.75dp"
-        android:color="#33FFFFFF" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_detail_rim_bottom"
+                android:startColor="@color/glass_detail_rim_top" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_detail_surface_bottom"
+                android:startColor="@color/glass_detail_surface_top" />
+            <corners android:radius="21dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="18dp"
+        android:left="4dp"
+        android:right="4dp"
+        android:top="1.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#00FFFFFF"
+                android:startColor="@color/glass_detail_sheen_top" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</layer-list>

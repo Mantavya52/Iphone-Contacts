@@ -11,7 +11,14 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Graceful Permission Empty-State Overlay -->
+    <!-- Subtle Ambient Glass Fade Behind Floating Bottom Dock -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="110dp"
+        android:layout_alignParentBottom="true"
+        android:background="@drawable/bg_glass_bottom_scrim" />
+
+    <!-- Graceful Liquid Glass Permission Empty-State Overlay -->
     <LinearLayout
         android:id="@+id/permission_banner"
         android:layout_width="match_parent"
@@ -19,26 +26,35 @@
         android:layout_centerInParent="true"
         android:layout_marginHorizontal="28dp"
         android:background="@drawable/bg_grouped_card"
-        android:elevation="4dp"
+        android:elevation="12dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="24dp"
+        android:padding="28dp"
         android:visibility="gone">
 
-        <ImageView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_contacts"
-            app:tint="@color/ios_blue" />
+        <FrameLayout
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:background="@drawable/bg_header_circle"
+            android:elevation="4dp">
+
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_contacts"
+                app:tint="@color/ios_blue" />
+        </FrameLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="16dp"
+            android:letterSpacing="-0.01"
             android:text="@string/permission_title"
             android:textColor="@color/ios_text_primary"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
@@ -46,6 +62,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
+            android:lineSpacingExtra="3dp"
             android:text="@string/permission_desc"
             android:textColor="@color/ios_text_secondary"
             android:textSize="14sp" />
@@ -53,19 +70,21 @@
         <TextView
             android:id="@+id/btn_grant_permission"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginTop="18dp"
-            android:background="@drawable/bg_active_tab_pill"
-            android:backgroundTint="@color/ios_blue"
+            android:layout_height="46dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_glass_primary_pill"
+            android:clickable="true"
+            android:elevation="4dp"
+            android:focusable="true"
             android:gravity="center"
-            android:paddingHorizontal="24dp"
+            android:paddingHorizontal="28dp"
             android:text="@string/grant_permission"
             android:textColor="@color/white"
             android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Floating iOS Bottom Navigation Bar + Detached Search Button -->
+    <!-- Floating iOS 26 Liquid Glass Bottom Navigation Capsule + Detached Search Orb -->
     <RelativeLayout
         android:id="@+id/bottom_nav_container"
         android:layout_width="match_parent"
@@ -73,18 +92,18 @@
         android:layout_alignParentBottom="true"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
         android:paddingBottom="14dp">
 
         <RelativeLayout
             android:id="@+id/bottom_pill_bar"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="@dimen/ios_bottom_dock_height"
             android:layout_marginEnd="0dp"
             android:layout_toStartOf="@id/btn_bottom_search"
             android:background="@drawable/bg_bottom_bar_pill"
-            android:elevation="8dp"
-            android:padding="4dp">
+            android:elevation="12dp"
+            android:padding="5dp">
 
             <View
                 android:id="@+id/tab_active_indicator"
@@ -225,12 +244,12 @@
 
         <FrameLayout
             android:id="@+id/btn_bottom_search"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
+            android:layout_width="@dimen/ios_bottom_dock_height"
+            android:layout_height="@dimen/ios_bottom_dock_height"
             android:layout_alignParentEnd="true"
             android:background="@drawable/bg_header_circle"
             android:clickable="true"
-            android:elevation="8dp"
+            android:elevation="12dp"
             android:focusable="true"
             android:visibility="gone">
 

@@ -34,6 +34,7 @@ import com.example.iphonecontacts.databinding.FragmentSearchBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.ArrayList;
@@ -77,6 +78,10 @@ public class SearchFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         IosAnimHelper.applySpringTouch(binding.btnSearchClose);
+        IosAnimHelper.applySpringTouch(binding.btnSeeAll);
+        LiquidGlassHelper.attachScrollGlassScrim(binding.rvSearchResults, binding.searchHeaderScrim);
+        binding.etSearch.setOnFocusChangeListener((v, hasFocus) ->
+                IosAnimHelper.animateSearchFocus(binding.searchPill, hasFocus));
 
         // Anchor search pill cleanly above soft keyboard using WindowInsetsCompat.Type.ime()
         ViewCompat.setOnApplyWindowInsetsListener(binding.searchRoot, (v, insets) -> {
@@ -169,6 +174,7 @@ public class SearchFragment extends Fragment {
         }
         showAllResults = false;
         binding.btnSeeAll.setText(R.string.see_all);
+        IosAnimHelper.animateFadeSlideIn(binding.searchBarContainer);
         updateSearchResults(binding.etSearch.getText().toString());
         if (startVoice) {
             launchVoiceInput();

@@ -5,18 +5,43 @@
     android:layout_height="match_parent"
     android:background="@color/ios_bg_primary">
 
+    <!-- Picker Contacts List (scrolls underneath floating glass header) -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_picker_contacts"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingTop="120dp"
+        android:paddingBottom="28dp" />
+
+    <!-- Subtle Scroll-Activated Translucent Glass Header Scrim -->
+    <View
+        android:id="@+id/picker_header_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="140dp"
+        android:layout_alignParentTop="true"
+        android:alpha="0"
+        android:background="@drawable/bg_glass_header_scrim" />
+
     <!-- Top Header Container -->
     <LinearLayout
         android:id="@+id/picker_top_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:orientation="vertical">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
 
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:paddingHorizontal="16dp">
+            android:layout_height="62dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
 
             <TextView
                 android:id="@+id/btn_picker_cancel"
@@ -26,7 +51,7 @@
                 android:layout_centerVertical="true"
                 android:background="@drawable/bg_header_pill"
                 android:clickable="true"
-                android:elevation="2dp"
+                android:elevation="6dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:paddingHorizontal="16dp"
@@ -40,9 +65,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
+                android:letterSpacing="-0.01"
                 android:text="@string/contacts_title"
                 android:textColor="@color/ios_text_primary"
-                android:textSize="18sp"
+                android:textSize="19sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -54,11 +80,11 @@
                 android:alpha="0.45"
                 android:background="@drawable/bg_header_pill"
                 android:clickable="true"
-                android:elevation="2dp"
+                android:elevation="6dp"
                 android:enabled="false"
                 android:focusable="true"
                 android:gravity="center"
-                android:minWidth="64dp"
+                android:minWidth="66dp"
                 android:paddingHorizontal="16dp"
                 android:text="Add"
                 android:textColor="@color/ios_blue"
@@ -66,17 +92,19 @@
                 android:textStyle="bold" />
         </RelativeLayout>
 
-        <!-- Search Input Pill -->
+        <!-- Liquid Glass Search Input Pill -->
         <LinearLayout
+            android:id="@+id/picker_search_pill"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginHorizontal="16dp"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="@dimen/ios_screen_horizontal_padding"
             android:layout_marginTop="2dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/bg_active_tab_pill"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_glass_search_pill"
+            android:elevation="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
+            android:paddingHorizontal="14dp">
 
             <ImageView
                 android:layout_width="18dp"
@@ -89,7 +117,7 @@
                 android:id="@+id/et_picker_search"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginHorizontal="8dp"
+                android:layout_marginHorizontal="10dp"
                 android:layout_weight="1"
                 android:background="@null"
                 android:hint="@string/search_hint"
@@ -113,15 +141,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rv_picker_contacts"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/picker_top_container"
-        android:clipToPadding="false"
-        android:overScrollMode="always"
-        android:paddingBottom="28dp" />
-
     <TextView
         android:id="@+id/tv_picker_empty"
         android:layout_width="wrap_content"
@@ -139,19 +158,19 @@
         android:layout_below="@id/picker_top_container"
         android:layout_alignParentEnd="true"
         android:layout_marginTop="16dp"
-        android:layout_marginEnd="2dp"
+        android:layout_marginEnd="3dp"
         android:layout_marginBottom="24dp" />
 
     <TextView
         android:id="@+id/tv_picker_index_bubble"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="62dp"
+        android:layout_height="62dp"
         android:layout_centerInParent="true"
         android:background="@drawable/bg_index_bubble"
-        android:elevation="6dp"
+        android:elevation="10dp"
         android:gravity="center"
         android:textColor="@color/white"
-        android:textSize="26sp"
+        android:textSize="28sp"
         android:textStyle="bold"
         android:visibility="gone" />
 

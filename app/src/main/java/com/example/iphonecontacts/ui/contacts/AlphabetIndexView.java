@@ -16,7 +16,8 @@ import androidx.core.content.ContextCompat;
 import com.example.iphonecontacts.R;
 
 /**
- * Interactive A-Z + # quick-scroll index bar matching iOS Contacts right-edge strip.
+ * Interactive A-Z + # quick-scroll index bar matching iOS Contacts right-edge strip,
+ * with a subtle Liquid Glass pill track when scrubbing.
  */
 public class AlphabetIndexView extends View {
 
@@ -31,8 +32,10 @@ public class AlphabetIndexView extends View {
     };
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint activePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private OnLetterSelectedListener listener;
     private int lastIndex = -1;
+    private boolean isTouching = false;
 
     public AlphabetIndexView(Context context) {
         super(context);
@@ -50,10 +53,16 @@ public class AlphabetIndexView extends View {
     }
 
     private void init(Context context) {
+        float scaled = context.getResources().getDisplayMetrics().scaledDensity;
         paint.setColor(ContextCompat.getColor(context, R.color.ios_blue));
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        paint.setTextSize(10.5f * context.getResources().getDisplayMetrics().scaledDensity);
+        paint.setTextSize(10.5f * scaled);
+
+        activePaint.setColor(ContextCompat.getColor(context, R.color.ios_blue));
+        activePaint.setTextAlign(Paint.Align.CENTER);
+        activePaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        activePaint.setTextSize(12.5f * scaled);
     }
 
     public void setOnLetterSelectedListener(OnLetterSelectedListener listener) {
@@ -70,12 +79,13 @@ public class AlphabetIndexView extends View {
         }
         float cellHeight = (float) height / LETTERS.length;
         float centerX = width / 2f;
-        Paint.FontMetrics fm = paint.getFontMetrics();
-        float textOffset = (fm.descent + fm.ascent) / 2f;
 
         for (int i = 0; i < LETTERS.length; i++) {
+            Paint p = (isTouching && i == lastIndex) ? activePaint : paint;
+            Paint.FontMetrics fm = p.getFontMetrics();
+            float textOffset = (fm.descent + fm.ascent) / 2f;
             float centerY = cellHeight * i + cellHeight / 2f;
-            canvas.drawText(LETTERS[i], centerX, centerY - textOffset, paint);
+            canvas.drawText(LETTERS[i], centerX, centerY - textOffset, p);
         }
     }
 
@@ -83,6 +93,10 @@ public class AlphabetIndexView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+            if (!isTouching) {
+                isTouching = true;
+                setBackgroundResource(R.drawable.bg_glass_index_track);
+            }
             float y = Math.max(0, Math.min(event.getY(), getHeight() - 1));
             int index = (int) ((y / getHeight()) * LETTERS.length);
             index = Math.max(0, Math.min(index, LETTERS.length - 1));
@@ -92,10 +106,14 @@ public class AlphabetIndexView extends View {
                 if (listener != null) {
                     listener.onLetterSelected(LETTERS[index]);
                 }
+                invalidate();
             }
             return true;
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            isTouching = false;
             lastIndex = -1;
+            setBackground(null);
+            invalidate();
             if (listener != null) {
                 listener.onTouchEnd();
             }

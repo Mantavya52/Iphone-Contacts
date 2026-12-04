@@ -25,6 +25,7 @@ import com.example.iphonecontacts.data.repository.ContactsRepository;
 import com.example.iphonecontacts.databinding.ActivityCreateEditContactBinding;
 import com.example.iphonecontacts.ui.detail.ContactDetailActivity;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.LiquidGlassHelper;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -97,6 +98,14 @@ public class CreateEditContactActivity extends AppCompatActivity {
         IosAnimHelper.applySpringTouch(binding.btnCreateCancel);
         IosAnimHelper.applySpringTouch(binding.btnCreateDone);
         IosAnimHelper.applySpringTouch(binding.btnPickPhoto);
+        IosAnimHelper.applySpringTouch(binding.tvAddPhotoBtn);
+        IosAnimHelper.applySpringTouch(binding.btnDeleteContact);
+
+        bindInputFocusHighlight(binding.cardNameGroup,
+                binding.etFirstName, binding.etLastName, binding.etCompany);
+        bindInputFocusHighlight(binding.cardPhoneGroup, binding.etPhone);
+        bindInputFocusHighlight(binding.cardEmailGroup, binding.etEmail);
+        bindInputFocusHighlight(binding.cardNotesGroup, binding.etNotes);
 
         binding.btnCreateCancel.setOnClickListener(v -> finishWithSlide());
         binding.btnPickPhoto.setOnClickListener(v -> photoPickerLauncher.launch("image/*"));
@@ -104,6 +113,28 @@ public class CreateEditContactActivity extends AppCompatActivity {
 
         binding.btnCreateDone.setOnClickListener(v -> saveContact());
         binding.btnDeleteContact.setOnClickListener(v -> confirmDeleteContact());
+    }
+
+    private void bindInputFocusHighlight(View cardView, View... inputs) {
+        View.OnFocusChangeListener listener = (v, hasFocus) -> {
+            boolean anyFocused = hasFocus;
+            if (!anyFocused) {
+                for (View input : inputs) {
+                    if (input != null && input.hasFocus()) {
+                        anyFocused = true;
+                        break;
+                    }
+                }
+            }
+            cardView.setBackgroundResource(anyFocused
+                    ? R.drawable.bg_glass_input_group_focused
+                    : R.drawable.bg_grouped_card);
+        };
+        for (View input : inputs) {
+            if (input != null) {
+                input.setOnFocusChangeListener(listener);
+            }
+        }
     }
 
     private void loadExistingContact(long contactId) {
@@ -199,10 +230,10 @@ public class CreateEditContactActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteContact() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_contact)
                 .setMessage("Are you sure you want to delete this contact?")
-                .setPositiveButton(R.string.delete_contact, (dialog, which) -> {
+                .setPositiveButton(R.string.delete_contact, (d, which) -> {
                     contactsRepository.deleteContact(existingContactId, (success, id, err) -> runOnUiThread(() -> {
                         if (success) {
                             Intent data = new Intent();
@@ -217,7 +248,8 @@ public class CreateEditContactActivity extends AppCompatActivity {
                     }));
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create();
+        LiquidGlassHelper.showGlassDialog(dialog);
     }
 
     private void finishWithSlide() {

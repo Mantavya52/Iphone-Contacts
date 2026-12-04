@@ -1,8 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <solid android:color="@color/ios_surface_pill" />
-    <stroke
-        android:width="0.75dp"
-        android:color="@color/ios_surface_pill_stroke" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:centerColor="@color/glass_rim_mid"
+                android:endColor="@color/glass_rim_bottom"
+                android:startColor="@color/glass_rim_top" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:centerColor="@color/glass_capsule_mid"
+                android:endColor="@color/glass_capsule_bottom"
+                android:startColor="@color/glass_capsule_top" />
+        </shape>
+    </item>
+    <item
+        android:bottom="18dp"
+        android:left="5dp"
+        android:right="5dp"
+        android:top="2dp">
+        <shape android:shape="oval">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_sheen_bottom"
+                android:startColor="@color/glass_sheen_top" />
+        </shape>
+    </item>
+</layer-list>

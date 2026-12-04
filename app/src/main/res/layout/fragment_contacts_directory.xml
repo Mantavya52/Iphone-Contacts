@@ -5,33 +5,63 @@
     android:layout_height="match_parent"
     android:background="@color/ios_bg_primary">
 
-    <!-- Top Header Container (Bar + Classic Mode Inline Search) -->
+    <!-- Clean Minimal Contacts List (scrolls underneath floating glass header & dock) -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_contacts"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingTop="132dp"
+        android:paddingBottom="@dimen/ios_list_bottom_clearance" />
+
+    <!-- Translucent Header Scrim (revealed smoothly on scroll) -->
+    <View
+        android:id="@+id/contacts_header_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="156dp"
+        android:layout_alignParentTop="true"
+        android:alpha="0"
+        android:background="@drawable/bg_glass_header_scrim" />
+
+    <!-- Top Header Container (Large iOS Title + Glass Add Orb + Floating Glass Search) -->
     <LinearLayout
         android:id="@+id/top_header_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:orientation="vertical">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
 
-        <!-- Top Header Bar -->
+        <!-- Top Action Row + Large Contacts Heading -->
         <RelativeLayout
             android:id="@+id/header_contacts"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:paddingHorizontal="16dp">
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:minHeight="62dp"
+            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
 
             <TextView
                 android:id="@+id/tv_directory_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
-                android:layout_marginHorizontal="60dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="12dp"
+                android:layout_toStartOf="@id/btn_add_contact"
                 android:ellipsize="end"
-                android:gravity="center"
+                android:letterSpacing="-0.02"
                 android:maxLines="1"
                 android:text="@string/contacts_title"
                 android:textColor="@color/ios_text_primary"
-                android:textSize="18sp"
+                android:textSize="32sp"
                 android:textStyle="bold" />
 
             <FrameLayout
@@ -42,7 +72,7 @@
                 android:layout_centerVertical="true"
                 android:background="@drawable/bg_header_circle"
                 android:clickable="true"
-                android:elevation="2dp"
+                android:elevation="8dp"
                 android:focusable="true">
 
                 <ImageView
@@ -55,20 +85,21 @@
             </FrameLayout>
         </RelativeLayout>
 
-        <!-- Classic Mode Inline Search Bar -->
+        <!-- Floating Translucent Liquid Glass Search Bar (Classic Mode) -->
         <LinearLayout
             android:id="@+id/inline_search_contacts"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/bg_active_tab_pill"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="@dimen/ios_screen_horizontal_padding"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_glass_search_pill"
             android:clickable="true"
+            android:elevation="6dp"
             android:focusable="true"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="14dp"
             android:visibility="gone">
 
             <ImageView
@@ -81,21 +112,12 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="10dp"
                 android:text="@string/search_hint"
                 android:textColor="@color/ios_text_secondary"
                 android:textSize="16sp" />
         </LinearLayout>
     </LinearLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rv_contacts"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/top_header_container"
-        android:clipToPadding="false"
-        android:overScrollMode="always"
-        android:paddingBottom="104dp" />
 
     <!-- Empty state -->
     <TextView
@@ -115,21 +137,21 @@
         android:layout_height="match_parent"
         android:layout_below="@id/top_header_container"
         android:layout_alignParentEnd="true"
-        android:layout_marginTop="48dp"
-        android:layout_marginEnd="2dp"
+        android:layout_marginTop="24dp"
+        android:layout_marginEnd="3dp"
         android:layout_marginBottom="108dp" />
 
-    <!-- Floating Quick-Scroll Letter Preview Bubble -->
+    <!-- Floating Liquid Glass Quick-Scroll Letter Preview Bubble -->
     <TextView
         android:id="@+id/tv_index_bubble"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="62dp"
+        android:layout_height="62dp"
         android:layout_centerInParent="true"
         android:background="@drawable/bg_index_bubble"
-        android:elevation="6dp"
+        android:elevation="10dp"
         android:gravity="center"
         android:textColor="@color/white"
-        android:textSize="26sp"
+        android:textSize="28sp"
         android:textStyle="bold"
         android:visibility="gone" />
 
