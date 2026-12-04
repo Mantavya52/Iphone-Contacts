@@ -34,6 +34,11 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         void onDeleteClicked(CallLogItem item);
     }
 
+    public interface OnHeaderSearchListener {
+        void onSearchClicked();
+        void onVoiceSearchClicked();
+    }
+
     private static final int VIEW_HEADER = 0;
     private static final int VIEW_RECENT = 1;
 
@@ -41,6 +46,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private final List<FavoriteContact> favorites = new ArrayList<>();
     private final FavoritesGridAdapter.OnFavoriteClickListener favoriteListener;
     private final OnCallRowListener callRowListener;
+    private final OnHeaderSearchListener headerSearchListener;
     private boolean showHeader = true;
     private boolean showFavoritesGrid = true;
     private boolean editMode = false;
@@ -48,10 +54,12 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public RecentsAdapter(
             boolean showHeader,
             FavoritesGridAdapter.OnFavoriteClickListener favoriteListener,
-            OnCallRowListener callRowListener) {
+            OnCallRowListener callRowListener,
+            OnHeaderSearchListener headerSearchListener) {
         this.showHeader = showHeader;
         this.favoriteListener = favoriteListener;
         this.callRowListener = callRowListener;
+        this.headerSearchListener = headerSearchListener;
     }
 
     public void setCalls(List<CallLogItem> list) {
@@ -97,7 +105,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         if (viewType == VIEW_HEADER) {
-            return new HeaderHolder(ItemCallsHeaderBinding.inflate(inflater, parent, false));
+            return new HeaderHolder(ItemCallsHeaderBinding.inflate(inflater, parent, false), headerSearchListener);
         }
         return new RecentHolder(ItemCallRecentBinding.inflate(inflater, parent, false));
     }
@@ -106,6 +114,8 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         if (holder instanceof HeaderHolder) {
             HeaderHolder hh = (HeaderHolder) holder;
+            hh.binding.tvRecentsClassicTitle.setVisibility(showFavoritesGrid ? View.GONE : View.VISIBLE);
+            hh.binding.inlineSearchCalls.setVisibility(showFavoritesGrid ? View.GONE : View.VISIBLE);
             if (showFavoritesGrid && !favorites.isEmpty()) {
                 hh.binding.rvFavoritesGrid.setVisibility(View.VISIBLE);
                 if (hh.favoritesAdapter == null) {
@@ -200,9 +210,20 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         final ItemCallsHeaderBinding binding;
         FavoritesGridAdapter favoritesAdapter;
 
-        HeaderHolder(ItemCallsHeaderBinding binding) {
+        HeaderHolder(ItemCallsHeaderBinding binding, OnHeaderSearchListener searchListener) {
             super(binding.getRoot());
             this.binding = binding;
+            IosAnimHelper.applySpringTouch(binding.inlineSearchCalls);
+            binding.inlineSearchCalls.setOnClickListener(v -> {
+                if (searchListener != null) {
+                    searchListener.onSearchClicked();
+                }
+            });
+            binding.btnVoiceSearchCalls.setOnClickListener(v -> {
+                if (searchListener != null) {
+                    searchListener.onVoiceSearchClicked();
+                }
+            });
         }
     }
 

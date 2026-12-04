@@ -4,17 +4,22 @@ import android.animation.ArgbEvaluator;
 import android.animation.TimeAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
@@ -66,6 +71,14 @@ public final class LiquidMorphPopoverHelper {
     private final int[] tmpAnchorLoc = new int[2];
     private final int[] tmpTargetLoc = new int[2];
     private final int[] tmpScrimLoc = new int[2];
+    private final int[] tmpSourceLoc = new int[2];
+
+    @Nullable
+    private View backdropSource;
+    @Nullable
+    private BackdropBlurContainer backdropBlurContainer;
+    private float sourceOffsetX = 0f;
+    private float sourceOffsetY = 0f;
 
     private TimeAnimator springAnimator;
     private ViewTreeObserver.OnPreDrawListener pendingPreDrawListener;
@@ -128,6 +141,24 @@ public final class LiquidMorphPopoverHelper {
         overlayView.setCardCornerRadiusDp(cornerRadiusDp);
     }
 
+    /**
+     * Enables a localized live backdrop blur strictly clipped behind the morphing/open popover
+     * card without blurring the rest of the screen.
+     */
+    public void setBackdropSource(@Nullable View backdropSource) {
+        this.backdropSource = backdropSource;
+        if (backdropSource != null && backdropBlurContainer == null) {
+            backdropBlurContainer = new BackdropBlurContainer(scrim.getContext(), this);
+            ViewGroup.LayoutParams lp = new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT);
+            scrim.addView(backdropBlurContainer, 0, lp);
+            backdropBlurContainer.setVisibility(View.GONE);
+        } else if (backdropSource == null && backdropBlurContainer != null) {
+            backdropBlurContainer.setVisibility(View.GONE);
+        }
+    }
+
     public boolean isShowingOrOpening() {
         return targetProgress > 0.5f;
     }
@@ -163,6 +194,10 @@ public final class LiquidMorphPopoverHelper {
         updateScrimDimAlpha(currentProgress);
 
         setCardSuppressedForMorph(true);
+        if (backdropBlurContainer != null && backdropSource != null) {
+            backdropBlurContainer.setVisibility(View.VISIBLE);
+            backdropBlurContainer.setAlpha(computeBlurAlpha(currentProgress));
+        }
         overlayView.setVisibility(View.VISIBLE);
 
         if (!ValueAnimator.areAnimatorsEnabled()) {
@@ -224,6 +259,10 @@ public final class LiquidMorphPopoverHelper {
         measureBounds();
         setCardSuppressedForMorph(true);
         anchorView.setAlpha(0f);
+        if (backdropBlurContainer != null && backdropSource != null) {
+            backdropBlurContainer.setVisibility(View.VISIBLE);
+            backdropBlurContainer.setAlpha(computeBlurAlpha(currentProgress));
+        }
         overlayView.setVisibility(View.VISIBLE);
         overlayView.invalidate();
         startOrContinueSpring();
@@ -248,6 +287,11 @@ public final class LiquidMorphPopoverHelper {
         setCardSuppressedForMorph(false);
         anchorView.setAlpha(1f);
         overlayView.setVisibility(View.GONE);
+        if (backdropBlurContainer != null) {
+            backdropBlurContainer.release();
+            backdropBlurContainer.setVisibility(View.GONE);
+        }
+        backdropSource = null;
         if (scrimBackground != null) {
             scrimBackground.setAlpha(255);
         }
@@ -290,6 +334,10 @@ public final class LiquidMorphPopoverHelper {
         }
 
         updateScrimDimAlpha(currentProgress);
+        if (backdropBlurContainer != null && backdropSource != null) {
+            backdropBlurContainer.setAlpha(computeBlurAlpha(currentProgress));
+            backdropBlurContainer.invalidate();
+        }
         overlayView.invalidate();
 
         boolean settled = Math.abs(targetProgress - currentProgress) < 0.004f
@@ -313,6 +361,11 @@ public final class LiquidMorphPopoverHelper {
         popoverCard.setScaleX(1f);
         popoverCard.setScaleY(1f);
         updateScrimDimAlpha(1f);
+        if (backdropBlurContainer != null && backdropSource != null) {
+            backdropBlurContainer.setVisibility(View.VISIBLE);
+            backdropBlurContainer.setAlpha(1f);
+            backdropBlurContainer.updateBlurRegion();
+        }
         anchorView.setAlpha(0f);
         if (morphListener != null) {
             morphListener.onOpenEnd();
@@ -321,6 +374,9 @@ public final class LiquidMorphPopoverHelper {
 
     private void finalizeClose() {
         overlayView.setVisibility(View.GONE);
+        if (backdropBlurContainer != null) {
+            backdropBlurContainer.setVisibility(View.GONE);
+        }
         setCardSuppressedForMorph(false);
         scrim.setVisibility(View.GONE);
         if (scrimBackground != null) {
@@ -370,6 +426,17 @@ public final class LiquidMorphPopoverHelper {
                 targetTop,
                 targetLeft + popoverCard.getWidth(),
                 targetTop + popoverCard.getHeight());
+
+        if (backdropSource != null && backdropBlurContainer != null) {
+            backdropSource.getLocationInWindow(tmpSourceLoc);
+            sourceOffsetX = tmpSourceLoc[0] - tmpScrimLoc[0];
+            sourceOffsetY = tmpSourceLoc[1] - tmpScrimLoc[1];
+            backdropBlurContainer.updateBlurRegion();
+        }
+    }
+
+    private float computeBlurAlpha(float progress) {
+        return smoothstep(0.04f, 0.28f, clamp(progress, 0f, 1f));
     }
 
     private void updateScrimDimAlpha(float progress) {
@@ -445,7 +512,7 @@ public final class LiquidMorphPopoverHelper {
 
         private final LiquidMorphPopoverHelper owner;
         private final float density;
-        private float cardCornerRadiusPx;
+        float cardCornerRadiusPx;
 
         private final Path morphPath = new Path();
         private final Path shadowPath = new Path();
@@ -673,7 +740,7 @@ public final class LiquidMorphPopoverHelper {
             }
         }
 
-        private static void buildLiquidMorphPath(
+        static void buildLiquidMorphPath(
                 Path outPath,
                 RectF outBounds,
                 RectF anchor,
@@ -800,6 +867,214 @@ public final class LiquidMorphPopoverHelper {
                 outPath.close();
 
                 outBounds.set(left, top, Math.max(topRight, botRight), bottom);
+            }
+        }
+    }
+
+    /**
+     * Localized frosted backdrop container clipped strictly to the popover's morphing silhouette
+     * or settled rounded-card bounds so the rest of the screen remains sharp.
+     */
+    private static final class BackdropBlurContainer extends FrameLayout {
+
+        private static final float BLUR_RADIUS_PX = 48f;
+        private static final int FALLBACK_DOWNSCALE = 8;
+
+        private final LiquidMorphPopoverHelper owner;
+        private final float density;
+        private final BackdropBlurContentView blurContentView;
+        private final Path clipPath = new Path();
+        private final RectF clipBounds = new RectF();
+        private int contentLeft = 0;
+        private int contentTop = 0;
+        private int contentRight = 0;
+        private int contentBottom = 0;
+
+        BackdropBlurContainer(@NonNull Context context, @NonNull LiquidMorphPopoverHelper owner) {
+            super(context);
+            this.owner = owner;
+            this.density = context.getResources().getDisplayMetrics().density;
+            this.blurContentView = new BackdropBlurContentView(context, owner);
+            addView(blurContentView, new LayoutParams(0, 0));
+            setClickable(false);
+            setFocusable(false);
+        }
+
+        void updateBlurRegion() {
+            int scrimW = owner.scrim.getWidth();
+            int scrimH = owner.scrim.getHeight();
+            if (scrimW <= 0 || scrimH <= 0 || owner.targetRect.isEmpty()) {
+                return;
+            }
+            int margin = Math.round(56f * density);
+            float minLeft = owner.anchorRect.isEmpty()
+                    ? owner.targetRect.left
+                    : Math.min(owner.anchorRect.left, owner.targetRect.left);
+            float minTop = owner.anchorRect.isEmpty()
+                    ? owner.targetRect.top
+                    : Math.min(owner.anchorRect.top, owner.targetRect.top);
+            float maxRight = owner.anchorRect.isEmpty()
+                    ? owner.targetRect.right
+                    : Math.max(owner.anchorRect.right, owner.targetRect.right);
+            float maxBottom = owner.anchorRect.isEmpty()
+                    ? owner.targetRect.bottom
+                    : Math.max(owner.anchorRect.bottom, owner.targetRect.bottom);
+
+            int l = Math.max(0, Math.round(minLeft) - margin);
+            int t = Math.max(0, Math.round(minTop) - margin);
+            int r = Math.min(scrimW, Math.round(maxRight) + margin);
+            int b = Math.min(scrimH, Math.round(maxBottom) + margin);
+
+            if (r > l && b > t && (l != contentLeft || t != contentTop || r != contentRight || b != contentBottom)) {
+                contentLeft = l;
+                contentTop = t;
+                contentRight = r;
+                contentBottom = b;
+                blurContentView.measure(
+                        MeasureSpec.makeMeasureSpec(r - l, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(b - t, MeasureSpec.EXACTLY));
+                blurContentView.layout(l, t, r, b);
+            }
+            blurContentView.invalidate();
+            invalidate();
+        }
+
+        void release() {
+            blurContentView.release();
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            if (contentRight > contentLeft && contentBottom > contentTop) {
+                blurContentView.measure(
+                        MeasureSpec.makeMeasureSpec(contentRight - contentLeft, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(contentBottom - contentTop, MeasureSpec.EXACTLY));
+                blurContentView.layout(contentLeft, contentTop, contentRight, contentBottom);
+            }
+        }
+
+        @Override
+        protected void dispatchDraw(@NonNull Canvas canvas) {
+            if (owner.backdropSource == null || owner.targetRect.isEmpty()) {
+                return;
+            }
+            if (owner.overlayView.getVisibility() == View.VISIBLE && !owner.anchorRect.isEmpty()) {
+                float t = clamp(owner.currentProgress, 0f, 1f);
+                float overshoot = Math.max(0f, owner.currentProgress - 1f);
+                boolean anchorOnRight = owner.anchorRect.centerX() >= owner.targetRect.centerX();
+                LiquidMorphOverlayView.buildLiquidMorphPath(
+                        clipPath,
+                        clipBounds,
+                        owner.anchorRect,
+                        owner.targetRect,
+                        t,
+                        overshoot,
+                        owner.overlayView.cardCornerRadiusPx,
+                        anchorOnRight);
+            } else {
+                float inset = 0.5f * density;
+                clipBounds.set(
+                        owner.targetRect.left + inset,
+                        owner.targetRect.top + inset,
+                        owner.targetRect.right - inset,
+                        owner.targetRect.bottom - inset);
+                float radius = Math.max(0f, owner.overlayView.cardCornerRadiusPx - inset);
+                clipPath.reset();
+                clipPath.addRoundRect(clipBounds, radius, radius, Path.Direction.CW);
+            }
+
+            int save = canvas.save();
+            canvas.clipPath(clipPath);
+            super.dispatchDraw(canvas);
+            canvas.restoreToCount(save);
+        }
+
+        private static final class BackdropBlurContentView extends View {
+
+            private final LiquidMorphPopoverHelper owner;
+            private final int bgColor;
+            private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            private final Rect srcRect = new Rect();
+            private final Rect dstRect = new Rect();
+
+            @Nullable
+            private Bitmap fallbackBitmap;
+            @Nullable
+            private Canvas fallbackCanvas;
+            private boolean isDrawingSource = false;
+
+            BackdropBlurContentView(@NonNull Context context, @NonNull LiquidMorphPopoverHelper owner) {
+                super(context);
+                this.owner = owner;
+                this.bgColor = ContextCompat.getColor(context, R.color.ios_bg_primary);
+                setClickable(false);
+                setFocusable(false);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setRenderEffect(RenderEffect.createBlurEffect(
+                            BLUR_RADIUS_PX, BLUR_RADIUS_PX, Shader.TileMode.CLAMP));
+                }
+            }
+
+            void release() {
+                if (fallbackBitmap != null) {
+                    fallbackBitmap.recycle();
+                    fallbackBitmap = null;
+                    fallbackCanvas = null;
+                }
+            }
+
+            @Override
+            protected void onDetachedFromWindow() {
+                release();
+                super.onDetachedFromWindow();
+            }
+
+            @Override
+            protected void onDraw(@NonNull Canvas canvas) {
+                if (owner.backdropSource == null || isDrawingSource) {
+                    return;
+                }
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) {
+                    return;
+                }
+                isDrawingSource = true;
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        canvas.drawColor(bgColor);
+                        int save = canvas.save();
+                        canvas.translate(owner.sourceOffsetX - getLeft(), owner.sourceOffsetY - getTop());
+                        owner.backdropSource.draw(canvas);
+                        canvas.restoreToCount(save);
+                    } else {
+                        int bw = Math.max(8, w / FALLBACK_DOWNSCALE);
+                        int bh = Math.max(8, h / FALLBACK_DOWNSCALE);
+                        if (fallbackBitmap == null
+                                || fallbackBitmap.getWidth() != bw
+                                || fallbackBitmap.getHeight() != bh) {
+                            if (fallbackBitmap != null) {
+                                fallbackBitmap.recycle();
+                            }
+                            fallbackBitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                            fallbackCanvas = new Canvas(fallbackBitmap);
+                        }
+                        if (fallbackCanvas != null) {
+                            fallbackCanvas.drawColor(bgColor);
+                            int save = fallbackCanvas.save();
+                            fallbackCanvas.scale((float) bw / w, (float) bh / h);
+                            fallbackCanvas.translate(owner.sourceOffsetX - getLeft(), owner.sourceOffsetY - getTop());
+                            owner.backdropSource.draw(fallbackCanvas);
+                            fallbackCanvas.restoreToCount(save);
+
+                            srcRect.set(0, 0, bw, bh);
+                            dstRect.set(0, 0, w, h);
+                            canvas.drawBitmap(fallbackBitmap, srcRect, dstRect, bitmapPaint);
+                        }
+                    }
+                } finally {
+                    isDrawingSource = false;
+                }
             }
         }
     }

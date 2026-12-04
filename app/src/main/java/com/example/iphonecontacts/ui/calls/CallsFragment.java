@@ -37,8 +37,10 @@ public class CallsFragment extends Fragment {
     private FragmentCallsBinding binding;
     private MainViewModel viewModel;
     private RecentsAdapter adapter;
+    private LinearLayoutManager callsLm;
     private boolean isEditMode = false;
     private boolean isPopoverVisible = false;
+    private boolean pendingResetHeaderScroll = false;
     private LiquidGlassHelper.GlassButtonTintController filterButtonTintController;
     private LiquidMorphPopoverHelper popoverMorphHelper;
     private OnBackPressedCallback popoverBackCallback;
@@ -79,22 +81,11 @@ public class CallsFragment extends Fragment {
                 binding.popoverScrim,
                 binding.filterPopoverCard,
                 binding.btnCallsFilter);
+        popoverMorphHelper.setBackdropSource(binding.callsContentContainer);
         popoverMorphHelper.setAnchorTintController(filterButtonTintController);
         popoverMorphHelper.setMorphListener(new LiquidMorphPopoverHelper.MorphListener() {
             @Override
-            public void onOpenStart() {
-                if (binding != null) {
-                    LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, true, 16f);
-                    LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, true, 16f);
-                }
-            }
-
-            @Override
             public void onCloseEnd() {
-                if (binding != null) {
-                    LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, false, 0f);
-                    LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, false, 0f);
-                }
                 if (popoverBackCallback != null) {
                     popoverBackCallback.setEnabled(false);
                 }
@@ -139,32 +130,32 @@ public class CallsFragment extends Fragment {
                     public void onDeleteClicked(CallLogItem item) {
                         viewModel.deleteCallItem(item);
                     }
+                },
+                new RecentsAdapter.OnHeaderSearchListener() {
+                    @Override
+                    public void onSearchClicked() {
+                        if (getActivity() instanceof MainActivity) {
+                            ((MainActivity) getActivity()).openSearch();
+                        }
+                    }
+
+                    @Override
+                    public void onVoiceSearchClicked() {
+                        if (getActivity() instanceof MainActivity) {
+                            ((MainActivity) getActivity()).openSearch(true);
+                        }
+                    }
                 });
 
-        LinearLayoutManager callsLm = new LinearLayoutManager(requireContext());
+        callsLm = new LinearLayoutManager(requireContext());
         binding.rvCalls.setLayoutManager(callsLm);
         binding.rvCalls.setAdapter(adapter);
 
+        binding.callsHeaderBlur.attachToRecyclerView(binding.rvCalls);
         LiquidGlassHelper.attachScrollGlassScrim(binding.rvCalls, binding.callsHeaderScrim);
         binding.topHeaderContainer.addOnLayoutChangeListener((v, left, top, right, bottom,
                                                             oldLeft, oldTop, oldRight, oldBottom) -> {
-            int headerHeight = bottom - top;
-            if (binding != null && headerHeight > 0 && binding.rvCalls.getPaddingTop() != headerHeight) {
-                boolean atTop = !binding.rvCalls.canScrollVertically(-1);
-                binding.rvCalls.setPadding(
-                        binding.rvCalls.getPaddingLeft(),
-                        headerHeight,
-                        binding.rvCalls.getPaddingRight(),
-                        binding.rvCalls.getPaddingBottom());
-                ViewGroup.LayoutParams scrimLp = binding.callsHeaderScrim.getLayoutParams();
-                if (scrimLp != null && scrimLp.height != headerHeight + 24) {
-                    scrimLp.height = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
-                    binding.callsHeaderScrim.setLayoutParams(scrimLp);
-                }
-                if (atTop) {
-                    callsLm.scrollToPositionWithOffset(0, headerHeight);
-                }
-            }
+            syncHeaderSpacing();
         });
 
         binding.btnEditCalls.setOnClickListener(v -> {
@@ -212,18 +203,6 @@ public class CallsFragment extends Fragment {
         binding.btnSegMissed.setOnClickListener(v ->
                 viewModel.setCallFilterType(MainViewModel.CallFilterType.MISSED));
 
-        IosAnimHelper.applySpringTouch(binding.inlineSearchCalls);
-        binding.inlineSearchCalls.setOnClickListener(v -> {
-            if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).openSearch();
-            }
-        });
-        binding.btnVoiceSearchCalls.setOnClickListener(v -> {
-            if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).openSearch(true);
-            }
-        });
-
         observeViewModel();
     }
 
@@ -249,10 +228,10 @@ public class CallsFragment extends Fragment {
                     unified ? R.drawable.bg_radio_selected : R.drawable.bg_radio_unselected);
             binding.ivCheckUnified.setVisibility(unified ? View.VISIBLE : View.GONE);
 
+            pendingResetHeaderScroll = true;
             binding.tvCallsTitle.setVisibility(unified ? View.VISIBLE : View.GONE);
             binding.segmentedCallsFilter.setVisibility(unified ? View.GONE : View.VISIBLE);
-            binding.tvRecentsClassicTitle.setVisibility(unified ? View.GONE : View.VISIBLE);
-            binding.inlineSearchCalls.setVisibility(unified ? View.GONE : View.VISIBLE);
+            binding.topHeaderContainer.post(this::syncHeaderSpacing);
             if (!unified) {
                 binding.segTabsRow.post(() -> updateSegmentIndicator(
                         viewModel.getCallFilterType().getValue(), false));
@@ -281,11 +260,71 @@ public class CallsFragment extends Fragment {
             }
 
             updateSegmentIndicator(filter, true);
-            if (filterButtonTintController != null) {
-                filterButtonTintController.setActive(
-                        filter != null && filter != MainViewModel.CallFilterType.ALL);
-            }
         });
+    }
+
+    private void syncHeaderSpacing() {
+        if (binding == null || callsLm == null) {
+            return;
+        }
+        int headerHeight = binding.topHeaderContainer.getHeight();
+        if (headerHeight <= 0) {
+            return;
+        }
+        int oldPaddingTop = binding.rvCalls.getPaddingTop();
+        int firstPos = callsLm.findFirstVisibleItemPosition();
+        View firstChild = callsLm.findViewByPosition(0);
+        boolean nearTop = pendingResetHeaderScroll
+                || oldPaddingTop == 0
+                || !binding.rvCalls.canScrollVertically(-1)
+                || (firstPos == 0 && firstChild != null && firstChild.getTop() >= oldPaddingTop - 8);
+
+        if (oldPaddingTop != headerHeight) {
+            binding.rvCalls.setPadding(
+                    binding.rvCalls.getPaddingLeft(),
+                    headerHeight,
+                    binding.rvCalls.getPaddingRight(),
+                    binding.rvCalls.getPaddingBottom());
+            int scrimHeight = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
+            ViewGroup.LayoutParams scrimLp = binding.callsHeaderScrim.getLayoutParams();
+            if (scrimLp != null && scrimLp.height != scrimHeight) {
+                scrimLp.height = scrimHeight;
+                binding.callsHeaderScrim.setLayoutParams(scrimLp);
+            }
+            ViewGroup.LayoutParams blurLp = binding.callsHeaderBlur.getLayoutParams();
+            if (blurLp != null && blurLp.height != headerHeight) {
+                blurLp.height = headerHeight;
+                binding.callsHeaderBlur.setLayoutParams(blurLp);
+            }
+            if (nearTop) {
+                pendingResetHeaderScroll = false;
+                callsLm.scrollToPositionWithOffset(0, headerHeight);
+                binding.rvCalls.post(() -> {
+                    if (binding != null) {
+                        callsLm.scrollToPositionWithOffset(0, headerHeight);
+                        binding.callsHeaderBlur.resetScrollState();
+                        binding.callsHeaderScrim.setAlpha(0f);
+                    }
+                });
+            } else if (headerHeight > oldPaddingTop) {
+                int delta = headerHeight - oldPaddingTop;
+                binding.rvCalls.post(() -> {
+                    if (binding != null) {
+                        binding.rvCalls.scrollBy(0, -delta);
+                    }
+                });
+            }
+        } else if (pendingResetHeaderScroll) {
+            pendingResetHeaderScroll = false;
+            callsLm.scrollToPositionWithOffset(0, headerHeight);
+            binding.rvCalls.post(() -> {
+                if (binding != null) {
+                    callsLm.scrollToPositionWithOffset(0, headerHeight);
+                    binding.callsHeaderBlur.resetScrollState();
+                    binding.callsHeaderScrim.setAlpha(0f);
+                }
+            });
+        }
     }
 
     private void updateEmptyState() {
@@ -408,10 +447,6 @@ public class CallsFragment extends Fragment {
             }
             if (popoverBackCallback != null) {
                 popoverBackCallback.setEnabled(false);
-            }
-            if (binding != null) {
-                LiquidGlassHelper.applyBackdropBlur(binding.rvCalls, false, 0f);
-                LiquidGlassHelper.applyBackdropBlur(binding.topHeaderContainer, false, 0f);
             }
         }
     }

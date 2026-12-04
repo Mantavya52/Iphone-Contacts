@@ -29,6 +29,7 @@ public class ContactsDirectoryFragment extends Fragment {
     private MainViewModel viewModel;
     private ContactsAdapter adapter;
     private LinearLayoutManager layoutManager;
+    private boolean pendingResetHeaderScroll = false;
 
     @Nullable
     @Override
@@ -48,26 +49,11 @@ public class ContactsDirectoryFragment extends Fragment {
         layoutManager = new LinearLayoutManager(requireContext());
         binding.rvContacts.setLayoutManager(layoutManager);
 
+        binding.contactsHeaderBlur.attachToRecyclerView(binding.rvContacts);
         LiquidGlassHelper.attachScrollGlassScrim(binding.rvContacts, binding.contactsHeaderScrim);
         binding.topHeaderContainer.addOnLayoutChangeListener((v, left, top, right, bottom,
                                                             oldLeft, oldTop, oldRight, oldBottom) -> {
-            int headerHeight = bottom - top;
-            if (binding != null && headerHeight > 0 && binding.rvContacts.getPaddingTop() != headerHeight) {
-                boolean atTop = !binding.rvContacts.canScrollVertically(-1);
-                binding.rvContacts.setPadding(
-                        binding.rvContacts.getPaddingLeft(),
-                        headerHeight,
-                        binding.rvContacts.getPaddingRight(),
-                        binding.rvContacts.getPaddingBottom());
-                ViewGroup.LayoutParams scrimLp = binding.contactsHeaderScrim.getLayoutParams();
-                if (scrimLp != null && scrimLp.height != headerHeight + 24) {
-                    scrimLp.height = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
-                    binding.contactsHeaderScrim.setLayoutParams(scrimLp);
-                }
-                if (atTop) {
-                    layoutManager.scrollToPositionWithOffset(0, headerHeight);
-                }
-            }
+            syncHeaderSpacing();
         });
 
         adapter = new ContactsAdapter(new ContactsAdapter.OnContactClickListener() {
@@ -104,7 +90,9 @@ public class ContactsDirectoryFragment extends Fragment {
 
         viewModel.getCallLayoutMode().observe(getViewLifecycleOwner(), mode -> {
             boolean isClassic = mode == MainViewModel.CallLayoutMode.CLASSIC;
+            pendingResetHeaderScroll = true;
             binding.inlineSearchContacts.setVisibility(isClassic ? View.VISIBLE : View.GONE);
+            binding.topHeaderContainer.post(this::syncHeaderSpacing);
         });
 
         binding.alphabetIndex.setOnLetterSelectedListener(new AlphabetIndexView.OnLetterSelectedListener() {
@@ -130,6 +118,78 @@ public class ContactsDirectoryFragment extends Fragment {
         viewModel.getSelectedAccountFilter().observe(getViewLifecycleOwner(), filter -> renderContacts());
         viewModel.getAllContacts().observe(getViewLifecycleOwner(), contacts -> renderContacts());
         viewModel.getMyCard().observe(getViewLifecycleOwner(), myCard -> renderContacts());
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && binding != null) {
+            binding.topHeaderContainer.post(this::syncHeaderSpacing);
+        }
+    }
+
+    private void syncHeaderSpacing() {
+        if (binding == null) {
+            return;
+        }
+        int headerHeight = binding.topHeaderContainer.getHeight();
+        if (headerHeight <= 0) {
+            return;
+        }
+        int oldPaddingTop = binding.rvContacts.getPaddingTop();
+        int firstPos = layoutManager.findFirstVisibleItemPosition();
+        View firstChild = layoutManager.findViewByPosition(0);
+        boolean nearTop = pendingResetHeaderScroll
+                || oldPaddingTop == 0
+                || !binding.rvContacts.canScrollVertically(-1)
+                || (firstPos == 0 && firstChild != null && firstChild.getTop() >= oldPaddingTop - 8);
+
+        if (oldPaddingTop != headerHeight) {
+            binding.rvContacts.setPadding(
+                    binding.rvContacts.getPaddingLeft(),
+                    headerHeight,
+                    binding.rvContacts.getPaddingRight(),
+                    binding.rvContacts.getPaddingBottom());
+            int scrimHeight = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
+            ViewGroup.LayoutParams scrimLp = binding.contactsHeaderScrim.getLayoutParams();
+            if (scrimLp != null && scrimLp.height != scrimHeight) {
+                scrimLp.height = scrimHeight;
+                binding.contactsHeaderScrim.setLayoutParams(scrimLp);
+            }
+            ViewGroup.LayoutParams blurLp = binding.contactsHeaderBlur.getLayoutParams();
+            if (blurLp != null && blurLp.height != headerHeight) {
+                blurLp.height = headerHeight;
+                binding.contactsHeaderBlur.setLayoutParams(blurLp);
+            }
+            if (nearTop) {
+                pendingResetHeaderScroll = false;
+                layoutManager.scrollToPositionWithOffset(0, headerHeight);
+                binding.rvContacts.post(() -> {
+                    if (binding != null) {
+                        layoutManager.scrollToPositionWithOffset(0, headerHeight);
+                        binding.contactsHeaderBlur.resetScrollState();
+                        binding.contactsHeaderScrim.setAlpha(0f);
+                    }
+                });
+            } else if (headerHeight > oldPaddingTop) {
+                int delta = headerHeight - oldPaddingTop;
+                binding.rvContacts.post(() -> {
+                    if (binding != null) {
+                        binding.rvContacts.scrollBy(0, -delta);
+                    }
+                });
+            }
+        } else if (pendingResetHeaderScroll) {
+            pendingResetHeaderScroll = false;
+            layoutManager.scrollToPositionWithOffset(0, headerHeight);
+            binding.rvContacts.post(() -> {
+                if (binding != null) {
+                    layoutManager.scrollToPositionWithOffset(0, headerHeight);
+                    binding.contactsHeaderBlur.resetScrollState();
+                    binding.contactsHeaderScrim.setAlpha(0f);
+                }
+            });
+        }
     }
 
     private void renderContacts() {

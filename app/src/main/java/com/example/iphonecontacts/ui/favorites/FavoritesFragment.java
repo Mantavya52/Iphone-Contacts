@@ -85,6 +85,7 @@ public class FavoritesFragment extends Fragment {
         binding.rvFavorites.setLayoutManager(favLm);
         binding.rvFavorites.setAdapter(adapter);
 
+        binding.favoritesHeaderBlur.attachToRecyclerView(binding.rvFavorites);
         LiquidGlassHelper.attachScrollGlassScrim(binding.rvFavorites, binding.favoritesHeaderScrim);
         binding.favoritesTopContainer.addOnLayoutChangeListener((v, left, top, right, bottom,
                                                                  oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -100,6 +101,11 @@ public class FavoritesFragment extends Fragment {
                 if (scrimLp != null && scrimLp.height != headerHeight + 24) {
                     scrimLp.height = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
                     binding.favoritesHeaderScrim.setLayoutParams(scrimLp);
+                }
+                ViewGroup.LayoutParams blurLp = binding.favoritesHeaderBlur.getLayoutParams();
+                if (blurLp != null && blurLp.height != headerHeight) {
+                    blurLp.height = headerHeight;
+                    binding.favoritesHeaderBlur.setLayoutParams(blurLp);
                 }
                 if (atTop) {
                     favLm.scrollToPositionWithOffset(0, headerHeight);

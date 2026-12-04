@@ -70,12 +70,12 @@
     <color name="glass_card_stroke">#E0FFFFFF</color>
     <color name="glass_card_outer_border">#14000000</color>
 
-    <color name="glass_popover_top">#F2FFFFFF</color>
-    <color name="glass_popover_bottom">#E4F3F6FB</color>
-    <color name="glass_popover_stroke">#FFFFFFFF</color>
+    <color name="glass_popover_top">#B5FFFFFF</color>
+    <color name="glass_popover_bottom">#A3EDF2FA</color>
+    <color name="glass_popover_stroke">#E6FFFFFF</color>
 
-    <color name="glass_header_scrim_top">#F5FFFFFF</color>
-    <color name="glass_header_scrim_mid">#D6FFFFFF</color>
+    <color name="glass_header_scrim_top">#CCFFFFFF</color>
+    <color name="glass_header_scrim_mid">#8CFFFFFF</color>
     <color name="glass_header_scrim_bottom">#00FFFFFF</color>
 
     <color name="glass_bottom_scrim_top">#00FFFFFF</color>

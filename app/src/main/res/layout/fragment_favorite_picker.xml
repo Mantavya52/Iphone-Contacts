@@ -15,6 +15,13 @@
         android:paddingTop="120dp"
         android:paddingBottom="28dp" />
 
+    <!-- Live Blurred Backdrop Behind Floating Header & Search Bar -->
+    <com.example.iphonecontacts.util.GlassHeaderBlurView
+        android:id="@+id/picker_header_blur"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:layout_alignParentTop="true" />
+
     <!-- Subtle Scroll-Activated Translucent Glass Header Scrim -->
     <View
         android:id="@+id/picker_header_scrim"

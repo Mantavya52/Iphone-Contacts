@@ -258,6 +258,7 @@ public class ContactsRepository {
                 ContactsContract.Contacts._ID,
                 ContactsContract.Contacts.LOOKUP_KEY,
                 ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
+                ContactsContract.Contacts.PHOTO_URI,
                 ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
                 ContactsContract.Contacts.STARRED,
                 ContactsContract.Contacts.TIMES_CONTACTED
@@ -273,7 +274,8 @@ public class ContactsRepository {
                 int idIdx = c.getColumnIndex(ContactsContract.Contacts._ID);
                 int keyIdx = c.getColumnIndex(ContactsContract.Contacts.LOOKUP_KEY);
                 int nameIdx = c.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY);
-                int photoIdx = c.getColumnIndex(ContactsContract.Contacts.PHOTO_THUMBNAIL_URI);
+                int photoIdx = c.getColumnIndex(ContactsContract.Contacts.PHOTO_URI);
+                int thumbIdx = c.getColumnIndex(ContactsContract.Contacts.PHOTO_THUMBNAIL_URI);
                 int starIdx = c.getColumnIndex(ContactsContract.Contacts.STARRED);
                 int timesIdx = c.getColumnIndex(ContactsContract.Contacts.TIMES_CONTACTED);
 
@@ -282,7 +284,9 @@ public class ContactsRepository {
                     String key = keyIdx >= 0 ? c.getString(keyIdx) : "";
                     String name = nameIdx >= 0 ? c.getString(nameIdx) : "";
                     Contact contact = new Contact(id, key, name);
-                    contact.photoUri = photoIdx >= 0 ? c.getString(photoIdx) : null;
+                    String fullPhoto = photoIdx >= 0 ? c.getString(photoIdx) : null;
+                    String thumbPhoto = thumbIdx >= 0 ? c.getString(thumbIdx) : null;
+                    contact.photoUri = !TextUtils.isEmpty(fullPhoto) ? fullPhoto : thumbPhoto;
                     contact.starred = starIdx >= 0 && c.getInt(starIdx) == 1;
                     contact.timesContacted = timesIdx >= 0 ? c.getInt(timesIdx) : 0;
                     byId.put(id, contact);

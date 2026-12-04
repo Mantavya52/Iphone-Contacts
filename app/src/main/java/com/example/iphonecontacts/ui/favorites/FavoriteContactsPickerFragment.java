@@ -59,6 +59,7 @@ public class FavoriteContactsPickerFragment extends Fragment {
         layoutManager = new LinearLayoutManager(requireContext());
         binding.rvPickerContacts.setLayoutManager(layoutManager);
 
+        binding.pickerHeaderBlur.attachToRecyclerView(binding.rvPickerContacts);
         LiquidGlassHelper.attachScrollGlassScrim(binding.rvPickerContacts, binding.pickerHeaderScrim);
         binding.pickerTopContainer.addOnLayoutChangeListener((v, left, top, right, bottom,
                                                               oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -74,6 +75,11 @@ public class FavoriteContactsPickerFragment extends Fragment {
                 if (scrimLp != null && scrimLp.height != headerHeight + 24) {
                     scrimLp.height = headerHeight + (int) (18 * getResources().getDisplayMetrics().density);
                     binding.pickerHeaderScrim.setLayoutParams(scrimLp);
+                }
+                ViewGroup.LayoutParams blurLp = binding.pickerHeaderBlur.getLayoutParams();
+                if (blurLp != null && blurLp.height != headerHeight) {
+                    blurLp.height = headerHeight;
+                    binding.pickerHeaderBlur.setLayoutParams(blurLp);
                 }
                 if (atTop) {
                     layoutManager.scrollToPositionWithOffset(0, headerHeight);

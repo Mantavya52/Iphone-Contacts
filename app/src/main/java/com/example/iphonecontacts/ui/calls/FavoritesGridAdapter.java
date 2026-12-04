@@ -108,6 +108,7 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
 
             if (!TextUtils.isEmpty(c.photoUri)) {
                 holder.binding.ivFavPhoto.setVisibility(View.VISIBLE);
+                holder.binding.tvFavInitials.setVisibility(View.GONE);
                 Glide.with(holder.binding.ivFavPhoto)
                         .load(Uri.parse(c.photoUri))
                         .centerCrop()
@@ -115,6 +116,7 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
             } else {
                 Glide.with(holder.binding.ivFavPhoto).clear(holder.binding.ivFavPhoto);
                 holder.binding.ivFavPhoto.setVisibility(View.GONE);
+                holder.binding.tvFavInitials.setVisibility(View.VISIBLE);
             }
 
             holder.binding.getRoot().setOnClickListener(v -> {

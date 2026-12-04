@@ -5,217 +5,174 @@
     android:layout_height="match_parent"
     android:background="@color/ios_bg_primary">
 
-    <!-- Calls / Recents List (scrolls underneath floating glass header & bottom dock) -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rv_calls"
+    <!-- Calls Screen Content Container (used as localized blur backdrop behind filter popover) -->
+    <RelativeLayout
+        android:id="@+id/calls_content_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:overScrollMode="always"
-        android:paddingTop="162dp"
-        android:paddingBottom="@dimen/ios_list_bottom_clearance" />
+        android:background="@color/ios_bg_primary">
 
-    <!-- Subtle Scroll-Activated Translucent Glass Header Scrim -->
-    <View
-        android:id="@+id/calls_header_scrim"
-        android:layout_width="match_parent"
-        android:layout_height="182dp"
-        android:layout_alignParentTop="true"
-        android:alpha="0"
-        android:background="@drawable/bg_glass_header_scrim" />
-
-    <!-- Top Header Container (Bar + Classic Recents Title & Floating Glass Search) -->
-    <LinearLayout
-        android:id="@+id/top_header_container"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:orientation="vertical"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp">
-
-        <!-- Top Floating Glass Header Bar -->
-        <RelativeLayout
-            android:id="@+id/header_calls"
+        <!-- Calls / Recents List (scrolls underneath floating glass header & bottom dock) -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_calls"
             android:layout_width="match_parent"
-            android:layout_height="62dp"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:overScrollMode="always"
+            android:paddingTop="70dp"
+            android:paddingBottom="@dimen/ios_list_bottom_clearance" />
+
+        <!-- Live Blurred Backdrop Behind Floating Top Bar -->
+        <com.example.iphonecontacts.util.GlassHeaderBlurView
+            android:id="@+id/calls_header_blur"
+            android:layout_width="match_parent"
+            android:layout_height="70dp"
+            android:layout_alignParentTop="true" />
+
+        <!-- Subtle Scroll-Activated Translucent Glass Header Scrim -->
+        <View
+            android:id="@+id/calls_header_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="88dp"
+            android:layout_alignParentTop="true"
+            android:alpha="0"
+            android:background="@drawable/bg_glass_header_scrim" />
+
+        <!-- Fixed Floating Top Header Container (Edit, All/Missed or Title, Filter) -->
+        <LinearLayout
+            android:id="@+id/top_header_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
 
-            <TextView
-                android:id="@+id/btn_edit_calls"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_alignParentStart="true"
-                android:layout_centerVertical="true"
-                android:background="@drawable/bg_header_pill"
-                android:clickable="true"
-                android:elevation="6dp"
-                android:focusable="true"
-                android:gravity="center"
-                android:minWidth="68dp"
-                android:paddingHorizontal="16dp"
-                android:text="@string/edit"
-                android:textColor="@color/ios_text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_calls_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
-                android:letterSpacing="-0.01"
-                android:text="@string/calls_title"
-                android:textColor="@color/ios_text_primary"
-                android:textSize="19sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-
-            <!-- Classic Mode All / Missed Liquid Glass Segmented Pill -->
+            <!-- Top Floating Glass Header Bar -->
             <RelativeLayout
-                android:id="@+id/segmented_calls_filter"
-                android:layout_width="154dp"
-                android:layout_height="40dp"
-                android:layout_centerInParent="true"
-                android:background="@drawable/bg_header_pill"
-                android:elevation="6dp"
-                android:padding="4dp"
-                android:visibility="visible">
+                android:id="@+id/header_calls"
+                android:layout_width="match_parent"
+                android:layout_height="62dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
 
-                <View
-                    android:id="@+id/seg_active_indicator"
-                    android:layout_width="73dp"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/bg_active_tab_pill" />
+                <TextView
+                    android:id="@+id/btn_edit_calls"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:background="@drawable/bg_header_pill"
+                    android:clickable="true"
+                    android:elevation="6dp"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minWidth="68dp"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/edit"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
-                <LinearLayout
-                    android:id="@+id/seg_tabs_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="horizontal"
-                    android:weightSum="2">
+                <TextView
+                    android:id="@+id/tv_calls_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:letterSpacing="-0.01"
+                    android:text="@string/calls_title"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="19sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
-                    <TextView
-                        android:id="@+id/btn_seg_all"
-                        android:layout_width="0dp"
+                <!-- Classic Mode All / Missed Liquid Glass Segmented Pill -->
+                <RelativeLayout
+                    android:id="@+id/segmented_calls_filter"
+                    android:layout_width="154dp"
+                    android:layout_height="40dp"
+                    android:layout_centerInParent="true"
+                    android:background="@drawable/bg_header_pill"
+                    android:elevation="6dp"
+                    android:padding="4dp"
+                    android:visibility="visible">
+
+                    <View
+                        android:id="@+id/seg_active_indicator"
+                        android:layout_width="73dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="@string/filter_all"
-                        android:textColor="@color/ios_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:background="@drawable/bg_active_tab_pill" />
 
-                    <TextView
-                        android:id="@+id/btn_seg_missed"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:id="@+id/seg_tabs_row"
+                        android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="@string/filter_missed"
-                        android:textColor="@color/ios_text_secondary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                        android:orientation="horizontal"
+                        android:weightSum="2">
+
+                        <TextView
+                            android:id="@+id/btn_seg_all"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="@string/filter_all"
+                            android:textColor="@color/ios_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_seg_missed"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="@string/filter_missed"
+                            android:textColor="@color/ios_text_secondary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </RelativeLayout>
+
+                <FrameLayout
+                    android:id="@+id/btn_calls_filter"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:background="@drawable/bg_header_circle"
+                    android:clickable="true"
+                    android:elevation="6dp"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/filter_calls"
+                        android:src="@drawable/ic_filter_lines"
+                        app:tint="@color/ios_text_primary" />
+                </FrameLayout>
             </RelativeLayout>
+        </LinearLayout>
 
-            <FrameLayout
-                android:id="@+id/btn_calls_filter"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
-                android:background="@drawable/bg_header_circle"
-                android:clickable="true"
-                android:elevation="6dp"
-                android:focusable="true">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/filter_calls"
-                    android:src="@drawable/ic_filter_lines"
-                    app:tint="@color/ios_text_primary" />
-            </FrameLayout>
-        </RelativeLayout>
-
-        <!-- Classic Mode Large Recents Title -->
         <TextView
-            android:id="@+id/tv_recents_classic_title"
+            android:id="@+id/tv_calls_empty"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="8dp"
-            android:letterSpacing="-0.02"
-            android:text="@string/recents_title"
-            android:textColor="@color/ios_text_primary"
-            android:textSize="32sp"
-            android:textStyle="bold"
-            android:visibility="visible" />
-
-        <!-- Classic Mode Floating Liquid Glass Search Bar -->
-        <LinearLayout
-            android:id="@+id/inline_search_calls"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginHorizontal="@dimen/ios_screen_horizontal_padding"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/bg_glass_search_pill"
-            android:clickable="true"
-            android:elevation="6dp"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="14dp"
-            android:visibility="visible">
-
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_search"
-                app:tint="@color/ios_text_secondary" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:text="@string/search_hint"
-                android:textColor="@color/ios_text_secondary"
-                android:textSize="16sp" />
-
-            <ImageView
-                android:id="@+id/btn_voice_search_calls"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:clickable="true"
-                android:contentDescription="Voice search"
-                android:focusable="true"
-                android:src="@drawable/ic_mic"
-                app:tint="@color/ios_text_secondary" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/tv_calls_empty"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:text="@string/no_calls"
-        android:textColor="@color/ios_text_secondary"
-        android:textSize="16sp"
-        android:visibility="gone" />
+            android:layout_centerInParent="true"
+            android:text="@string/no_calls"
+            android:textColor="@color/ios_text_secondary"
+            android:textSize="16sp"
+            android:visibility="gone" />
+    </RelativeLayout>
 
     <!-- Animated Floating Liquid Glass Filter & Layout Popover -->
     <RelativeLayout
