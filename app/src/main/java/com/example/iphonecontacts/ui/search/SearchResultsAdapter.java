@@ -113,6 +113,7 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<RecyclerView.View
 
         ResultHolder rh = (ResultHolder) holder;
         IosAnimHelper.applySpringTouch(rh.binding.btnRecentCall);
+        rh.binding.ivRecentAction.setImageResource(R.drawable.ic_phone);
         rh.binding.btnRecentDelete.setVisibility(View.GONE);
         rh.binding.btnRecentCall.setVisibility(View.VISIBLE);
 

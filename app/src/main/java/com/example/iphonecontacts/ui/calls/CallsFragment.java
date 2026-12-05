@@ -23,6 +23,7 @@ import com.example.iphonecontacts.databinding.FragmentCallsBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.IosListItemAnimator;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
@@ -168,6 +169,7 @@ public class CallsFragment extends Fragment {
 
         callsLm = new LinearLayoutManager(requireContext());
         binding.rvCalls.setLayoutManager(callsLm);
+        binding.rvCalls.setItemAnimator(new IosListItemAnimator());
         binding.rvCalls.setAdapter(adapter);
 
         binding.callsHeaderBlur.attachToRecyclerView(binding.rvCalls);
@@ -239,6 +241,9 @@ public class CallsFragment extends Fragment {
         viewModel.getCallLayoutMode().observe(getViewLifecycleOwner(), mode -> {
             boolean unified = mode == MainViewModel.CallLayoutMode.UNIFIED;
             adapter.setShowFavoritesGrid(unified);
+            if (contextMenuController != null) {
+                contextMenuController.setClassicMode(!unified);
+            }
             binding.ivWireframeClassic.setImageResource(
                     unified ? R.drawable.ic_wireframe_classic : R.drawable.ic_wireframe_classic_selected);
             binding.radioClassic.setBackgroundResource(

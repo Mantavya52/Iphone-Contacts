@@ -48,6 +48,7 @@ public final class RecentContextMenuController {
     @Nullable
     private ActionCategory activeCategory;
     private boolean isShowing = false;
+    private boolean classicMode = false;
     private boolean placedAbovePreview = true;
     private int previewTopPx = 0;
     private int previewHeightPx = 0;
@@ -230,6 +231,10 @@ public final class RecentContextMenuController {
         menuBinding.contextMenuCard.setAlpha(1f);
     }
 
+    public void setClassicMode(boolean classicMode) {
+        this.classicMode = classicMode;
+    }
+
     public void release() {
         dismissImmediate();
         backCallback.remove();
@@ -237,7 +242,7 @@ public final class RecentContextMenuController {
     }
 
     private void bindPreviewRow(@NonNull CallLogItem item) {
-        RecentsAdapter.bindRecentRowContent(menuBinding.contextPreviewRow, item, false);
+        RecentsAdapter.bindRecentRowContent(menuBinding.contextPreviewRow, item, false, classicMode);
         menuBinding.contextPreviewRow.recentRowDivider.setVisibility(View.GONE);
         menuBinding.contextPreviewRow.getRoot().setClickable(false);
         menuBinding.contextPreviewRow.getRoot().setFocusable(false);

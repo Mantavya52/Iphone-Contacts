@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -51,6 +52,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private boolean showHeader = true;
     private boolean showFavoritesGrid = true;
     private boolean editMode = false;
+    private boolean hasLoadedInitialCalls = false;
 
     public RecentsAdapter(
             boolean showHeader,
@@ -64,11 +66,66 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     public void setCalls(List<CallLogItem> list) {
-        calls.clear();
-        if (list != null) {
-            calls.addAll(list);
+        List<CallLogItem> newCalls = list != null ? new ArrayList<>(list) : new ArrayList<>();
+        if (!hasLoadedInitialCalls && calls.isEmpty()) {
+            if (!newCalls.isEmpty()) {
+                hasLoadedInitialCalls = true;
+                calls.addAll(newCalls);
+                notifyDataSetChanged();
+            }
+            return;
         }
-        notifyDataSetChanged();
+        hasLoadedInitialCalls = true;
+
+        final List<CallLogItem> oldCalls = new ArrayList<>(calls);
+        final int headerOffset = showHeader ? 1 : 0;
+
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return oldCalls.size() + headerOffset;
+            }
+
+            @Override
+            public int getNewListSize() {
+                return newCalls.size() + headerOffset;
+            }
+
+            @Override
+            public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
+                if (headerOffset == 1) {
+                    if (oldItemPosition == 0 && newItemPosition == 0) {
+                        return true;
+                    }
+                    if (oldItemPosition == 0 || newItemPosition == 0) {
+                        return false;
+                    }
+                }
+                CallLogItem oldItem = oldCalls.get(oldItemPosition - headerOffset);
+                CallLogItem newItem = newCalls.get(newItemPosition - headerOffset);
+                return oldItem.id == newItem.id;
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
+                if (headerOffset == 1 && oldItemPosition == 0 && newItemPosition == 0) {
+                    return true;
+                }
+                CallLogItem oldItem = oldCalls.get(oldItemPosition - headerOffset);
+                CallLogItem newItem = newCalls.get(newItemPosition - headerOffset);
+                return oldItem.callType == newItem.callType
+                        && oldItem.dateMillis == newItem.dateMillis
+                        && oldItem.groupCount == newItem.groupCount
+                        && oldItem.isSpam == newItem.isSpam
+                        && TextUtils.equals(oldItem.getTitleText(), newItem.getTitleText())
+                        && TextUtils.equals(oldItem.label, newItem.label)
+                        && TextUtils.equals(oldItem.photoUri, newItem.photoUri);
+            }
+        }, true);
+
+        calls.clear();
+        calls.addAll(newCalls);
+        diff.dispatchUpdatesTo(this);
     }
 
     public void setFavorites(List<FavoriteContact> list) {
@@ -82,8 +139,11 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     public void setShowFavoritesGrid(boolean showFavoritesGrid) {
+        boolean changed = this.showFavoritesGrid != showFavoritesGrid;
         this.showFavoritesGrid = showFavoritesGrid;
-        if (showHeader) {
+        if (changed) {
+            notifyDataSetChanged();
+        } else if (showHeader) {
             notifyItemChanged(0);
         }
     }
@@ -136,14 +196,19 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         RecentHolder rh = (RecentHolder) holder;
         int dataPos = showHeader ? position - 1 : position;
         CallLogItem item = calls.get(dataPos);
+        boolean classicMode = !showFavoritesGrid;
 
-        bindRecentRowContent(rh.binding, item, editMode);
+        bindRecentRowContent(rh.binding, item, editMode, classicMode);
 
         IosAnimHelper.applySpringTouch(rh.binding.btnRecentCall);
 
         rh.binding.getRoot().setOnClickListener(v -> {
             if (!editMode && callRowListener != null) {
-                callRowListener.onRowClicked(item);
+                if (classicMode) {
+                    callRowListener.onCallButtonClicked(item);
+                } else {
+                    callRowListener.onRowClicked(item);
+                }
             }
         });
         rh.binding.getRoot().setOnLongClickListener(v -> {
@@ -154,8 +219,12 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             return false;
         });
         rh.binding.btnRecentCall.setOnClickListener(v -> {
-            if (callRowListener != null) {
-                callRowListener.onCallButtonClicked(item);
+            if (!editMode && callRowListener != null) {
+                if (classicMode) {
+                    callRowListener.onRowClicked(item);
+                } else {
+                    callRowListener.onCallButtonClicked(item);
+                }
             }
         });
         rh.binding.btnRecentDelete.setOnClickListener(v -> {
@@ -172,6 +241,17 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             @NonNull ItemCallRecentBinding rowBinding,
             @NonNull CallLogItem item,
             boolean editMode) {
+        bindRecentRowContent(rowBinding, item, editMode, false);
+    }
+
+    /**
+     * Populates a recent call row binding with caller info, avatar, timestamp, and action state.
+     */
+    public static void bindRecentRowContent(
+            @NonNull ItemCallRecentBinding rowBinding,
+            @NonNull CallLogItem item,
+            boolean editMode,
+            boolean classicMode) {
         String title = item.getTitleText();
         if (item.getTitleText().equals(item.number)) {
             title = PhoneFormatUtils.formatPhoneDisplay(item.number);
@@ -214,6 +294,8 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
         }
 
+        rowBinding.ivRecentAction.setImageResource(
+                classicMode ? R.drawable.ic_info_letter : R.drawable.ic_phone);
         rowBinding.btnRecentCall.setVisibility(editMode ? View.GONE : View.VISIBLE);
         rowBinding.btnRecentDelete.setVisibility(editMode ? View.VISIBLE : View.GONE);
     }
