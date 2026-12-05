@@ -208,7 +208,8 @@ public final class LiquidMorphPopoverHelper {
             return;
         }
 
-        if (popoverCard.getWidth() == 0 || popoverCard.getHeight() == 0 || !scrim.isLaidOut()) {
+        if (popoverCard.getWidth() == 0 || popoverCard.getHeight() == 0
+                || !scrim.isLaidOut() || popoverCard.isLayoutRequested()) {
             pendingPreDrawListener = new ViewTreeObserver.OnPreDrawListener() {
                 @Override
                 public boolean onPreDraw() {

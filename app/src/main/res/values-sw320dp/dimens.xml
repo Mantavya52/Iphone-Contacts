@@ -6,6 +6,18 @@
     <dimen name="keypad_row_spacing">12dp</dimen>
     <dimen name="keypad_grid_width">264dp</dimen>
     <dimen name="keypad_search_card_width">248dp</dimen>
-    <dimen name="detail_avatar_size">128dp</dimen>
-    <dimen name="detail_action_size">52dp</dimen>
+    <dimen name="detail_avatar_size">210dp</dimen>
+    <dimen name="detail_avatar_top_margin">16dp</dimen>
+    <dimen name="detail_name_top_margin">14dp</dimen>
+    <dimen name="detail_actions_top_margin">14dp</dimen>
+    <dimen name="detail_actions_bottom_margin">18dp</dimen>
+    <dimen name="detail_action_size">58dp</dimen>
+    <dimen name="detail_action_icon_size">26dp</dimen>
+    <dimen name="detail_action_gap">15dp</dimen>
+    <dimen name="detail_scroll_top_padding">106dp</dimen>
+    <dimen name="detail_card_padding_h">14dp</dimen>
+    <dimen name="detail_card_padding_v">11dp</dimen>
+    <dimen name="detail_card_spacing">10dp</dimen>
+    <dimen name="detail_history_row_padding_h">14dp</dimen>
+    <dimen name="detail_history_row_padding_v">11dp</dimen>
 </resources>

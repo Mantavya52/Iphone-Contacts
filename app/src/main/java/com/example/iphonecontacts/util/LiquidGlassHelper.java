@@ -5,11 +5,19 @@ import android.animation.ValueAnimator;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.view.View;
@@ -145,6 +153,94 @@ public final class LiquidGlassHelper {
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         }
+    }
+
+    /**
+     * Applies an atmospheric iOS 26 indigo/periwinkle multi-layer gradient (linear base + soft
+     * upper-center radial glow) to a detail or call history root container.
+     */
+    public static void applyDetailGradient(View target, int top, int mid, int bottom, int glowColor) {
+        if (target == null) {
+            return;
+        }
+        GradientDrawable base = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, mid, bottom});
+        GradientDrawable glow = new GradientDrawable();
+        glow.setShape(GradientDrawable.RECTANGLE);
+        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        glow.setGradientCenter(0.5f, 0.30f);
+        glow.setGradientRadius(target.getResources().getDisplayMetrics().widthPixels * 0.85f);
+        glow.setColors(new int[]{glowColor, Color.TRANSPARENT});
+        target.setBackground(new LayerDrawable(new Drawable[]{base, glow}));
+    }
+
+    /**
+     * Applies an iOS 26 specular glass avatar ring (brighter top/bottom rim fading softly on sides,
+     * with a subtle translucent interior tint) matching Reference Image 2.
+     */
+    public static void applySpecularAvatarRing(View ringView) {
+        if (ringView == null) {
+            return;
+        }
+        final float density = ringView.getResources().getDisplayMetrics().density;
+        ringView.setBackground(new Drawable() {
+            private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF oval = new RectF();
+            private int lastW = -1;
+            private int lastH = -1;
+
+            {
+                strokePaint.setStyle(Paint.Style.STROKE);
+                strokePaint.setStrokeWidth(1.6f * density);
+            }
+
+            @Override
+            public void draw(@NonNull Canvas canvas) {
+                Rect b = getBounds();
+                int w = b.width();
+                int h = b.height();
+                if (w <= 0 || h <= 0) {
+                    return;
+                }
+                if (w != lastW || h != lastH) {
+                    lastW = w;
+                    lastH = h;
+                    fillPaint.setShader(new LinearGradient(
+                            0f, b.top, 0f, b.bottom,
+                            new int[]{0x2EFFFFFF, 0x0AFFFFFF, 0x1EFFFFFF},
+                            new float[]{0f, 0.5f, 1f},
+                            Shader.TileMode.CLAMP));
+                    strokePaint.setShader(new LinearGradient(
+                            0f, b.top, 0f, b.bottom,
+                            new int[]{0xE8FFFFFF, 0x24FFFFFF, 0x24FFFFFF, 0xE0FFFFFF},
+                            new float[]{0f, 0.32f, 0.68f, 1f},
+                            Shader.TileMode.CLAMP));
+                }
+                float inset = strokePaint.getStrokeWidth() * 0.5f;
+                oval.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
+                canvas.drawOval(oval, fillPaint);
+                canvas.drawOval(oval, strokePaint);
+            }
+
+            @Override
+            public void setAlpha(int alpha) {
+                fillPaint.setAlpha(alpha);
+                strokePaint.setAlpha(alpha);
+            }
+
+            @Override
+            public void setColorFilter(@Nullable ColorFilter colorFilter) {
+                fillPaint.setColorFilter(colorFilter);
+                strokePaint.setColorFilter(colorFilter);
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public int getOpacity() {
+                return PixelFormat.TRANSLUCENT;
+            }
+        });
     }
 
     /**

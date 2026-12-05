@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/call_history_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ios_detail_fallback_top">
+
+    <!-- Optional Blurred Poster Backdrop when Contact has a Photo -->
+    <ImageView
+        android:id="@+id/iv_history_poster_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0.55"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/history_poster_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#40000000"
+        android:visibility="gone" />
+
+    <!-- Scrollable Call History Glass Card -->
+    <ScrollView
+        android:id="@+id/history_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+        android:paddingTop="@dimen/detail_history_scroll_top_padding"
+        android:paddingBottom="@dimen/detail_scroll_bottom_padding">
+
+        <LinearLayout
+            android:id="@+id/history_card_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_detail_card"
+            android:orientation="vertical"
+            android:paddingVertical="4dp" />
+    </ScrollView>
+
+    <!-- Floating Top Navigation Bar -->
+    <RelativeLayout
+        android:id="@+id/history_top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:minHeight="@dimen/detail_top_bar_min_height"
+        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+        android:paddingVertical="@dimen/detail_top_bar_vertical_padding">
+
+        <FrameLayout
+            android:id="@+id/btn_history_back"
+            android:layout_width="@dimen/detail_nav_button_size"
+            android:layout_height="@dimen/detail_nav_button_size"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_detail_circle"
+            android:clickable="true"
+            android:elevation="6dp"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="@dimen/detail_nav_icon_size"
+                android:layout_height="@dimen/detail_nav_icon_size"
+                android:layout_gravity="center"
+                android:contentDescription="@string/cancel"
+                android:src="@drawable/ic_back"
+                app:tint="@color/white" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_history_contact_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxWidth="220dp"
+                android:singleLine="true"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_history_subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="@string/call_history"
+                android:textColor="#D9FFFFFF"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </RelativeLayout>
+
+</RelativeLayout>

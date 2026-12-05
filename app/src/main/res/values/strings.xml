@@ -32,6 +32,7 @@
     <string name="keypad_results_title">Contacts</string>
     <string name="call_history">Call History</string>
     <string name="notes">Notes</string>
+    <string name="notes_placeholder">Add note</string>
     <string name="share_contact">Share Contact</string>
     <string name="new_contact">New Contact</string>
     <string name="edit_contact">Edit Contact</string>
@@ -61,4 +62,10 @@
     <string name="app_whatsapp">WhatsApp</string>
     <string name="label_mobile">mobile</string>
     <string name="app_not_available">App not available</string>
+    <string name="app_not_found">App not found</string>
+    <string name="whatsapp_audio_call">Audio Call</string>
+    <string name="whatsapp_video_call">Video Call</string>
+    <string name="wa_audio_unavailable">This user is not available on WhatsApp audio call.</string>
+    <string name="wa_video_unavailable">This user is not available on WhatsApp video call.</string>
+    <string name="wa_contacts_permission_required">Contacts permission is required for WhatsApp calls.</string>
 </resources>

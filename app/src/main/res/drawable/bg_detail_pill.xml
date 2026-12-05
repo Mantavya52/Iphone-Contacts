@@ -4,8 +4,9 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:endColor="@color/glass_detail_rim_bottom"
-                android:startColor="@color/glass_detail_rim_top" />
+                android:centerColor="#24FFFFFF"
+                android:endColor="#40FFFFFF"
+                android:startColor="#70FFFFFF" />
             <corners android:radius="22dp" />
         </shape>
     </item>
@@ -17,22 +18,9 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:endColor="@color/glass_detail_surface_bottom"
-                android:startColor="@color/glass_detail_surface_top" />
+                android:endColor="#20FFFFFF"
+                android:startColor="#34FFFFFF" />
             <corners android:radius="21dp" />
-        </shape>
-    </item>
-    <item
-        android:bottom="18dp"
-        android:left="4dp"
-        android:right="4dp"
-        android:top="1.5dp">
-        <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:endColor="#00FFFFFF"
-                android:startColor="@color/glass_detail_sheen_top" />
-            <corners android:radius="18dp" />
         </shape>
     </item>
 </layer-list>

@@ -70,6 +70,20 @@ public class MainActivity extends AppCompatActivity {
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
                     viewModel.refreshAllData();
+                    Intent data = result.getData();
+                    if (data != null) {
+                        if (data.getBooleanExtra(ContactDetailActivity.EXTRA_OPEN_SEARCH, false)) {
+                            openSearch();
+                        } else if (data.hasExtra(ContactDetailActivity.EXTRA_SELECTED_TAB)) {
+                            String tabName = data.getStringExtra(ContactDetailActivity.EXTRA_SELECTED_TAB);
+                            if (tabName != null) {
+                                try {
+                                    selectTab(Tab.valueOf(tabName));
+                                } catch (IllegalArgumentException ignored) {
+                                }
+                            }
+                        }
+                    }
                 }
             });
 
@@ -342,6 +356,7 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(this, ContactDetailActivity.class);
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_ID, contactId);
         intent.putExtra(ContactDetailActivity.EXTRA_PHONE_NUMBER, fallbackNumber);
+        intent.putExtra(ContactDetailActivity.EXTRA_ACTIVE_TAB, currentTab.name());
         childActivityLauncher.launch(intent);
         IosAnimHelper.applyOpenTransition(this);
     }

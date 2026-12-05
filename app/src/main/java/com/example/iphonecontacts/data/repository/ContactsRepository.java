@@ -166,6 +166,48 @@ public class ContactsRepository {
         });
     }
 
+    public void updateContactNotes(long contactId, String notes, MutationCallback callback) {
+        executor.execute(() -> {
+            if (!PermissionHelper.hasWriteContacts(appContext)) {
+                if (callback != null) {
+                    callback.onComplete(false, contactId, "WRITE_CONTACTS permission is required.");
+                }
+                return;
+            }
+            if (contactId <= 0) {
+                if (callback != null) {
+                    callback.onComplete(false, contactId, "Invalid contact.");
+                }
+                return;
+            }
+            try {
+                long rawContactId = findRawContactId(contactId);
+                if (rawContactId <= 0) {
+                    if (callback != null) {
+                        callback.onComplete(false, contactId, "Contact is read-only.");
+                    }
+                    return;
+                }
+                ContentResolver cr = appContext.getContentResolver();
+                ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+                upsertSingleValue(cr, ops, rawContactId,
+                        ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
+                        ContactsContract.CommonDataKinds.Note.NOTE,
+                        notes == null ? "" : notes.trim());
+                if (!ops.isEmpty()) {
+                    cr.applyBatch(ContactsContract.AUTHORITY, ops);
+                }
+                if (callback != null) {
+                    callback.onComplete(true, contactId, null);
+                }
+            } catch (Exception e) {
+                if (callback != null) {
+                    callback.onComplete(false, contactId, e.getMessage());
+                }
+            }
+        });
+    }
+
     public void setContactStarred(long contactId, boolean starred, Runnable onDone) {
         executor.execute(() -> {
             if (PermissionHelper.hasWriteContacts(appContext) && contactId > 0) {

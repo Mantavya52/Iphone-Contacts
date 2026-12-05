@@ -29,11 +29,16 @@
     <color name="ios_scrim">#78000000</color>
 
     <!-- Contact Detail defaults -->
-    <color name="ios_detail_fallback_top">#4D3F2E</color>
-    <color name="ios_detail_fallback_bottom">#231C14</color>
-    <color name="ios_detail_card_overlay">#24FFFFFF</color>
-    <color name="ios_detail_btn_overlay">#2EFFFFFF</color>
-    <color name="ios_detail_divider">#28FFFFFF</color>
+    <color name="ios_detail_fallback_top">#7073B5</color>
+    <color name="ios_detail_fallback_mid">#37348E</color>
+    <color name="ios_detail_fallback_bottom">#110E44</color>
+    <color name="ios_detail_fallback_glow">#299FA3EB</color>
+    <color name="ios_detail_history_top">#8B8FC0</color>
+    <color name="ios_detail_history_mid">#39358C</color>
+    <color name="ios_detail_history_bottom">#131047</color>
+    <color name="ios_detail_card_overlay">#22FFFFFF</color>
+    <color name="ios_detail_btn_overlay">#2BFFFFFF</color>
+    <color name="ios_detail_divider">#26FFFFFF</color>
     <color name="ios_detail_nav_pill">#30FFFFFF</color>
 
     <!-- iOS 26 Liquid Glass Tokens (Dark) -->

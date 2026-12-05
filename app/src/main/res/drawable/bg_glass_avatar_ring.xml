@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
-    <solid android:color="@android:color/transparent" />
+    <gradient
+        android:angle="270"
+        android:centerColor="#08FFFFFF"
+        android:endColor="#1EFFFFFF"
+        android:startColor="#30FFFFFF" />
     <stroke
-        android:width="2dp"
-        android:color="@color/glass_avatar_ring" />
+        android:width="1.5dp"
+        android:color="#A6FFFFFF" />
 </shape>

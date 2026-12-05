@@ -90,7 +90,7 @@ public final class PhoneFormatUtils {
         }
         String timeStr = new SimpleDateFormat("h:mm a", Locale.getDefault()).format(new Date(timeMillis));
         if (DateUtils.isToday(timeMillis)) {
-            return "Today \u2022 " + timeStr;
+            return "Today \u00B7 " + timeStr;
         }
         Calendar now = Calendar.getInstance();
         Calendar target = Calendar.getInstance();
@@ -98,10 +98,26 @@ public final class PhoneFormatUtils {
         now.add(Calendar.DAY_OF_YEAR, -1);
         if (now.get(Calendar.YEAR) == target.get(Calendar.YEAR)
                 && now.get(Calendar.DAY_OF_YEAR) == target.get(Calendar.DAY_OF_YEAR)) {
-            return "Yesterday \u2022 " + timeStr;
+            return "Yesterday \u00B7 " + timeStr;
+        }
+        long diffDays = (System.currentTimeMillis() - timeMillis) / DateUtils.DAY_IN_MILLIS;
+        if (diffDays >= 0 && diffDays < 7) {
+            String dayStr = new SimpleDateFormat("EEEE", Locale.getDefault()).format(new Date(timeMillis));
+            return dayStr + " \u00B7 " + timeStr;
         }
         String dateStr = new SimpleDateFormat("MMM d", Locale.getDefault()).format(new Date(timeMillis));
-        return dateStr + " \u2022 " + timeStr;
+        return dateStr + " \u00B7 " + timeStr;
+    }
+
+    public static String describeCallType(int type) {
+        if (type == android.provider.CallLog.Calls.OUTGOING_TYPE) {
+            return "Outgoing Call";
+        } else if (type == android.provider.CallLog.Calls.MISSED_TYPE) {
+            return "Missed Call";
+        } else if (type == android.provider.CallLog.Calls.REJECTED_TYPE) {
+            return "Declined Call";
+        }
+        return "Incoming Call";
     }
 
     public static String formatDuration(long seconds, int callType) {
@@ -112,7 +128,7 @@ public final class PhoneFormatUtils {
             if (callType == android.provider.CallLog.Calls.REJECTED_TYPE) {
                 return "Declined";
             }
-            return "Canceled";
+            return "Cancelled";
         }
         if (seconds < 60) {
             return seconds == 1 ? "1 second" : seconds + " seconds";

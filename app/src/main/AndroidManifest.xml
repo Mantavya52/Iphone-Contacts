@@ -15,6 +15,7 @@
 
     <queries>
         <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <package android:name="com.snapchat.android" />
         <intent>
             <action android:name="android.intent.action.SENDTO" />
@@ -31,6 +32,12 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="whatsapp" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data
+                android:host="api.whatsapp.com"
+                android:scheme="https" />
         </intent>
     </queries>
 
@@ -56,6 +63,12 @@
 
         <activity
             android:name=".ui.detail.ContactDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IphoneContacts"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.detail.CallHistoryActivity"
             android:exported="false"
             android:theme="@style/Theme.IphoneContacts" />
 
