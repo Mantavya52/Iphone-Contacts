@@ -1,28 +1,44 @@
 package com.example.iphonecontacts.ui.keypad;
 
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.R;
+import com.example.iphonecontacts.databinding.DialogKeypadMoreResultsBinding;
 import com.example.iphonecontacts.databinding.FragmentKeypadBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.LiquidGlassHelper;
+import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
+import java.util.Collections;
+import java.util.List;
+
 /**
- * iOS Keypad / Dialer screen (Image 4) with DTMF tones, haptics, and Add Number flow.
+ * iOS 26 Keypad / Dialer screen with live contact search card ("More Results"),
+ * top-right Add Contact button, and Liquid Glass morphing popover.
  */
 public class KeypadFragment extends Fragment {
 
@@ -30,6 +46,13 @@ public class KeypadFragment extends Fragment {
     private MainViewModel viewModel;
     private final StringBuilder dialed = new StringBuilder();
     private ToneGenerator toneGenerator;
+
+    private List<MainViewModel.KeypadMatch> currentMatches = Collections.emptyList();
+    private boolean isPopoverVisible = false;
+    private LiquidGlassHelper.GlassButtonTintController addButtonTintController;
+    private LiquidMorphPopoverHelper popoverMorphHelper;
+    private OnBackPressedCallback popoverBackCallback;
+    private Dialog moreResultsDialog;
 
     @Nullable
     @Override
@@ -50,6 +73,69 @@ public class KeypadFragment extends Fragment {
             toneGenerator = null;
         }
 
+        setupAddContactPopover();
+        setupKeypadKeys();
+        setupActions();
+
+        viewModel.getAllContacts().observe(getViewLifecycleOwner(), contacts -> updateDialedUi());
+        updateDialedUi();
+    }
+
+    private void setupAddContactPopover() {
+        addButtonTintController = new LiquidGlassHelper.GlassButtonTintController(binding.btnKeypadAddContact);
+        IosAnimHelper.applySpringTouch(binding.btnKeypadAddContact, pressed -> {
+            if (addButtonTintController != null) {
+                addButtonTintController.setPressed(pressed);
+            }
+        });
+
+        popoverBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isVisible() && !isHidden() && isPopoverVisible) {
+                    hidePopover();
+                } else {
+                    setEnabled(false);
+                }
+            }
+        };
+
+        popoverMorphHelper = LiquidMorphPopoverHelper.attach(
+                binding.keypadPopoverScrim,
+                binding.addContactPopoverCard,
+                binding.btnKeypadAddContact);
+        popoverMorphHelper.setBackdropSource(binding.keypadContentContainer);
+        popoverMorphHelper.setAnchorTintController(addButtonTintController);
+        popoverMorphHelper.setMorphListener(new LiquidMorphPopoverHelper.MorphListener() {
+            @Override
+            public void onCloseEnd() {
+                if (popoverBackCallback != null) {
+                    popoverBackCallback.setEnabled(false);
+                }
+            }
+        });
+
+        binding.btnKeypadAddContact.setOnClickListener(v -> togglePopover());
+        binding.keypadPopoverScrim.setOnClickListener(v -> hidePopover());
+
+        binding.optCreateNewContact.setOnClickListener(v -> {
+            hidePopover();
+            String num = dialed.toString().trim();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).launchCreateContact(num);
+            }
+        });
+
+        binding.optAddToExistingContact.setOnClickListener(v -> {
+            hidePopover();
+            String num = dialed.toString().trim();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).launchPickExistingContact(num);
+            }
+        });
+    }
+
+    private void setupKeypadKeys() {
         bindKey(binding.key1, '1', ToneGenerator.TONE_DTMF_1);
         bindKey(binding.key2, '2', ToneGenerator.TONE_DTMF_2);
         bindKey(binding.key3, '3', ToneGenerator.TONE_DTMF_3);
@@ -69,7 +155,9 @@ public class KeypadFragment extends Fragment {
             updateDialedUi();
             return true;
         });
+    }
 
+    private void setupActions() {
         IosAnimHelper.applySpringTouch(binding.btnKeypadCall);
         binding.btnKeypadCall.setOnClickListener(v -> {
             String number = dialed.toString().trim();
@@ -92,14 +180,28 @@ public class KeypadFragment extends Fragment {
             return true;
         });
 
-        binding.btnAddNumber.setOnClickListener(v -> {
-            String num = dialed.toString().trim();
-            if (!TextUtils.isEmpty(num) && getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).launchCreateContact(num);
+        binding.rowTopMatch.setOnClickListener(v -> {
+            if (currentMatches == null || currentMatches.isEmpty()) {
+                return;
+            }
+            MainViewModel.KeypadMatch top = currentMatches.get(0);
+            String currentDigits = PhoneFormatUtils.normalizeDigits(dialed.toString());
+            String matchedDigits = PhoneFormatUtils.normalizeDigits(top.matchedPhone);
+            if (!TextUtils.isEmpty(matchedDigits) && matchedDigits.equals(currentDigits)) {
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).launchContactDetail(
+                            top.contact.id, top.matchedPhone);
+                }
+            } else {
+                fillDialedNumber(top.matchedPhone);
             }
         });
 
-        updateDialedUi();
+        binding.rowMoreResults.setOnClickListener(v -> {
+            if (currentMatches != null && currentMatches.size() > 1) {
+                showMoreResultsSheet();
+            }
+        });
     }
 
     private void bindKey(View keyView, char digit, int dtmfTone) {
@@ -117,33 +219,210 @@ public class KeypadFragment extends Fragment {
         });
     }
 
+    private void fillDialedNumber(String number) {
+        if (TextUtils.isEmpty(number)) {
+            return;
+        }
+        dialed.setLength(0);
+        dialed.append(number.trim());
+        updateDialedUi();
+    }
+
     private void updateDialedUi() {
+        if (binding == null) {
+            return;
+        }
         String raw = dialed.toString();
         binding.tvDialedNumber.setText(PhoneFormatUtils.formatPhoneDisplay(raw));
         boolean hasDigits = !raw.isEmpty();
         binding.btnKeypadBackspace.setVisibility(hasDigits ? View.VISIBLE : View.INVISIBLE);
-        binding.btnAddNumber.setVisibility(hasDigits ? View.VISIBLE : View.INVISIBLE);
+        binding.btnKeypadAddContact.setVisibility(hasDigits ? View.VISIBLE : View.INVISIBLE);
 
-        if (hasDigits) {
-            Contact match = viewModel.findContactByPhone(raw);
-            if (match != null && !TextUtils.isEmpty(match.displayName)) {
-                binding.tvMatchedContact.setText(match.displayName);
-                binding.tvMatchedContact.setVisibility(View.VISIBLE);
-            } else {
-                binding.tvMatchedContact.setVisibility(View.GONE);
+        if (!hasDigits) {
+            currentMatches = Collections.emptyList();
+            binding.keypadSearchCard.setVisibility(View.GONE);
+            if (isPopoverVisible) {
+                hidePopover();
             }
+            return;
+        }
+
+        currentMatches = viewModel.searchContactsForKeypad(raw);
+        if (currentMatches == null || currentMatches.isEmpty()) {
+            binding.keypadSearchCard.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.keypadSearchCard.setVisibility(View.VISIBLE);
+        MainViewModel.KeypadMatch top = currentMatches.get(0);
+        String formattedNumber = PhoneFormatUtils.formatPhoneDisplay(top.matchedPhone);
+        String topLabel = !TextUtils.isEmpty(top.contact.displayName)
+                ? (TextUtils.isEmpty(formattedNumber)
+                ? top.contact.displayName
+                : top.contact.displayName + " " + formattedNumber)
+                : formattedNumber;
+        binding.tvTopMatchText.setText(topLabel);
+
+        if (currentMatches.size() > 1) {
+            int moreCount = currentMatches.size() - 1;
+            binding.dividerKeypadSearch.setVisibility(View.VISIBLE);
+            binding.rowMoreResults.setVisibility(View.VISIBLE);
+            binding.tvMoreResultsText.setText(moreCount == 1
+                    ? getString(R.string.more_result_singular, moreCount)
+                    : getString(R.string.more_results_plural, moreCount));
         } else {
-            binding.tvMatchedContact.setVisibility(View.GONE);
+            binding.dividerKeypadSearch.setVisibility(View.GONE);
+            binding.rowMoreResults.setVisibility(View.GONE);
+        }
+    }
+
+    private void showMoreResultsSheet() {
+        if (getContext() == null || currentMatches == null || currentMatches.isEmpty()) {
+            return;
+        }
+        if (moreResultsDialog != null && moreResultsDialog.isShowing()) {
+            moreResultsDialog.dismiss();
+        }
+
+        DialogKeypadMoreResultsBinding sheetBinding = DialogKeypadMoreResultsBinding.inflate(
+                LayoutInflater.from(requireContext()));
+        sheetBinding.tvMoreSheetTitle.setText(
+                currentMatches.size() + " " + getString(R.string.keypad_results_title));
+
+        Dialog dialog = new Dialog(requireContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(sheetBinding.getRoot());
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+
+        KeypadSearchResultsAdapter adapter = new KeypadSearchResultsAdapter(
+                new KeypadSearchResultsAdapter.OnKeypadResultListener() {
+                    @Override
+                    public void onResultSelected(MainViewModel.KeypadMatch match) {
+                        fillDialedNumber(match.matchedPhone);
+                        dialog.dismiss();
+                    }
+
+                    @Override
+                    public void onResultInfoClicked(MainViewModel.KeypadMatch match) {
+                        dialog.dismiss();
+                        if (getActivity() instanceof MainActivity) {
+                            ((MainActivity) getActivity()).launchContactDetail(
+                                    match.contact.id, match.matchedPhone);
+                        }
+                    }
+
+                    @Override
+                    public void onResultCallClicked(MainViewModel.KeypadMatch match) {
+                        dialog.dismiss();
+                        PhoneFormatUtils.placeCall(requireContext(), match.matchedPhone);
+                    }
+                });
+        adapter.submitResults(currentMatches, dialed.toString());
+
+        sheetBinding.rvMoreResults.setLayoutManager(new LinearLayoutManager(requireContext()));
+        sheetBinding.rvMoreResults.setAdapter(adapter);
+        IosAnimHelper.applySpringTouch(sheetBinding.btnMoreSheetDone);
+        sheetBinding.btnMoreSheetDone.setOnClickListener(v -> dialog.dismiss());
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setWindowAnimations(R.style.IosGlassDialogAnimation);
+            WindowManager.LayoutParams params = window.getAttributes();
+            int sideMargin = (int) (14 * getResources().getDisplayMetrics().density);
+            int width = getResources().getDisplayMetrics().widthPixels - (sideMargin * 2);
+            params.width = width;
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            params.y = (int) (20 * getResources().getDisplayMetrics().density);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                params.setBlurBehindRadius(44);
+            }
+            window.setAttributes(params);
+            window.setDimAmount(0.32f);
+        }
+
+        moreResultsDialog = dialog;
+        dialog.show();
+    }
+
+    private void togglePopover() {
+        if (isPopoverVisible) {
+            hidePopover();
+        } else {
+            showPopover();
+        }
+    }
+
+    private void showPopover() {
+        if (binding == null || popoverMorphHelper == null) {
+            return;
+        }
+        isPopoverVisible = true;
+        if (popoverBackCallback != null) {
+            popoverBackCallback.remove();
+            requireActivity().getOnBackPressedDispatcher().addCallback(
+                    getViewLifecycleOwner(), popoverBackCallback);
+            popoverBackCallback.setEnabled(true);
+        }
+        popoverMorphHelper.show();
+    }
+
+    private void hidePopover() {
+        if (!isPopoverVisible && (popoverMorphHelper == null || !popoverMorphHelper.isShowingOrOpening())) {
+            return;
+        }
+        isPopoverVisible = false;
+        if (popoverMorphHelper != null) {
+            popoverMorphHelper.dismiss();
+        }
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (hidden) {
+            isPopoverVisible = false;
+            if (popoverMorphHelper != null) {
+                popoverMorphHelper.dismissImmediate();
+            }
+            if (popoverBackCallback != null) {
+                popoverBackCallback.setEnabled(false);
+            }
+            if (moreResultsDialog != null && moreResultsDialog.isShowing()) {
+                moreResultsDialog.dismiss();
+            }
         }
     }
 
     @Override
     public void onDestroyView() {
-        super.onDestroyView();
+        if (moreResultsDialog != null) {
+            if (moreResultsDialog.isShowing()) {
+                moreResultsDialog.dismiss();
+            }
+            moreResultsDialog = null;
+        }
+        if (popoverBackCallback != null) {
+            popoverBackCallback.setEnabled(false);
+            popoverBackCallback.remove();
+            popoverBackCallback = null;
+        }
+        if (popoverMorphHelper != null) {
+            popoverMorphHelper.release();
+            popoverMorphHelper = null;
+        }
+        if (addButtonTintController != null) {
+            addButtonTintController.release();
+            addButtonTintController = null;
+        }
         if (toneGenerator != null) {
             toneGenerator.release();
             toneGenerator = null;
         }
+        super.onDestroyView();
         binding = null;
     }
 }

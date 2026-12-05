@@ -113,6 +113,23 @@ public class ContactsRepository {
             String notes,
             byte[] photoBytes,
             MutationCallback callback) {
+        List<Contact.PhoneEntry> phones = new ArrayList<>();
+        if (!TextUtils.isEmpty(phone)) {
+            phones.add(new Contact.PhoneEntry(phone.trim(), "mobile", true));
+        }
+        saveContact(existingContactId, firstName, lastName, company, phones, email, notes, photoBytes, callback);
+    }
+
+    public void saveContact(
+            long existingContactId,
+            String firstName,
+            String lastName,
+            String company,
+            List<Contact.PhoneEntry> phones,
+            String email,
+            String notes,
+            byte[] photoBytes,
+            MutationCallback callback) {
         executor.execute(() -> {
             if (!PermissionHelper.hasWriteContacts(appContext)) {
                 callback.onComplete(false, -1, "WRITE_CONTACTS permission is required.");
@@ -121,10 +138,10 @@ public class ContactsRepository {
             try {
                 if (existingContactId > 0) {
                     boolean ok = updateExistingContactSync(
-                            existingContactId, firstName, lastName, company, phone, email, notes, photoBytes);
+                            existingContactId, firstName, lastName, company, phones, email, notes, photoBytes);
                     callback.onComplete(ok, existingContactId, ok ? null : "Could not update contact.");
                 } else {
-                    long newId = insertNewContactSync(firstName, lastName, company, phone, email, notes, photoBytes);
+                    long newId = insertNewContactSync(firstName, lastName, company, phones, email, notes, photoBytes);
                     callback.onComplete(newId > 0, newId, newId > 0 ? null : "Could not create contact.");
                 }
             } catch (Exception e) {
@@ -608,7 +625,7 @@ public class ContactsRepository {
             String firstName,
             String lastName,
             String company,
-            String phone,
+            List<Contact.PhoneEntry> phones,
             String email,
             String notes,
             byte[] photoBytes) throws Exception {
@@ -641,15 +658,21 @@ public class ContactsRepository {
                     .build());
         }
 
-        if (!TextUtils.isEmpty(phone)) {
-            ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
-                    .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
-                    .withValue(ContactsContract.Data.MIMETYPE,
-                            ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
-                    .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, phone.trim())
-                    .withValue(ContactsContract.CommonDataKinds.Phone.TYPE,
-                            ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)
-                    .build());
+        if (phones != null) {
+            for (int i = 0; i < phones.size(); i++) {
+                Contact.PhoneEntry entry = phones.get(i);
+                if (entry == null || TextUtils.isEmpty(entry.number)) {
+                    continue;
+                }
+                ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                        .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
+                        .withValue(ContactsContract.Data.MIMETYPE,
+                                ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                        .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, entry.number.trim())
+                        .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, mapPhoneLabelToType(entry.label))
+                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY, i == 0 ? 1 : 0)
+                        .build());
+            }
         }
 
         if (!TextUtils.isEmpty(email)) {
@@ -695,7 +718,7 @@ public class ContactsRepository {
             String firstName,
             String lastName,
             String company,
-            String phone,
+            List<Contact.PhoneEntry> phones,
             String email,
             String notes,
             byte[] photoBytes) throws Exception {
@@ -722,10 +745,29 @@ public class ContactsRepository {
                 ContactsContract.CommonDataKinds.Organization.COMPANY,
                 company == null ? "" : company.trim());
 
-        upsertSingleValue(cr, ops, rawContactId,
-                ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE,
-                ContactsContract.CommonDataKinds.Phone.NUMBER,
-                phone == null ? "" : phone.trim());
+        // Replace phone rows on this writable raw contact so multiple numbers are preserved/added cleanly
+        ops.add(ContentProviderOperation.newDelete(ContactsContract.Data.CONTENT_URI)
+                .withSelection(ContactsContract.Data.RAW_CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?",
+                        new String[]{String.valueOf(rawContactId),
+                                ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE})
+                .build());
+        if (phones != null) {
+            boolean firstSet = false;
+            for (Contact.PhoneEntry entry : phones) {
+                if (entry == null || TextUtils.isEmpty(entry.number)) {
+                    continue;
+                }
+                ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                        .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                        .withValue(ContactsContract.Data.MIMETYPE,
+                                ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                        .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, entry.number.trim())
+                        .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, mapPhoneLabelToType(entry.label))
+                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY, !firstSet ? 1 : 0)
+                        .build());
+                firstSet = true;
+            }
+        }
 
         upsertSingleValue(cr, ops, rawContactId,
                 ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE,
@@ -755,6 +797,26 @@ public class ContactsRepository {
             cr.applyBatch(ContactsContract.AUTHORITY, ops);
         }
         return true;
+    }
+
+    private int mapPhoneLabelToType(String label) {
+        if (label == null) {
+            return ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE;
+        }
+        String lower = label.trim().toLowerCase();
+        if ("home".equals(lower)) {
+            return ContactsContract.CommonDataKinds.Phone.TYPE_HOME;
+        }
+        if ("work".equals(lower)) {
+            return ContactsContract.CommonDataKinds.Phone.TYPE_WORK;
+        }
+        if ("main".equals(lower)) {
+            return ContactsContract.CommonDataKinds.Phone.TYPE_MAIN;
+        }
+        if ("other".equals(lower)) {
+            return ContactsContract.CommonDataKinds.Phone.TYPE_OTHER;
+        }
+        return ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE;
     }
 
     private void upsertSingleValue(
@@ -822,18 +884,33 @@ public class ContactsRepository {
     }
 
     private long findRawContactId(long contactId) {
+        long fallback = -1;
         try (Cursor c = appContext.getContentResolver().query(
                 ContactsContract.RawContacts.CONTENT_URI,
-                new String[]{ContactsContract.RawContacts._ID},
-                ContactsContract.RawContacts.CONTACT_ID + "=?",
+                new String[]{
+                        ContactsContract.RawContacts._ID,
+                        ContactsContract.RawContacts.RAW_CONTACT_IS_READ_ONLY,
+                        ContactsContract.RawContacts.ACCOUNT_TYPE
+                },
+                ContactsContract.RawContacts.CONTACT_ID + "=? AND " + ContactsContract.RawContacts.DELETED + "=0",
                 new String[]{String.valueOf(contactId)},
                 null)) {
-            if (c != null && c.moveToFirst()) {
-                return c.getLong(0);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0);
+                    boolean readOnly = c.getInt(1) != 0;
+                    String accType = c.getString(2);
+                    if (fallback <= 0) {
+                        fallback = id;
+                    }
+                    if (!readOnly && (accType == null || !accType.contains("whatsapp"))) {
+                        return id;
+                    }
+                }
             }
         } catch (Exception ignored) {
         }
-        return -1;
+        return fallback;
     }
 
     private long lookupContactIdForRaw(long rawContactId) {

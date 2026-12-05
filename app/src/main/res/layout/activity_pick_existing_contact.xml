@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/pick_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ios_bg_primary">
+
+    <!-- Contacts List (scrolls underneath floating Liquid Glass header) -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_pick_contacts"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingTop="120dp"
+        android:paddingBottom="28dp" />
+
+    <!-- Live Blurred Backdrop Behind Floating Header & Search Bar -->
+    <com.example.iphonecontacts.util.GlassHeaderBlurView
+        android:id="@+id/pick_header_blur"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:layout_alignParentTop="true" />
+
+    <!-- Subtle Scroll-Activated Translucent Glass Header Scrim -->
+    <View
+        android:id="@+id/pick_header_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="140dp"
+        android:layout_alignParentTop="true"
+        android:alpha="0"
+        android:background="@drawable/bg_glass_header_scrim" />
+
+    <!-- Top Header Container -->
+    <LinearLayout
+        android:id="@+id/pick_top_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
+
+            <TextView
+                android:id="@+id/btn_pick_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/bg_header_pill"
+                android:clickable="true"
+                android:elevation="6dp"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:text="@string/cancel"
+                android:textColor="@color/ios_blue"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_pick_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:letterSpacing="-0.01"
+                android:text="@string/contacts_title"
+                android:textColor="@color/ios_text_primary"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+        </RelativeLayout>
+
+        <!-- Liquid Glass Search Input Pill -->
+        <LinearLayout
+            android:id="@+id/pick_search_pill"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="@dimen/ios_screen_horizontal_padding"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_glass_search_pill"
+            android:elevation="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_search"
+                app:tint="@color/ios_text_secondary" />
+
+            <EditText
+                android:id="@+id/et_pick_search"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="10dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="@color/ios_text_primary"
+                android:textColorHint="@color/ios_text_secondary"
+                android:textSize="16sp" />
+
+            <ImageView
+                android:id="@+id/btn_pick_clear_search"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:clickable="true"
+                android:contentDescription="@string/cancel"
+                android:focusable="true"
+                android:src="@drawable/ic_close"
+                android:visibility="gone"
+                app:tint="@color/ios_text_secondary" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_pick_empty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:text="@string/no_contacts"
+        android:textColor="@color/ios_text_secondary"
+        android:textSize="16sp"
+        android:visibility="gone" />
+
+    <com.example.iphonecontacts.ui.contacts.AlphabetIndexView
+        android:id="@+id/pick_alphabet_index"
+        android:layout_width="24dp"
+        android:layout_height="match_parent"
+        android:layout_below="@id/pick_top_container"
+        android:layout_alignParentEnd="true"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="3dp"
+        android:layout_marginBottom="24dp" />
+
+    <TextView
+        android:id="@+id/tv_pick_index_bubble"
+        android:layout_width="62dp"
+        android:layout_height="62dp"
+        android:layout_centerInParent="true"
+        android:background="@drawable/bg_index_bubble"
+        android:elevation="10dp"
+        android:gravity="center"
+        android:textColor="@color/white"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+</RelativeLayout>

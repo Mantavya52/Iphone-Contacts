@@ -21,14 +21,19 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
 import com.example.iphonecontacts.R;
+import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
 import com.example.iphonecontacts.databinding.ActivityCreateEditContactBinding;
+import com.example.iphonecontacts.databinding.ItemCreatePhoneRowBinding;
 import com.example.iphonecontacts.ui.detail.ContactDetailActivity;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
+import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Create / Edit Contact screen inserting or updating ContactsContract.RawContacts & Data.
@@ -38,12 +43,16 @@ public class CreateEditContactActivity extends AppCompatActivity {
     public static final String EXTRA_CONTACT_ID = "extra_contact_id";
     public static final String EXTRA_PREFILLED_PHONE = "extra_prefilled_phone";
 
+    private static final String[] PHONE_LABELS = {"mobile", "home", "work", "other"};
+
     private ActivityCreateEditContactBinding binding;
     private ContactsRepository contactsRepository;
 
     private long existingContactId = -1;
+    private String prefilledPhone = null;
     private byte[] selectedPhotoBytes = null;
     private boolean isSaving = false;
+    private final List<ItemCreatePhoneRowBinding> phoneRows = new ArrayList<>();
 
     private final ActivityResultLauncher<String> photoPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
@@ -61,7 +70,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
 
         contactsRepository = new ContactsRepository(this);
         existingContactId = getIntent().getLongExtra(EXTRA_CONTACT_ID, -1);
-        String prefilledPhone = getIntent().getStringExtra(EXTRA_PREFILLED_PHONE);
+        prefilledPhone = getIntent().getStringExtra(EXTRA_PREFILLED_PHONE);
 
         setupInsets();
         setupListeners();
@@ -72,9 +81,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
             loadExistingContact(existingContactId);
         } else {
             binding.tvCreateTitle.setText(R.string.new_contact);
-            if (!TextUtils.isEmpty(prefilledPhone)) {
-                binding.etPhone.setText(prefilledPhone);
-            }
+            addPhoneRow(prefilledPhone, "mobile", !TextUtils.isEmpty(prefilledPhone));
         }
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -103,9 +110,10 @@ public class CreateEditContactActivity extends AppCompatActivity {
 
         bindInputFocusHighlight(binding.cardNameGroup,
                 binding.etFirstName, binding.etLastName, binding.etCompany);
-        bindInputFocusHighlight(binding.cardPhoneGroup, binding.etPhone);
         bindInputFocusHighlight(binding.cardEmailGroup, binding.etEmail);
         bindInputFocusHighlight(binding.cardNotesGroup, binding.etNotes);
+
+        binding.btnAddPhoneRow.setOnClickListener(v -> addPhoneRow("", "mobile", true));
 
         binding.btnCreateCancel.setOnClickListener(v -> finishWithSlide());
         binding.btnPickPhoto.setOnClickListener(v -> photoPickerLauncher.launch("image/*"));
@@ -137,6 +145,84 @@ public class CreateEditContactActivity extends AppCompatActivity {
         }
     }
 
+    private void addPhoneRow(String number, String label, boolean requestFocus) {
+        ItemCreatePhoneRowBinding row = ItemCreatePhoneRowBinding.inflate(
+                getLayoutInflater(), binding.phoneRowsContainer, false);
+        row.tvPhoneLabel.setText(TextUtils.isEmpty(label) ? "mobile" : label);
+        if (!TextUtils.isEmpty(number)) {
+            row.etPhoneNumber.setText(number);
+            row.etPhoneNumber.setSelection(number.length());
+        }
+
+        row.tvPhoneLabel.setOnClickListener(v -> {
+            String current = row.tvPhoneLabel.getText().toString();
+            int nextIdx = 0;
+            for (int i = 0; i < PHONE_LABELS.length; i++) {
+                if (PHONE_LABELS[i].equalsIgnoreCase(current)) {
+                    nextIdx = (i + 1) % PHONE_LABELS.length;
+                    break;
+                }
+            }
+            row.tvPhoneLabel.setText(PHONE_LABELS[nextIdx]);
+        });
+
+        row.btnRemovePhone.setOnClickListener(v -> {
+            phoneRows.remove(row);
+            binding.phoneRowsContainer.removeView(row.getRoot());
+            if (phoneRows.isEmpty()) {
+                addPhoneRow("", "mobile", false);
+            } else {
+                refreshPhoneRowUi();
+            }
+        });
+
+        row.etPhoneNumber.setOnFocusChangeListener((v, hasFocus) -> refreshPhoneCardFocus());
+
+        phoneRows.add(row);
+        binding.phoneRowsContainer.addView(row.getRoot());
+        refreshPhoneRowUi();
+
+        if (requestFocus) {
+            row.etPhoneNumber.post(() -> row.etPhoneNumber.requestFocus());
+        }
+    }
+
+    private void refreshPhoneRowUi() {
+        boolean showRemove = phoneRows.size() > 1;
+        for (int i = 0; i < phoneRows.size(); i++) {
+            ItemCreatePhoneRowBinding row = phoneRows.get(i);
+            row.phoneRowDivider.setVisibility(i == 0 ? View.GONE : View.VISIBLE);
+            row.btnRemovePhone.setVisibility(showRemove ? View.VISIBLE : View.GONE);
+        }
+        refreshPhoneCardFocus();
+    }
+
+    private void refreshPhoneCardFocus() {
+        boolean anyFocused = false;
+        for (ItemCreatePhoneRowBinding row : phoneRows) {
+            if (row.etPhoneNumber.hasFocus()) {
+                anyFocused = true;
+                break;
+            }
+        }
+        binding.cardPhoneGroup.setBackgroundResource(anyFocused
+                ? R.drawable.bg_glass_input_group_focused
+                : R.drawable.bg_grouped_card);
+    }
+
+    private List<Contact.PhoneEntry> collectPhoneEntries() {
+        List<Contact.PhoneEntry> entries = new ArrayList<>();
+        for (int i = 0; i < phoneRows.size(); i++) {
+            ItemCreatePhoneRowBinding row = phoneRows.get(i);
+            String num = row.etPhoneNumber.getText().toString().trim();
+            if (!TextUtils.isEmpty(num)) {
+                String lbl = row.tvPhoneLabel.getText().toString().trim();
+                entries.add(new Contact.PhoneEntry(num, lbl, entries.isEmpty()));
+            }
+        }
+        return entries;
+    }
+
     private void loadExistingContact(long contactId) {
         contactsRepository.loadContactDetail(contactId, contact -> runOnUiThread(() -> {
             if (contact == null) {
@@ -149,7 +235,26 @@ public class CreateEditContactActivity extends AppCompatActivity {
             }
             binding.etLastName.setText(contact.lastName);
             binding.etCompany.setText(contact.company);
-            binding.etPhone.setText(contact.getPrimaryPhone());
+
+            binding.phoneRowsContainer.removeAllViews();
+            phoneRows.clear();
+            String prefilledMatchKey = PhoneFormatUtils.matchKey(prefilledPhone);
+            boolean prefilledAlreadyPresent = false;
+            if (contact.phones != null && !contact.phones.isEmpty()) {
+                for (Contact.PhoneEntry entry : contact.phones) {
+                    addPhoneRow(entry.number, entry.label, false);
+                    if (!TextUtils.isEmpty(prefilledMatchKey)
+                            && PhoneFormatUtils.matchKey(entry.number).equals(prefilledMatchKey)) {
+                        prefilledAlreadyPresent = true;
+                    }
+                }
+            }
+            if (!TextUtils.isEmpty(prefilledPhone) && !prefilledAlreadyPresent) {
+                addPhoneRow(prefilledPhone, "mobile", true);
+            } else if (phoneRows.isEmpty()) {
+                addPhoneRow("", "mobile", false);
+            }
+
             binding.etEmail.setText(contact.getPrimaryEmail());
             binding.etNotes.setText(contact.notes);
 
@@ -199,12 +304,12 @@ public class CreateEditContactActivity extends AppCompatActivity {
         String first = binding.etFirstName.getText().toString().trim();
         String last = binding.etLastName.getText().toString().trim();
         String company = binding.etCompany.getText().toString().trim();
-        String phone = binding.etPhone.getText().toString().trim();
+        List<Contact.PhoneEntry> phones = collectPhoneEntries();
         String email = binding.etEmail.getText().toString().trim();
         String notes = binding.etNotes.getText().toString().trim();
 
         if (TextUtils.isEmpty(first) && TextUtils.isEmpty(last)
-                && TextUtils.isEmpty(company) && TextUtils.isEmpty(phone)) {
+                && TextUtils.isEmpty(company) && phones.isEmpty()) {
             Toast.makeText(this, "Enter at least a name or phone number.", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -212,7 +317,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
         isSaving = true;
         binding.btnCreateDone.setEnabled(false);
         contactsRepository.saveContact(
-                existingContactId, first, last, company, phone, email, notes, selectedPhotoBytes,
+                existingContactId, first, last, company, phones, email, notes, selectedPhotoBytes,
                 (success, contactId, errorMessage) -> runOnUiThread(() -> {
                     isSaving = false;
                     binding.btnCreateDone.setEnabled(true);

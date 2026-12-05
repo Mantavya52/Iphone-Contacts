@@ -65,6 +65,12 @@
             android:theme="@style/Theme.IphoneContacts"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".ui.create.PickExistingContactActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IphoneContacts"
+            android:windowSoftInputMode="adjustResize" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

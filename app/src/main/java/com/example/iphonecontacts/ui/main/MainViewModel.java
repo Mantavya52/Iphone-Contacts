@@ -46,6 +46,20 @@ public class MainViewModel extends AndroidViewModel {
         SPAM
     }
 
+    public static class KeypadMatch {
+        public final Contact contact;
+        public final String matchedPhone;
+        public final int score;
+        public final boolean matchedByPhone;
+
+        public KeypadMatch(Contact contact, String matchedPhone, int score, boolean matchedByPhone) {
+            this.contact = contact;
+            this.matchedPhone = matchedPhone;
+            this.score = score;
+            this.matchedByPhone = matchedByPhone;
+        }
+    }
+
     private static final String PREFS_NAME = "iphone_contacts_prefs";
     private static final String KEY_CALL_LAYOUT_MODE = "call_layout_mode";
 
@@ -295,6 +309,149 @@ public class MainViewModel extends AndroidViewModel {
             }
         }
         return matches;
+    }
+
+    public List<KeypadMatch> searchContactsForKeypad(String dialedQuery) {
+        List<Contact> all = allContactsLive.getValue();
+        if (all == null || TextUtils.isEmpty(dialedQuery)) {
+            return Collections.emptyList();
+        }
+        String rawTrimmed = dialedQuery.trim();
+        String qDigits = PhoneFormatUtils.normalizeDigits(rawTrimmed);
+        if (TextUtils.isEmpty(qDigits)) {
+            if (rawTrimmed.isEmpty()) {
+                return Collections.emptyList();
+            }
+            List<KeypadMatch> rawMatches = new ArrayList<>();
+            for (Contact c : all) {
+                for (Contact.PhoneEntry p : c.phones) {
+                    if (p.number != null && p.number.contains(rawTrimmed)) {
+                        rawMatches.add(new KeypadMatch(c, p.number, 500, true));
+                        break;
+                    }
+                }
+            }
+            return rawMatches;
+        }
+
+        boolean hasStarOrHash = rawTrimmed.contains("*") || rawTrimmed.contains("#");
+        List<KeypadMatch> matches = new ArrayList<>();
+        for (Contact c : all) {
+            if (c.phones.isEmpty()) {
+                continue;
+            }
+            int bestPhoneScore = 0;
+            String bestPhone = null;
+            for (Contact.PhoneEntry p : c.phones) {
+                if (TextUtils.isEmpty(p.number)) {
+                    continue;
+                }
+                if (hasStarOrHash) {
+                    if (p.number.contains(rawTrimmed)) {
+                        bestPhoneScore = 900;
+                        bestPhone = p.number;
+                        break;
+                    }
+                    continue;
+                }
+                String numDigits = PhoneFormatUtils.normalizeDigits(p.number);
+                String matchKey = PhoneFormatUtils.matchKey(p.number);
+                int score = 0;
+                if (numDigits.equals(qDigits) || matchKey.equals(qDigits)) {
+                    score = 1000;
+                } else if (matchKey.startsWith(qDigits) || numDigits.startsWith(qDigits)) {
+                    score = 800;
+                } else if (numDigits.contains(qDigits)) {
+                    score = 600;
+                }
+                if (score > bestPhoneScore) {
+                    bestPhoneScore = score;
+                    bestPhone = p.number;
+                }
+            }
+
+            if (bestPhoneScore > 0 && bestPhone != null) {
+                matches.add(new KeypadMatch(c, bestPhone, bestPhoneScore, true));
+                continue;
+            }
+
+            if (!hasStarOrHash && !TextUtils.isEmpty(c.displayName)) {
+                int t9Score = scoreT9Name(c.displayName, qDigits);
+                if (t9Score > 0) {
+                    matches.add(new KeypadMatch(c, c.getPrimaryPhone(), t9Score, false));
+                }
+            }
+        }
+
+        Collections.sort(matches, (a, b) -> {
+            if (a.score != b.score) {
+                return Integer.compare(b.score, a.score);
+            }
+            if (a.contact.starred != b.contact.starred) {
+                return a.contact.starred ? -1 : 1;
+            }
+            if (a.contact.timesContacted != b.contact.timesContacted) {
+                return Integer.compare(b.contact.timesContacted, a.contact.timesContacted);
+            }
+            String na = a.contact.displayName == null ? "" : a.contact.displayName;
+            String nb = b.contact.displayName == null ? "" : b.contact.displayName;
+            return na.compareToIgnoreCase(nb);
+        });
+        return matches;
+    }
+
+    private int scoreT9Name(String displayName, String qDigits) {
+        StringBuilder fullT9 = new StringBuilder();
+        StringBuilder wordT9 = new StringBuilder();
+        boolean inWord = false;
+        int bestWordScore = 0;
+
+        for (int i = 0; i < displayName.length(); i++) {
+            char ch = displayName.charAt(i);
+            char digit = mapCharToT9(ch);
+            if (digit != 0) {
+                fullT9.append(digit);
+                wordT9.append(digit);
+                inWord = true;
+            } else if (Character.isWhitespace(ch)) {
+                if (inWord) {
+                    if (wordT9.toString().startsWith(qDigits)) {
+                        bestWordScore = Math.max(bestWordScore, 400);
+                    }
+                    wordT9.setLength(0);
+                    inWord = false;
+                }
+            }
+        }
+        if (inWord && wordT9.toString().startsWith(qDigits)) {
+            bestWordScore = Math.max(bestWordScore, 400);
+        }
+
+        String full = fullT9.toString();
+        if (full.startsWith(qDigits)) {
+            return 450;
+        }
+        if (bestWordScore > 0) {
+            return bestWordScore;
+        }
+        if (full.contains(qDigits)) {
+            return 250;
+        }
+        return 0;
+    }
+
+    private char mapCharToT9(char ch) {
+        char lower = Character.toLowerCase(ch);
+        if (lower >= 'a' && lower <= 'c') return '2';
+        if (lower >= 'd' && lower <= 'f') return '3';
+        if (lower >= 'g' && lower <= 'i') return '4';
+        if (lower >= 'j' && lower <= 'l') return '5';
+        if (lower >= 'm' && lower <= 'o') return '6';
+        if (lower >= 'p' && lower <= 's') return '7';
+        if (lower >= 't' && lower <= 'v') return '8';
+        if (lower >= 'w' && lower <= 'z') return '9';
+        if (lower >= '0' && lower <= '9') return lower;
+        return 0;
     }
 
     private void applyCallFilterPost() {

@@ -3,58 +3,156 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ios_bg_primary"
-    android:paddingBottom="115dp">
+    android:background="@color/ios_bg_primary">
 
-    <!-- Top Dialed Number Display + Add Number Pill -->
-    <LinearLayout
-        android:id="@+id/dialed_header"
+    <!-- Keypad Screen Content Container (used as localized blur backdrop behind add-contact popover) -->
+    <RelativeLayout
+        android:id="@+id/keypad_content_container"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_above="@id/keypad_grid"
-        android:layout_alignParentTop="true"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingHorizontal="28dp">
+        android:layout_height="match_parent"
+        android:background="@color/ios_bg_primary"
+        android:paddingBottom="125dp">
 
-        <TextView
-            android:id="@+id/tv_dialed_number"
+        <!-- Top Dialed Number Display + Contact Match Card -->
+        <LinearLayout
+            android:id="@+id/dialed_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_above="@id/keypad_grid"
+            android:layout_alignParentTop="true"
             android:gravity="center"
-            android:letterSpacing="0.02"
-            android:maxLines="1"
-            android:textColor="@color/ios_text_primary"
-            android:textSize="36sp"
-            app:autoSizeMaxTextSize="36sp"
-            app:autoSizeMinTextSize="20sp"
-            app:autoSizeTextType="uniform" />
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="22dp">
 
-        <TextView
-            android:id="@+id/tv_matched_contact"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/ios_text_secondary"
-            android:textSize="14sp"
-            android:visibility="gone" />
+            <TextView
+                android:id="@+id/tv_dialed_number"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:letterSpacing="0.02"
+                android:maxLines="1"
+                android:paddingHorizontal="46dp"
+                android:textColor="@color/ios_text_primary"
+                android:textSize="36sp"
+                app:autoSizeMaxTextSize="36sp"
+                app:autoSizeMinTextSize="20sp"
+                app:autoSizeTextType="uniform" />
 
-        <TextView
-            android:id="@+id/btn_add_number"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_header_pill"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="4dp"
-            android:text="@string/add_number"
-            android:textColor="@color/ios_blue"
-            android:textSize="16sp"
-            android:visibility="invisible" />
-    </LinearLayout>
+            <!-- iOS 26 Keypad Contact Search Card (Top Match + N More Results) -->
+            <LinearLayout
+                android:id="@+id/keypad_search_card"
+                android:layout_width="@dimen/keypad_search_card_width"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_keypad_search_card"
+                android:elevation="4dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/row_top_match"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:alpha="0.88"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_person_circle"
+                        app:tint="@color/ios_text_primary" />
+
+                    <TextView
+                        android:id="@+id/tv_top_match_text"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/divider_keypad_search"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.6dp"
+                    android:layout_marginHorizontal="14dp"
+                    android:background="@color/ios_divider" />
+
+                <LinearLayout
+                    android:id="@+id/row_more_results"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:alpha="0.88"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/ios_text_primary" />
+
+                    <TextView
+                        android:id="@+id/tv_more_results_text"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="15sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Top-Right Add Contact Liquid Glass Circle Button -->
+        <RelativeLayout
+            android:id="@+id/header_keypad"
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:layout_alignParentTop="true"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+            android:paddingTop="4dp">
+
+            <FrameLayout
+                android:id="@+id/btn_keypad_add_contact"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/bg_header_circle"
+                android:clickable="true"
+                android:elevation="6dp"
+                android:focusable="true"
+                android:visibility="invisible">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/add_number"
+                    android:src="@drawable/ic_contact_add_badge"
+                    app:tint="@color/ios_text_primary" />
+            </FrameLayout>
+        </RelativeLayout>
 
     <!-- 3x4 Circular Liquid Glass Dialpad Grid -->
     <LinearLayout
@@ -63,7 +161,7 @@
         android:layout_height="wrap_content"
         android:layout_above="@id/call_action_row"
         android:layout_centerHorizontal="true"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="14dp"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="vertical">
@@ -94,13 +192,13 @@
                     android:layout_height="wrap_content"
                     android:text="1"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text=" "
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -120,7 +218,7 @@
                     android:layout_height="wrap_content"
                     android:text="2"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -128,7 +226,7 @@
                     android:letterSpacing="0.12"
                     android:text="ABC"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -148,7 +246,7 @@
                     android:layout_height="wrap_content"
                     android:text="3"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -156,7 +254,7 @@
                     android:letterSpacing="0.12"
                     android:text="DEF"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -187,7 +285,7 @@
                     android:layout_height="wrap_content"
                     android:text="4"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -195,7 +293,7 @@
                     android:letterSpacing="0.12"
                     android:text="GHI"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -216,7 +314,7 @@
                     android:layout_height="wrap_content"
                     android:text="5"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -224,7 +322,7 @@
                     android:letterSpacing="0.12"
                     android:text="JKL"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -244,7 +342,7 @@
                     android:layout_height="wrap_content"
                     android:text="6"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -252,7 +350,7 @@
                     android:letterSpacing="0.12"
                     android:text="MNO"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -283,7 +381,7 @@
                     android:layout_height="wrap_content"
                     android:text="7"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -291,7 +389,7 @@
                     android:letterSpacing="0.12"
                     android:text="PQRS"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -312,7 +410,7 @@
                     android:layout_height="wrap_content"
                     android:text="8"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -320,7 +418,7 @@
                     android:letterSpacing="0.12"
                     android:text="TUV"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -340,7 +438,7 @@
                     android:layout_height="wrap_content"
                     android:text="9"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -348,7 +446,7 @@
                     android:letterSpacing="0.12"
                     android:text="WXYZ"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -378,7 +476,7 @@
                     android:paddingTop="8dp"
                     android:text="*"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="36sp" />
+                    android:textSize="40sp" />
             </FrameLayout>
 
             <LinearLayout
@@ -398,14 +496,14 @@
                     android:layout_height="wrap_content"
                     android:text="0"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="30sp" />
+                    android:textSize="34sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="+"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -424,7 +522,7 @@
                     android:layout_gravity="center"
                     android:text="#"
                     android:textColor="@color/ios_text_primary"
-                    android:textSize="28sp" />
+                    android:textSize="32sp" />
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>
@@ -432,11 +530,11 @@
     <!-- Bottom Luminous Green Liquid Glass Call Button + Backspace -->
     <RelativeLayout
         android:id="@+id/call_action_row"
-        android:layout_width="278dp"
-        android:layout_height="84dp"
+        android:layout_width="@dimen/keypad_grid_width"
+        android:layout_height="@dimen/keypad_key_size"
         android:layout_alignParentBottom="true"
         android:layout_centerHorizontal="true"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="10dp"
         android:clipChildren="false"
         android:clipToPadding="false">
 
@@ -451,8 +549,8 @@
             android:focusable="true">
 
             <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/tab_calls"
                 android:src="@drawable/ic_phone"
@@ -465,7 +563,7 @@
             android:layout_height="56dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="10dp"
+            android:layout_marginEnd="16dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
@@ -479,6 +577,96 @@
                 android:src="@drawable/ic_backspace"
                 app:tint="@color/ios_text_secondary" />
         </FrameLayout>
+    </RelativeLayout>
+
+    </RelativeLayout>
+
+    <!-- Animated Floating Liquid Glass Add Contact Popover -->
+    <RelativeLayout
+        android:id="@+id/keypad_popover_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/ios_scrim"
+        android:clickable="true"
+        android:elevation="12dp"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/add_contact_popover_card"
+            android:layout_width="236dp"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_popover_card"
+            android:clickable="true"
+            android:elevation="18dp"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:paddingVertical="8dp">
+
+            <LinearLayout
+                android:id="@+id/opt_create_new_contact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_add"
+                    app:tint="@color/ios_text_primary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="@string/create_new_contact"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/opt_add_to_existing_contact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_contact_card"
+                    app:tint="@color/ios_text_primary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="@string/add_to_existing_contact"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="16sp" />
+            </LinearLayout>
+        </LinearLayout>
     </RelativeLayout>
 
 </RelativeLayout>

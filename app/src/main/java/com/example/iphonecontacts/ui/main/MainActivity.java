@@ -24,6 +24,7 @@ import com.example.iphonecontacts.databinding.ActivityMainBinding;
 import com.example.iphonecontacts.ui.calls.CallsFragment;
 import com.example.iphonecontacts.ui.contacts.ContactsDirectoryFragment;
 import com.example.iphonecontacts.ui.create.CreateEditContactActivity;
+import com.example.iphonecontacts.ui.create.PickExistingContactActivity;
 import com.example.iphonecontacts.ui.detail.ContactDetailActivity;
 import com.example.iphonecontacts.ui.favorites.FavoriteContactsPickerFragment;
 import com.example.iphonecontacts.ui.favorites.FavoritesFragment;
@@ -349,6 +350,15 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(this, CreateEditContactActivity.class);
         if (prefilledPhone != null) {
             intent.putExtra(CreateEditContactActivity.EXTRA_PREFILLED_PHONE, prefilledPhone);
+        }
+        childActivityLauncher.launch(intent);
+        IosAnimHelper.applyOpenTransition(this);
+    }
+
+    public void launchPickExistingContact(String prefilledPhone) {
+        Intent intent = new Intent(this, PickExistingContactActivity.class);
+        if (prefilledPhone != null) {
+            intent.putExtra(PickExistingContactActivity.EXTRA_PHONE_NUMBER, prefilledPhone);
         }
         childActivityLauncher.launch(intent);
         IosAnimHelper.applyOpenTransition(this);
