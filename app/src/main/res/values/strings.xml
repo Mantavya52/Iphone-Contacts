@@ -45,4 +45,14 @@
     <string name="no_contacts">No Contacts Found</string>
     <string name="no_calls">No Recent Calls</string>
     <string name="search_footer_hint">Type a name or phone number to search contacts and call history.</string>
+    <string name="context_message">Message</string>
+    <string name="context_call">Call</string>
+    <string name="context_video">Video</string>
+    <string name="context_delete">Delete</string>
+    <string name="app_messages">Messages</string>
+    <string name="app_phone">Phone</string>
+    <string name="app_snapchat">Snapchat</string>
+    <string name="app_whatsapp">WhatsApp</string>
+    <string name="label_mobile">mobile</string>
+    <string name="app_not_available">App not available</string>
 </resources>

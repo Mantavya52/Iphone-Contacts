@@ -44,6 +44,7 @@ public class CallsFragment extends Fragment {
     private LiquidGlassHelper.GlassButtonTintController filterButtonTintController;
     private LiquidMorphPopoverHelper popoverMorphHelper;
     private OnBackPressedCallback popoverBackCallback;
+    private RecentContextMenuController contextMenuController;
 
     @Nullable
     @Override
@@ -92,6 +93,10 @@ public class CallsFragment extends Fragment {
             }
         });
 
+        contextMenuController = new RecentContextMenuController(
+                binding,
+                item -> viewModel.deleteCallItem(item));
+
         adapter = new RecentsAdapter(
                 true,
                 new FavoritesGridAdapter.OnFavoriteClickListener() {
@@ -118,6 +123,20 @@ public class CallsFragment extends Fragment {
                     public void onRowClicked(CallLogItem item) {
                         if (getActivity() instanceof MainActivity) {
                             ((MainActivity) getActivity()).launchContactDetail(item.contactId, item.number);
+                        }
+                    }
+
+                    @Override
+                    public void onRowLongClicked(CallLogItem item, View rowView) {
+                        if (isPopoverVisible) {
+                            hidePopover();
+                        }
+                        if (contextMenuController != null) {
+                            contextMenuController.show(
+                                    item,
+                                    rowView,
+                                    getViewLifecycleOwner(),
+                                    requireActivity().getOnBackPressedDispatcher());
                         }
                     }
 
@@ -160,6 +179,9 @@ public class CallsFragment extends Fragment {
 
         binding.btnEditCalls.setOnClickListener(v -> {
             isEditMode = !isEditMode;
+            if (isEditMode && contextMenuController != null) {
+                contextMenuController.dismissImmediate();
+            }
             binding.btnEditCalls.setText(isEditMode ? R.string.done : R.string.edit);
             adapter.setEditMode(isEditMode);
         });
@@ -448,11 +470,18 @@ public class CallsFragment extends Fragment {
             if (popoverBackCallback != null) {
                 popoverBackCallback.setEnabled(false);
             }
+            if (contextMenuController != null) {
+                contextMenuController.dismissImmediate();
+            }
         }
     }
 
     @Override
     public void onDestroyView() {
+        if (contextMenuController != null) {
+            contextMenuController.release();
+            contextMenuController = null;
+        }
         if (popoverBackCallback != null) {
             popoverBackCallback.setEnabled(false);
             popoverBackCallback.remove();

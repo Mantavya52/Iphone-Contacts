@@ -484,4 +484,9 @@
         </LinearLayout>
     </RelativeLayout>
 
+    <!-- Long-Click Contact Context Menu Overlay -->
+    <include
+        android:id="@+id/recent_context_menu"
+        layout="@layout/layout_recent_context_menu" />
+
 </RelativeLayout>

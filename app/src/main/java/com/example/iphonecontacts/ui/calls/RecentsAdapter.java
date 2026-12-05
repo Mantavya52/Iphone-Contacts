@@ -30,6 +30,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     public interface OnCallRowListener {
         void onRowClicked(CallLogItem item);
+        void onRowLongClicked(CallLogItem item, View rowView);
         void onCallButtonClicked(CallLogItem item);
         void onDeleteClicked(CallLogItem item);
     }
@@ -136,51 +137,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         int dataPos = showHeader ? position - 1 : position;
         CallLogItem item = calls.get(dataPos);
 
-        String title = item.getTitleText();
-        if (item.getTitleText().equals(item.number)) {
-            title = PhoneFormatUtils.formatPhoneDisplay(item.number);
-        }
-        if (item.groupCount > 1) {
-            title = title + " (" + item.groupCount + ")";
-        }
-        rh.binding.tvRecentTitle.setText(title);
-
-        int titleColor = (item.isMissed() || item.isSpam)
-                ? ContextCompat.getColor(rh.itemView.getContext(), R.color.ios_red)
-                : ContextCompat.getColor(rh.itemView.getContext(), R.color.ios_text_primary);
-        rh.binding.tvRecentTitle.setTextColor(titleColor);
-
-        rh.binding.ivCallDirection.setImageResource(
-                item.isOutgoing() ? R.drawable.ic_call_outgoing : R.drawable.ic_call_incoming);
-        rh.binding.ivSpamStop.setVisibility(item.isSpam ? View.VISIBLE : View.GONE);
-        rh.binding.tvRecentSubtitle.setText(item.label);
-        rh.binding.tvRecentTime.setText(PhoneFormatUtils.formatRecentsTime(item.dateMillis));
-
-        // Avatar rendering: Photo -> Initials -> Unknown silhouette
-        if (!TextUtils.isEmpty(item.photoUri)) {
-            rh.binding.ivRecentPhoto.setVisibility(View.VISIBLE);
-            rh.binding.ivRecentUnknown.setVisibility(View.GONE);
-            rh.binding.tvRecentInitials.setVisibility(View.GONE);
-            Glide.with(rh.binding.ivRecentPhoto)
-                    .load(Uri.parse(item.photoUri))
-                    .circleCrop()
-                    .into(rh.binding.ivRecentPhoto);
-        } else {
-            Glide.with(rh.binding.ivRecentPhoto).clear(rh.binding.ivRecentPhoto);
-            rh.binding.ivRecentPhoto.setVisibility(View.GONE);
-            String initials = item.getInitials();
-            if (!TextUtils.isEmpty(initials)) {
-                rh.binding.tvRecentInitials.setVisibility(View.VISIBLE);
-                rh.binding.ivRecentUnknown.setVisibility(View.GONE);
-                rh.binding.tvRecentInitials.setText(initials);
-            } else {
-                rh.binding.tvRecentInitials.setVisibility(View.GONE);
-                rh.binding.ivRecentUnknown.setVisibility(View.VISIBLE);
-            }
-        }
-
-        rh.binding.btnRecentCall.setVisibility(editMode ? View.GONE : View.VISIBLE);
-        rh.binding.btnRecentDelete.setVisibility(editMode ? View.VISIBLE : View.GONE);
+        bindRecentRowContent(rh.binding, item, editMode);
 
         IosAnimHelper.applySpringTouch(rh.binding.btnRecentCall);
 
@@ -188,6 +145,13 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             if (!editMode && callRowListener != null) {
                 callRowListener.onRowClicked(item);
             }
+        });
+        rh.binding.getRoot().setOnLongClickListener(v -> {
+            if (!editMode && callRowListener != null) {
+                callRowListener.onRowLongClicked(item, v);
+                return true;
+            }
+            return false;
         });
         rh.binding.btnRecentCall.setOnClickListener(v -> {
             if (callRowListener != null) {
@@ -199,6 +163,59 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 callRowListener.onDeleteClicked(item);
             }
         });
+    }
+
+    /**
+     * Populates a recent call row binding with caller info, avatar, timestamp, and action state.
+     */
+    public static void bindRecentRowContent(
+            @NonNull ItemCallRecentBinding rowBinding,
+            @NonNull CallLogItem item,
+            boolean editMode) {
+        String title = item.getTitleText();
+        if (item.getTitleText().equals(item.number)) {
+            title = PhoneFormatUtils.formatPhoneDisplay(item.number);
+        }
+        if (item.groupCount > 1) {
+            title = title + " (" + item.groupCount + ")";
+        }
+        rowBinding.tvRecentTitle.setText(title);
+
+        int titleColor = (item.isMissed() || item.isSpam)
+                ? ContextCompat.getColor(rowBinding.getRoot().getContext(), R.color.ios_red)
+                : ContextCompat.getColor(rowBinding.getRoot().getContext(), R.color.ios_text_primary);
+        rowBinding.tvRecentTitle.setTextColor(titleColor);
+
+        rowBinding.ivCallDirection.setImageResource(
+                item.isOutgoing() ? R.drawable.ic_call_outgoing : R.drawable.ic_call_incoming);
+        rowBinding.ivSpamStop.setVisibility(item.isSpam ? View.VISIBLE : View.GONE);
+        rowBinding.tvRecentSubtitle.setText(item.label);
+        rowBinding.tvRecentTime.setText(PhoneFormatUtils.formatRecentsTime(item.dateMillis));
+
+        if (!TextUtils.isEmpty(item.photoUri)) {
+            rowBinding.ivRecentPhoto.setVisibility(View.VISIBLE);
+            rowBinding.ivRecentUnknown.setVisibility(View.GONE);
+            rowBinding.tvRecentInitials.setVisibility(View.GONE);
+            Glide.with(rowBinding.ivRecentPhoto)
+                    .load(Uri.parse(item.photoUri))
+                    .circleCrop()
+                    .into(rowBinding.ivRecentPhoto);
+        } else {
+            Glide.with(rowBinding.ivRecentPhoto).clear(rowBinding.ivRecentPhoto);
+            rowBinding.ivRecentPhoto.setVisibility(View.GONE);
+            String initials = item.getInitials();
+            if (!TextUtils.isEmpty(initials)) {
+                rowBinding.tvRecentInitials.setVisibility(View.VISIBLE);
+                rowBinding.ivRecentUnknown.setVisibility(View.GONE);
+                rowBinding.tvRecentInitials.setText(initials);
+            } else {
+                rowBinding.tvRecentInitials.setVisibility(View.GONE);
+                rowBinding.ivRecentUnknown.setVisibility(View.VISIBLE);
+            }
+        }
+
+        rowBinding.btnRecentCall.setVisibility(editMode ? View.GONE : View.VISIBLE);
+        rowBinding.btnRecentDelete.setVisibility(editMode ? View.VISIBLE : View.GONE);
     }
 
     @Override
