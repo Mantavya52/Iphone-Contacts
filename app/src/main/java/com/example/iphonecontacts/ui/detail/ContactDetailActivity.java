@@ -1,5 +1,6 @@
 package com.example.iphonecontacts.ui.detail;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -43,6 +44,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.DecodeFormat;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
+import com.bumptech.glide.signature.ObjectKey;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.CallLogItem;
 import com.example.iphonecontacts.data.model.Contact;
@@ -51,15 +53,19 @@ import com.example.iphonecontacts.data.repository.ContactsRepository;
 import com.example.iphonecontacts.databinding.ActivityContactDetailBinding;
 import com.example.iphonecontacts.databinding.ItemDetailPhoneCardBinding;
 import com.example.iphonecontacts.ui.create.CreateEditContactActivity;
+import com.example.iphonecontacts.util.ContactPhotoUtils;
 import com.example.iphonecontacts.util.ExternalAppActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
+import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 import com.example.iphonecontacts.util.VCardHelper;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Contact Profile screen with iOS 26 Contact Poster backdrop for photo contacts,
@@ -99,11 +105,16 @@ public class ContactDetailActivity extends AppCompatActivity {
     private PosterScrimDrawable posterScrimDrawable;
     private ViewTreeObserver.OnScrollChangedListener posterScrollListener;
     private LiquidMorphPopoverHelper whatsappPopoverHelper;
+    private long photoLoadVersion = 1L;
+    private boolean pendingEditLaunchAfterPerm = false;
+    private boolean pendingPhotoPickAfterPerm = false;
+    private final ExecutorService photoExecutor = Executors.newSingleThreadExecutor();
 
     private final ActivityResultLauncher<Intent> editLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
                     dataChanged = true;
+                    photoLoadVersion++;
                     if (result.getData() != null && result.getData().getBooleanExtra("deleted", false)) {
                         setResult(RESULT_OK);
                         finish();
@@ -114,6 +125,30 @@ public class ContactDetailActivity extends AppCompatActivity {
                             : contactId;
                     contactId = returnedId;
                     loadContactAndHistory();
+                }
+            });
+
+    private final ActivityResultLauncher<String> detailPhotoPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) {
+                    handlePickedDetailPhoto(uri);
+                }
+            });
+
+    private final ActivityResultLauncher<String> writeContactsPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                boolean launchEdit = pendingEditLaunchAfterPerm;
+                boolean launchPhoto = pendingPhotoPickAfterPerm;
+                pendingEditLaunchAfterPerm = false;
+                pendingPhotoPickAfterPerm = false;
+                if (!granted) {
+                    Toast.makeText(this, "Contacts write permission is required to edit contacts.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (launchEdit) {
+                    openCreateEditContactScreen(null);
+                } else if (launchPhoto) {
+                    detailPhotoPickerLauncher.launch("image/*");
                 }
             });
 
@@ -200,6 +235,8 @@ public class ContactDetailActivity extends AppCompatActivity {
     private void setupListeners() {
         IosAnimHelper.applySpringTouch(binding.btnDetailBack);
         IosAnimHelper.applySpringTouch(binding.btnDetailEdit);
+        IosAnimHelper.applySpringTouch(binding.detailAvatarFrame);
+        IosAnimHelper.applySpringTouch(binding.tvDetailAddPhoto);
         IosAnimHelper.applySpringTouch(binding.btnActionMessage);
         IosAnimHelper.applySpringTouch(binding.btnActionCall);
         IosAnimHelper.applySpringTouch(binding.btnActionVideo);
@@ -221,15 +258,17 @@ public class ContactDetailActivity extends AppCompatActivity {
                 finishNotesEditing();
                 return;
             }
-            Intent intent = new Intent(this, CreateEditContactActivity.class);
-            if (contactId > 0) {
-                intent.putExtra(CreateEditContactActivity.EXTRA_CONTACT_ID, contactId);
-            } else if (!TextUtils.isEmpty(fallbackPhone)) {
-                intent.putExtra(CreateEditContactActivity.EXTRA_PREFILLED_PHONE, fallbackPhone);
+            if (!PermissionHelper.hasWriteContacts(this)) {
+                pendingEditLaunchAfterPerm = true;
+                pendingPhotoPickAfterPerm = false;
+                writeContactsPermissionLauncher.launch(Manifest.permission.WRITE_CONTACTS);
+                return;
             }
-            editLauncher.launch(intent);
-            IosAnimHelper.applyOpenTransition(this);
+            openCreateEditContactScreen(null);
         });
+
+        binding.detailAvatarFrame.setOnClickListener(v -> launchDetailPhotoPicker());
+        binding.tvDetailAddPhoto.setOnClickListener(v -> launchDetailPhotoPicker());
 
         binding.btnActionCall.setOnClickListener(v -> {
             String num = getActivePhone();
@@ -267,11 +306,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         binding.cardCallHistory.setOnClickListener(v -> showFullCallHistoryDialog());
 
         binding.cardNotes.setOnClickListener(v -> startNotesEditing());
-        binding.tvDetailNotes.setOnClickListener(v -> {
-            if (contactId <= 0) {
-                Toast.makeText(this, "Save contact first to add notes.", Toast.LENGTH_SHORT).show();
-            }
-        });
+        binding.tvDetailNotes.setOnClickListener(v -> startNotesEditing());
         binding.tvDetailNotes.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) {
                 enterNotesEditMode();
@@ -343,6 +378,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         applyCardBackgrounds(hasPhoto);
         if (hasPhoto) {
             binding.detailAvatarFrame.setVisibility(View.GONE);
+            binding.tvDetailAddPhoto.setVisibility(View.GONE);
             binding.detailPosterSpacer.setVisibility(View.VISIBLE);
             updatePosterSpacerHeight();
             binding.ivDetailPosterBackdrop.setVisibility(View.VISIBLE);
@@ -353,6 +389,7 @@ public class ContactDetailActivity extends AppCompatActivity {
 
             Glide.with(this)
                     .load(Uri.parse(c.photoUri))
+                    .signature(new ObjectKey(photoLoadVersion))
                     .format(DecodeFormat.PREFER_ARGB_8888)
                     .centerCrop()
                     .into(binding.ivDetailPosterBackdrop);
@@ -360,6 +397,7 @@ public class ContactDetailActivity extends AppCompatActivity {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 Glide.with(this)
                         .load(Uri.parse(c.photoUri))
+                        .signature(new ObjectKey(photoLoadVersion))
                         .format(DecodeFormat.PREFER_ARGB_8888)
                         .centerCrop()
                         .into(binding.ivDetailPosterBlur);
@@ -370,6 +408,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         } else {
             binding.detailPosterSpacer.setVisibility(View.GONE);
             binding.detailAvatarFrame.setVisibility(View.VISIBLE);
+            binding.tvDetailAddPhoto.setVisibility(View.VISIBLE);
             binding.ivDetailAvatar.setVisibility(View.GONE);
             binding.tvDetailInitials.setVisibility(View.VISIBLE);
             binding.ivDetailPosterBackdrop.setVisibility(View.GONE);
@@ -389,9 +428,6 @@ public class ContactDetailActivity extends AppCompatActivity {
         renderPhoneCards(c);
         renderEmailCards(c);
 
-        boolean canEditNotes = c.id > 0;
-        binding.tvDetailNotes.setFocusable(canEditNotes);
-        binding.tvDetailNotes.setFocusableInTouchMode(canEditNotes);
         binding.tvDetailNotes.setText(c.notes == null ? "" : c.notes);
         updateEditButtonLabel();
 
@@ -402,10 +438,11 @@ public class ContactDetailActivity extends AppCompatActivity {
             hasPlayedEntrance = true;
             IosAnimHelper.animateEntranceStagger(
                     hasPhoto ? binding.tvDetailName : binding.detailAvatarFrame,
-                    hasPhoto ? binding.detailActionsRow : binding.tvDetailName,
-                    hasPhoto ? binding.cardCallHistory : binding.detailActionsRow,
-                    hasPhoto ? binding.phoneCardsContainer : binding.cardCallHistory,
-                    binding.cardNotes);
+                    hasPhoto ? binding.detailActionsRow : binding.tvDetailAddPhoto,
+                    hasPhoto ? binding.cardCallHistory : binding.tvDetailName,
+                    hasPhoto ? binding.phoneCardsContainer : binding.detailActionsRow,
+                    hasPhoto ? binding.cardNotes : binding.cardCallHistory,
+                    hasPhoto ? null : binding.cardNotes);
         }
     }
 
@@ -426,11 +463,76 @@ public class ContactDetailActivity extends AppCompatActivity {
         }
     }
 
+    private void openCreateEditContactScreen(@Nullable String prefilledPhotoUri) {
+        Intent intent = new Intent(this, CreateEditContactActivity.class);
+        if (contactId > 0) {
+            intent.putExtra(CreateEditContactActivity.EXTRA_CONTACT_ID, contactId);
+        } else if (!TextUtils.isEmpty(fallbackPhone)) {
+            intent.putExtra(CreateEditContactActivity.EXTRA_PREFILLED_PHONE, fallbackPhone);
+        }
+        if (!TextUtils.isEmpty(prefilledPhotoUri)) {
+            intent.putExtra(CreateEditContactActivity.EXTRA_PREFILLED_PHOTO_URI, prefilledPhotoUri);
+        }
+        editLauncher.launch(intent);
+        IosAnimHelper.applyOpenTransition(this);
+    }
+
+    private void launchDetailPhotoPicker() {
+        if (isEditingNotes) {
+            finishNotesEditing();
+        }
+        if (!PermissionHelper.hasWriteContacts(this)) {
+            pendingEditLaunchAfterPerm = false;
+            pendingPhotoPickAfterPerm = true;
+            writeContactsPermissionLauncher.launch(Manifest.permission.WRITE_CONTACTS);
+            return;
+        }
+        detailPhotoPickerLauncher.launch("image/*");
+    }
+
+    private void handlePickedDetailPhoto(@NonNull Uri uri) {
+        if (contactId <= 0) {
+            openCreateEditContactScreen(uri.toString());
+            return;
+        }
+        photoExecutor.execute(() -> {
+            byte[] photoBytes = ContactPhotoUtils.decodeAndCompressContactPhoto(this, uri);
+            if (photoBytes == null || photoBytes.length == 0) {
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && !isFinishing()) {
+                        Toast.makeText(this, "Could not load selected image.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+                return;
+            }
+            contactsRepository.updateContactPhoto(contactId, photoBytes, (success, updatedId, error) -> runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) {
+                    return;
+                }
+                if (success) {
+                    dataChanged = true;
+                    if (updatedId > 0) {
+                        contactId = updatedId;
+                    }
+                    photoLoadVersion++;
+                    loadContactAndHistory();
+                } else {
+                    Toast.makeText(
+                            this,
+                            TextUtils.isEmpty(error) ? "Could not save contact photo." : error,
+                            Toast.LENGTH_SHORT).show();
+                }
+            }));
+        });
+    }
+
     private void startNotesEditing() {
         if (loadedContact == null || loadedContact.id <= 0) {
             Toast.makeText(this, "Save contact first to add notes.", Toast.LENGTH_SHORT).show();
             return;
         }
+        binding.tvDetailNotes.setFocusable(true);
+        binding.tvDetailNotes.setFocusableInTouchMode(true);
         binding.tvDetailNotes.requestFocus();
         if (binding.tvDetailNotes.getText() != null) {
             binding.tvDetailNotes.setSelection(binding.tvDetailNotes.getText().length());
@@ -456,6 +558,9 @@ public class ContactDetailActivity extends AppCompatActivity {
 
     private void finishNotesEditing() {
         binding.tvDetailNotes.clearFocus();
+        binding.tvDetailNotes.setFocusable(false);
+        binding.tvDetailNotes.setFocusableInTouchMode(false);
+        binding.detailRoot.requestFocus();
         hideKeyboard();
         commitNotesEdit();
     }
@@ -464,6 +569,10 @@ public class ContactDetailActivity extends AppCompatActivity {
         if (isEditingNotes) {
             isEditingNotes = false;
             updateEditButtonLabel();
+        }
+        if (binding != null) {
+            binding.tvDetailNotes.setFocusable(false);
+            binding.tvDetailNotes.setFocusableInTouchMode(false);
         }
         if (loadedContact == null || loadedContact.id <= 0 || binding == null) {
             return;
@@ -619,6 +728,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         Glide.with(this)
                 .asBitmap()
                 .load(Uri.parse(photoUri))
+                .signature(new ObjectKey(photoLoadVersion))
                 .into(new CustomTarget<Bitmap>(160, 160) {
                     @Override
                     public void onResourceReady(@NonNull Bitmap resource,
@@ -986,6 +1096,7 @@ public class ContactDetailActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        photoExecutor.shutdownNow();
         if (posterScrollListener != null && binding != null
                 && binding.detailScroll.getViewTreeObserver().isAlive()) {
             binding.detailScroll.getViewTreeObserver().removeOnScrollChangedListener(posterScrollListener);

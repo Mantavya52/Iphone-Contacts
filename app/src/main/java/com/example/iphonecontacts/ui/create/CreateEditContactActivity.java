@@ -1,11 +1,11 @@
 package com.example.iphonecontacts.ui.create;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.ContactsContract;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.Toast;
@@ -20,20 +20,23 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
 import com.example.iphonecontacts.databinding.ActivityCreateEditContactBinding;
 import com.example.iphonecontacts.databinding.ItemCreatePhoneRowBinding;
 import com.example.iphonecontacts.ui.detail.ContactDetailActivity;
+import com.example.iphonecontacts.util.ContactPhotoUtils;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
+import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Create / Edit Contact screen inserting or updating ContactsContract.RawContacts & Data.
@@ -42,6 +45,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
 
     public static final String EXTRA_CONTACT_ID = "extra_contact_id";
     public static final String EXTRA_PREFILLED_PHONE = "extra_prefilled_phone";
+    public static final String EXTRA_PREFILLED_PHOTO_URI = "extra_prefilled_photo_uri";
 
     private static final String[] PHONE_LABELS = {"mobile", "home", "work", "other"};
 
@@ -53,11 +57,21 @@ public class CreateEditContactActivity extends AppCompatActivity {
     private byte[] selectedPhotoBytes = null;
     private boolean isSaving = false;
     private final List<ItemCreatePhoneRowBinding> phoneRows = new ArrayList<>();
+    private final ExecutorService photoExecutor = Executors.newSingleThreadExecutor();
 
     private final ActivityResultLauncher<String> photoPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
                 if (uri != null) {
                     loadAndResizePickedPhoto(uri);
+                }
+            });
+
+    private final ActivityResultLauncher<String> writeContactsPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    saveContact();
+                } else {
+                    Toast.makeText(this, "Contacts write permission is required to save contacts.", Toast.LENGTH_SHORT).show();
                 }
             });
 
@@ -71,17 +85,23 @@ public class CreateEditContactActivity extends AppCompatActivity {
         contactsRepository = new ContactsRepository(this);
         existingContactId = getIntent().getLongExtra(EXTRA_CONTACT_ID, -1);
         prefilledPhone = getIntent().getStringExtra(EXTRA_PREFILLED_PHONE);
+        String prefilledPhotoUri = getIntent().getStringExtra(EXTRA_PREFILLED_PHOTO_URI);
 
         setupInsets();
         setupListeners();
 
         if (existingContactId > 0) {
             binding.tvCreateTitle.setText(R.string.edit_contact);
-            binding.btnDeleteContact.setVisibility(View.VISIBLE);
+            binding.btnDeleteContact.setVisibility(
+                    ContactsContract.isProfileId(existingContactId) ? View.GONE : View.VISIBLE);
             loadExistingContact(existingContactId);
         } else {
             binding.tvCreateTitle.setText(R.string.new_contact);
             addPhoneRow(prefilledPhone, "mobile", !TextUtils.isEmpty(prefilledPhone));
+        }
+
+        if (!TextUtils.isEmpty(prefilledPhotoUri)) {
+            loadAndResizePickedPhoto(Uri.parse(prefilledPhotoUri));
         }
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -263,6 +283,8 @@ public class CreateEditContactActivity extends AppCompatActivity {
                 binding.tvAddPhotoBtn.setText(R.string.change_photo);
                 Glide.with(this)
                         .load(Uri.parse(contact.photoUri))
+                        .diskCacheStrategy(DiskCacheStrategy.NONE)
+                        .skipMemoryCache(true)
                         .circleCrop()
                         .into(binding.ivCreatePhoto);
             }
@@ -270,35 +292,33 @@ public class CreateEditContactActivity extends AppCompatActivity {
     }
 
     private void loadAndResizePickedPhoto(Uri uri) {
-        try (InputStream is = getContentResolver().openInputStream(uri)) {
-            Bitmap raw = BitmapFactory.decodeStream(is);
-            if (raw == null) {
-                return;
-            }
-            int maxDim = 480;
-            float scale = Math.min(1f, (float) maxDim / Math.max(raw.getWidth(), raw.getHeight()));
-            Bitmap scaled = scale < 1f
-                    ? Bitmap.createScaledBitmap(raw,
-                            Math.round(raw.getWidth() * scale),
-                            Math.round(raw.getHeight() * scale), true)
-                    : raw;
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            scaled.compress(Bitmap.CompressFormat.JPEG, 85, baos);
-            selectedPhotoBytes = baos.toByteArray();
-
-            binding.ivCreatePhoto.setVisibility(View.VISIBLE);
-            binding.tvAddPhotoBtn.setText(R.string.change_photo);
-            Glide.with(this)
-                    .load(selectedPhotoBytes)
-                    .circleCrop()
-                    .into(binding.ivCreatePhoto);
-        } catch (Exception e) {
-            Toast.makeText(this, "Could not load selected image.", Toast.LENGTH_SHORT).show();
-        }
+        photoExecutor.execute(() -> {
+            byte[] bytes = ContactPhotoUtils.decodeAndCompressContactPhoto(this, uri);
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing() || binding == null) {
+                    return;
+                }
+                if (bytes == null || bytes.length == 0) {
+                    Toast.makeText(this, "Could not load selected image.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                selectedPhotoBytes = bytes;
+                binding.ivCreatePhoto.setVisibility(View.VISIBLE);
+                binding.tvAddPhotoBtn.setText(R.string.change_photo);
+                Glide.with(this)
+                        .load(selectedPhotoBytes)
+                        .circleCrop()
+                        .into(binding.ivCreatePhoto);
+            });
+        });
     }
 
     private void saveContact() {
         if (isSaving) {
+            return;
+        }
+        if (!PermissionHelper.hasWriteContacts(this)) {
+            writeContactsPermissionLauncher.launch(Manifest.permission.WRITE_CONTACTS);
             return;
         }
         String first = binding.etFirstName.getText().toString().trim();
@@ -355,6 +375,12 @@ public class CreateEditContactActivity extends AppCompatActivity {
                 .setNegativeButton(R.string.cancel, null)
                 .create();
         LiquidGlassHelper.showGlassDialog(dialog);
+    }
+
+    @Override
+    protected void onDestroy() {
+        photoExecutor.shutdownNow();
+        super.onDestroy();
     }
 
     private void finishWithSlide() {

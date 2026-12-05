@@ -137,15 +137,17 @@ public class ContactsRepository {
             }
             try {
                 if (existingContactId > 0) {
-                    boolean ok = updateExistingContactSync(
+                    long updatedId = updateExistingContactSync(
                             existingContactId, firstName, lastName, company, phones, email, notes, photoBytes);
-                    callback.onComplete(ok, existingContactId, ok ? null : "Could not update contact.");
+                    callback.onComplete(updatedId > 0, updatedId > 0 ? updatedId : existingContactId,
+                            updatedId > 0 ? null : "Could not update contact.");
                 } else {
                     long newId = insertNewContactSync(firstName, lastName, company, phones, email, notes, photoBytes);
                     callback.onComplete(newId > 0, newId, newId > 0 ? null : "Could not create contact.");
                 }
             } catch (Exception e) {
-                callback.onComplete(false, existingContactId, e.getMessage());
+                String msg = TextUtils.isEmpty(e.getMessage()) ? e.getClass().getSimpleName() : e.getMessage();
+                callback.onComplete(false, existingContactId, msg);
             }
         });
     }
@@ -181,24 +183,80 @@ public class ContactsRepository {
                 return;
             }
             try {
-                long rawContactId = findRawContactId(contactId);
-                if (rawContactId <= 0) {
+                ContentResolver cr = appContext.getContentResolver();
+                String trimmedNote = notes == null ? "" : notes.trim();
+                long rawContactId = resolveWritableRawContactIdOrThrow(contactId, false);
+                if (rawContactId > 0) {
+                    ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+                    upsertSingleValue(cr, ops, rawContactId,
+                            ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
+                            ContactsContract.CommonDataKinds.Note.NOTE,
+                            trimmedNote);
+                    if (!ops.isEmpty()) {
+                        cr.applyBatch(ContactsContract.AUTHORITY, ops);
+                    }
+                    long resolvedId = resolveUpdatedContactId(contactId, rawContactId);
                     if (callback != null) {
-                        callback.onComplete(false, contactId, "Contact is read-only.");
+                        callback.onComplete(true, resolvedId, null);
                     }
                     return;
                 }
-                ContentResolver cr = appContext.getContentResolver();
-                ArrayList<ContentProviderOperation> ops = new ArrayList<>();
-                upsertSingleValue(cr, ops, rawContactId,
-                        ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
-                        ContactsContract.CommonDataKinds.Note.NOTE,
-                        notes == null ? "" : notes.trim());
-                if (!ops.isEmpty()) {
-                    cr.applyBatch(ContactsContract.AUTHORITY, ops);
-                }
+
+                long anchorRawId = findAnchorRawContactIdOrThrow(contactId);
+                Contact existing = querySingleContactSync(contactId);
+                String first = existing == null ? null : (!TextUtils.isEmpty(existing.firstName) ? existing.firstName : existing.displayName);
+                String last = existing == null ? null : existing.lastName;
+                long newRawId = insertLocalRawContactAndAggregate(
+                        anchorRawId, first, last, null, null, null, trimmedNote, null);
+                long resolvedId = resolveUpdatedContactId(contactId, newRawId);
                 if (callback != null) {
-                    callback.onComplete(true, contactId, null);
+                    callback.onComplete(true, resolvedId, null);
+                }
+            } catch (Exception e) {
+                if (callback != null) {
+                    callback.onComplete(false, contactId, e.getMessage());
+                }
+            }
+        });
+    }
+
+    public void updateContactPhoto(long contactId, byte[] photoBytes, MutationCallback callback) {
+        executor.execute(() -> {
+            if (!PermissionHelper.hasWriteContacts(appContext)) {
+                if (callback != null) {
+                    callback.onComplete(false, contactId, "WRITE_CONTACTS permission is required.");
+                }
+                return;
+            }
+            if (contactId <= 0 || photoBytes == null || photoBytes.length == 0) {
+                if (callback != null) {
+                    callback.onComplete(false, contactId, "Invalid photo or contact.");
+                }
+                return;
+            }
+            try {
+                ContentResolver cr = appContext.getContentResolver();
+                long rawContactId = resolveWritableRawContactIdOrThrow(contactId, false);
+                if (rawContactId > 0) {
+                    ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+                    appendReplacePhotoOps(ops, rawContactId, photoBytes);
+                    cr.applyBatch(ContactsContract.AUTHORITY, ops);
+                    long resolvedId = resolveUpdatedContactId(contactId, rawContactId);
+                    if (callback != null) {
+                        callback.onComplete(true, resolvedId, null);
+                    }
+                    return;
+                }
+
+                long anchorRawId = findAnchorRawContactIdOrThrow(contactId);
+                Contact existing = querySingleContactSync(contactId);
+                String first = existing == null ? null : (!TextUtils.isEmpty(existing.firstName) ? existing.firstName : existing.displayName);
+                String last = existing == null ? null : existing.lastName;
+                long newRawId = insertLocalRawContactAndAggregate(
+                        anchorRawId, first, last, null, null, null, null, photoBytes);
+                long resolvedId = resolveUpdatedContactId(contactId, newRawId);
+                if (callback != null) {
+                    callback.onComplete(true, resolvedId, null);
                 }
             } catch (Exception e) {
                 if (callback != null) {
@@ -568,16 +626,18 @@ public class ContactsRepository {
         String[] proj = new String[]{
                 ContactsContract.Profile._ID,
                 ContactsContract.Profile.DISPLAY_NAME_PRIMARY,
+                ContactsContract.Profile.PHOTO_URI,
                 ContactsContract.Profile.PHOTO_THUMBNAIL_URI
         };
         try (Cursor c = cr.query(ContactsContract.Profile.CONTENT_URI, proj, null, null, null)) {
             if (c != null && c.moveToFirst()) {
                 long id = c.getLong(0);
                 String name = c.getString(1);
-                String photo = c.getString(2);
+                String fullPhoto = c.getString(2);
+                String thumbPhoto = c.getString(3);
                 if (!TextUtils.isEmpty(name)) {
                     Contact profile = new Contact(id, "", name);
-                    profile.photoUri = photo;
+                    profile.photoUri = !TextUtils.isEmpty(fullPhoto) ? fullPhoto : thumbPhoto;
                     return profile;
                 }
             }
@@ -588,13 +648,17 @@ public class ContactsRepository {
 
     private Contact querySingleContactSync(long contactId) {
         ContentResolver cr = appContext.getContentResolver();
-        Uri uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId);
+        boolean isProfile = ContactsContract.isProfileId(contactId);
+        Uri uri = isProfile
+                ? ContactsContract.Profile.CONTENT_URI
+                : ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId);
         Contact contact = null;
         try (Cursor c = cr.query(uri, new String[]{
                 ContactsContract.Contacts._ID,
                 ContactsContract.Contacts.LOOKUP_KEY,
                 ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
                 ContactsContract.Contacts.PHOTO_URI,
+                ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
                 ContactsContract.Contacts.STARRED
         }, null, null, null)) {
             if (c != null && c.moveToFirst()) {
@@ -602,8 +666,10 @@ public class ContactsRepository {
                         c.getLong(0),
                         c.getString(1),
                         c.getString(2));
-                contact.photoUri = c.getString(3);
-                contact.starred = c.getInt(4) == 1;
+                String fullPhoto = c.getString(3);
+                String thumbPhoto = c.getString(4);
+                contact.photoUri = !TextUtils.isEmpty(fullPhoto) ? fullPhoto : thumbPhoto;
+                contact.starred = c.getInt(5) == 1;
             }
         } catch (Exception ignored) {
         }
@@ -611,13 +677,17 @@ public class ContactsRepository {
             return null;
         }
 
-        String sel = ContactsContract.Data.CONTACT_ID + " = ?";
-        String[] args = new String[]{String.valueOf(contactId)};
-        try (Cursor dc = cr.query(ContactsContract.Data.CONTENT_URI, null, sel, args, null)) {
+        Uri dataUri = isProfile
+                ? Uri.withAppendedPath(ContactsContract.Profile.CONTENT_URI,
+                        ContactsContract.Contacts.Data.CONTENT_DIRECTORY)
+                : ContactsContract.Data.CONTENT_URI;
+        String sel = isProfile ? null : (ContactsContract.Data.CONTACT_ID + " = ?");
+        String[] args = isProfile ? null : new String[]{String.valueOf(contactId)};
+        try (Cursor dc = cr.query(dataUri, null, sel, args, null)) {
             if (dc != null) {
                 int mimeIdx = dc.getColumnIndex(ContactsContract.Data.MIMETYPE);
                 while (dc.moveToNext()) {
-                    String mime = dc.getString(mimeIdx);
+                    String mime = mimeIdx >= 0 ? dc.getString(mimeIdx) : null;
                     if (ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE.equals(mime)) {
                         int gIdx = dc.getColumnIndex(ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME);
                         int fIdx = dc.getColumnIndex(ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME);
@@ -672,6 +742,26 @@ public class ContactsRepository {
             String notes,
             byte[] photoBytes) throws Exception {
         ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+        appendNewRawContactWithDataOps(ops, firstName, lastName, company, phones, email, notes, photoBytes);
+
+        android.content.ContentProviderResult[] results =
+                appContext.getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
+        if (results.length > 0 && results[0].uri != null) {
+            long rawId = ContentUris.parseId(results[0].uri);
+            return lookupContactIdForRaw(rawId);
+        }
+        return -1;
+    }
+
+    private void appendNewRawContactWithDataOps(
+            ArrayList<ContentProviderOperation> ops,
+            String firstName,
+            String lastName,
+            String company,
+            List<Contact.PhoneEntry> phones,
+            String email,
+            String notes,
+            byte[] photoBytes) {
         ops.add(ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
                 .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
                 .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
@@ -743,19 +833,13 @@ public class ContactsRepository {
                     .withValue(ContactsContract.Data.MIMETYPE,
                             ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE)
                     .withValue(ContactsContract.CommonDataKinds.Photo.PHOTO, photoBytes)
+                    .withValue(ContactsContract.Data.IS_PRIMARY, 1)
+                    .withValue(ContactsContract.Data.IS_SUPER_PRIMARY, 1)
                     .build());
         }
-
-        android.content.ContentProviderResult[] results =
-                appContext.getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
-        if (results.length > 0 && results[0].uri != null) {
-            long rawId = ContentUris.parseId(results[0].uri);
-            return lookupContactIdForRaw(rawId);
-        }
-        return -1;
     }
 
-    private boolean updateExistingContactSync(
+    private long updateExistingContactSync(
             long contactId,
             String firstName,
             String lastName,
@@ -764,11 +848,16 @@ public class ContactsRepository {
             String email,
             String notes,
             byte[] photoBytes) throws Exception {
-        long rawContactId = findRawContactId(contactId);
+        long rawContactId = resolveWritableRawContactIdOrThrow(contactId, true);
         if (rawContactId <= 0) {
-            return false;
+            long anchorRawId = findAnchorRawContactIdOrThrow(contactId);
+            long newRawId = insertLocalRawContactAndAggregate(
+                    anchorRawId, firstName, lastName, company, phones, email, notes, photoBytes);
+            return resolveUpdatedContactId(contactId, newRawId);
         }
+
         ContentResolver cr = appContext.getContentResolver();
+        Uri dataUri = dataUriForRawContact(rawContactId);
         ArrayList<ContentProviderOperation> ops = new ArrayList<>();
 
         upsertMimeField(cr, ops, rawContactId,
@@ -788,7 +877,7 @@ public class ContactsRepository {
                 company == null ? "" : company.trim());
 
         // Replace phone rows on this writable raw contact so multiple numbers are preserved/added cleanly
-        ops.add(ContentProviderOperation.newDelete(ContactsContract.Data.CONTENT_URI)
+        ops.add(ContentProviderOperation.newDelete(dataUri)
                 .withSelection(ContactsContract.Data.RAW_CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?",
                         new String[]{String.valueOf(rawContactId),
                                 ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE})
@@ -799,7 +888,7 @@ public class ContactsRepository {
                 if (entry == null || TextUtils.isEmpty(entry.number)) {
                     continue;
                 }
-                ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                ops.add(ContentProviderOperation.newInsert(dataUri)
                         .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
                         .withValue(ContactsContract.Data.MIMETYPE,
                                 ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
@@ -822,23 +911,33 @@ public class ContactsRepository {
                 notes == null ? "" : notes.trim());
 
         if (photoBytes != null && photoBytes.length > 0) {
-            ops.add(ContentProviderOperation.newDelete(ContactsContract.Data.CONTENT_URI)
-                    .withSelection(ContactsContract.Data.RAW_CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?",
-                            new String[]{String.valueOf(rawContactId),
-                                    ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE})
-                    .build());
-            ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
-                    .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
-                    .withValue(ContactsContract.Data.MIMETYPE,
-                            ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE)
-                    .withValue(ContactsContract.CommonDataKinds.Photo.PHOTO, photoBytes)
-                    .build());
+            appendReplacePhotoOps(ops, rawContactId, photoBytes);
         }
 
         if (!ops.isEmpty()) {
             cr.applyBatch(ContactsContract.AUTHORITY, ops);
         }
-        return true;
+        return resolveUpdatedContactId(contactId, rawContactId);
+    }
+
+    private void appendReplacePhotoOps(
+            ArrayList<ContentProviderOperation> ops,
+            long rawContactId,
+            byte[] photoBytes) {
+        Uri dataUri = dataUriForRawContact(rawContactId);
+        ops.add(ContentProviderOperation.newDelete(dataUri)
+                .withSelection(ContactsContract.Data.RAW_CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?",
+                        new String[]{String.valueOf(rawContactId),
+                                ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE})
+                .build());
+        ops.add(ContentProviderOperation.newInsert(dataUri)
+                .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                .withValue(ContactsContract.Data.MIMETYPE,
+                        ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE)
+                .withValue(ContactsContract.CommonDataKinds.Photo.PHOTO, photoBytes)
+                .withValue(ContactsContract.Data.IS_PRIMARY, 1)
+                .withValue(ContactsContract.Data.IS_SUPER_PRIMARY, 1)
+                .build());
     }
 
     private int mapPhoneLabelToType(String label) {
@@ -871,6 +970,13 @@ public class ContactsRepository {
         upsertMimeField(cr, ops, rawContactId, mimeType, new String[]{column}, new String[]{value});
     }
 
+    private Uri dataUriForRawContact(long rawContactId) {
+        return ContactsContract.isProfileId(rawContactId)
+                ? Uri.withAppendedPath(ContactsContract.Profile.CONTENT_URI,
+                        ContactsContract.Contacts.Data.CONTENT_DIRECTORY)
+                : ContactsContract.Data.CONTENT_URI;
+    }
+
     private void upsertMimeField(
             ContentResolver cr,
             ArrayList<ContentProviderOperation> ops,
@@ -878,9 +984,10 @@ public class ContactsRepository {
             String mimeType,
             String[] columns,
             String[] values) {
+        Uri dataUri = dataUriForRawContact(rawContactId);
         boolean exists = false;
         try (Cursor c = cr.query(
-                ContactsContract.Data.CONTENT_URI,
+                dataUri,
                 new String[]{ContactsContract.Data._ID},
                 ContactsContract.Data.RAW_CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?",
                 new String[]{String.valueOf(rawContactId), mimeType},
@@ -899,13 +1006,13 @@ public class ContactsRepository {
 
         if (exists) {
             if (allEmpty) {
-                ops.add(ContentProviderOperation.newDelete(ContactsContract.Data.CONTENT_URI)
+                ops.add(ContentProviderOperation.newDelete(dataUri)
                         .withSelection(ContactsContract.Data.RAW_CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?",
                                 new String[]{String.valueOf(rawContactId), mimeType})
                         .build());
             } else {
                 ContentProviderOperation.Builder builder = ContentProviderOperation
-                        .newUpdate(ContactsContract.Data.CONTENT_URI)
+                        .newUpdate(dataUri)
                         .withSelection(ContactsContract.Data.RAW_CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?",
                                 new String[]{String.valueOf(rawContactId), mimeType});
                 for (int i = 0; i < columns.length; i++) {
@@ -915,7 +1022,7 @@ public class ContactsRepository {
             }
         } else if (!allEmpty) {
             ContentProviderOperation.Builder builder = ContentProviderOperation
-                    .newInsert(ContactsContract.Data.CONTENT_URI)
+                    .newInsert(dataUri)
                     .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
                     .withValue(ContactsContract.Data.MIMETYPE, mimeType);
             for (int i = 0; i < columns.length; i++) {
@@ -925,8 +1032,19 @@ public class ContactsRepository {
         }
     }
 
-    private long findRawContactId(long contactId) {
-        long fallback = -1;
+    private long resolveWritableRawContactIdOrThrow(long contactId, boolean createProfileIfMissing)
+            throws Exception {
+        if (ContactsContract.isProfileId(contactId)) {
+            long profileRawId = findWritableProfileRawContactId();
+            if (profileRawId > 0) {
+                return profileRawId;
+            }
+            if (createProfileIfMissing) {
+                return createProfileRawContactOrThrow();
+            }
+            return -1;
+        }
+
         try (Cursor c = appContext.getContentResolver().query(
                 ContactsContract.RawContacts.CONTENT_URI,
                 new String[]{
@@ -942,17 +1060,156 @@ public class ContactsRepository {
                     long id = c.getLong(0);
                     boolean readOnly = c.getInt(1) != 0;
                     String accType = c.getString(2);
-                    if (fallback <= 0) {
-                        fallback = id;
+                    if (!readOnly && !isThirdPartyReadOnlyAccount(accType)) {
+                        return id;
                     }
-                    if (!readOnly && (accType == null || !accType.contains("whatsapp"))) {
+                }
+                return -1;
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Fallback below if OEM provider rejects RAW_CONTACT_IS_READ_ONLY column.
+        }
+
+        try (Cursor c = appContext.getContentResolver().query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                new String[]{
+                        ContactsContract.RawContacts._ID,
+                        ContactsContract.RawContacts.ACCOUNT_TYPE
+                },
+                ContactsContract.RawContacts.CONTACT_ID + "=? AND " + ContactsContract.RawContacts.DELETED + "=0",
+                new String[]{String.valueOf(contactId)},
+                null)) {
+            if (c != null) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0);
+                    String accType = c.getString(1);
+                    if (!isThirdPartyReadOnlyAccount(accType)) {
                         return id;
                     }
                 }
             }
+        }
+        return -1;
+    }
+
+    private long findAnchorRawContactIdOrThrow(long contactId) {
+        try (Cursor c = appContext.getContentResolver().query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                new String[]{ContactsContract.RawContacts._ID},
+                ContactsContract.RawContacts.CONTACT_ID + "=? AND " + ContactsContract.RawContacts.DELETED + "=0",
+                new String[]{String.valueOf(contactId)},
+                null)) {
+            if (c != null && c.moveToFirst()) {
+                return c.getLong(0);
+            }
         } catch (Exception ignored) {
         }
-        return fallback;
+
+        try (Cursor dc = appContext.getContentResolver().query(
+                ContactsContract.Data.CONTENT_URI,
+                new String[]{ContactsContract.Data.RAW_CONTACT_ID},
+                ContactsContract.Data.CONTACT_ID + "=?",
+                new String[]{String.valueOf(contactId)},
+                null)) {
+            if (dc != null && dc.moveToFirst()) {
+                return dc.getLong(0);
+            }
+        } catch (Exception ignored) {
+        }
+
+        throw new IllegalStateException("No editable raw contact found for this contact.");
+    }
+
+    private boolean isThirdPartyReadOnlyAccount(String accType) {
+        if (accType == null) {
+            return false;
+        }
+        String lower = accType.toLowerCase();
+        return lower.contains("whatsapp")
+                || lower.contains("telegram")
+                || lower.contains("viber")
+                || lower.contains("signal")
+                || lower.contains("snapchat");
+    }
+
+    private long findWritableProfileRawContactId() {
+        String[] selections = new String[]{ContactsContract.RawContacts.DELETED + "=0", null};
+        for (String sel : selections) {
+            try (Cursor c = appContext.getContentResolver().query(
+                    ContactsContract.Profile.CONTENT_RAW_CONTACTS_URI,
+                    new String[]{
+                            ContactsContract.RawContacts._ID,
+                            ContactsContract.RawContacts.ACCOUNT_TYPE
+                    },
+                    sel,
+                    null,
+                    null)) {
+                if (c != null) {
+                    while (c.moveToNext()) {
+                        long id = c.getLong(0);
+                        String accType = c.getString(1);
+                        if (!isThirdPartyReadOnlyAccount(accType)) {
+                            return id;
+                        }
+                    }
+                }
+                break;
+            } catch (Exception ignored) {
+            }
+        }
+        return -1;
+    }
+
+    private long createProfileRawContactOrThrow() {
+        android.content.ContentValues values = new android.content.ContentValues();
+        values.putNull(ContactsContract.RawContacts.ACCOUNT_NAME);
+        values.putNull(ContactsContract.RawContacts.ACCOUNT_TYPE);
+        Uri rawUri = appContext.getContentResolver().insert(
+                ContactsContract.Profile.CONTENT_RAW_CONTACTS_URI, values);
+        if (rawUri == null) {
+            throw new IllegalStateException("Could not create profile contact entry.");
+        }
+        return ContentUris.parseId(rawUri);
+    }
+
+    private long insertLocalRawContactAndAggregate(
+            long anchorRawId,
+            String firstName,
+            String lastName,
+            String company,
+            List<Contact.PhoneEntry> phones,
+            String email,
+            String notes,
+            byte[] photoBytes) throws Exception {
+        ContentResolver cr = appContext.getContentResolver();
+        ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+        appendNewRawContactWithDataOps(ops, firstName, lastName, company, phones, email, notes, photoBytes);
+
+        android.content.ContentProviderResult[] results = cr.applyBatch(ContactsContract.AUTHORITY, ops);
+        if (results.length == 0 || results[0].uri == null) {
+            throw new IllegalStateException("Could not create local contact entry.");
+        }
+        long newRawId = ContentUris.parseId(results[0].uri);
+        if (newRawId > 0 && anchorRawId > 0) {
+            android.content.ContentValues aggValues = new android.content.ContentValues();
+            aggValues.put(ContactsContract.AggregationExceptions.TYPE,
+                    ContactsContract.AggregationExceptions.TYPE_KEEP_TOGETHER);
+            aggValues.put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID1, newRawId);
+            aggValues.put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID2, anchorRawId);
+            try {
+                cr.update(ContactsContract.AggregationExceptions.CONTENT_URI, aggValues, null, null);
+            } catch (Exception ignored) {
+            }
+        }
+        return newRawId;
+    }
+
+    private long resolveUpdatedContactId(long fallbackContactId, long rawContactId) {
+        if (ContactsContract.isProfileId(fallbackContactId)) {
+            return fallbackContactId;
+        }
+        long resolved = lookupContactIdForRaw(rawContactId);
+        return resolved > 0 ? resolved : fallbackContactId;
     }
 
     private long lookupContactIdForRaw(long rawContactId) {
