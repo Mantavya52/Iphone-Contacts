@@ -423,18 +423,18 @@ public class MainActivity extends AppCompatActivity {
         }
 
         int blue = ContextCompat.getColor(this, R.color.ios_blue);
-        int primary = ContextCompat.getColor(this, R.color.ios_text_primary);
+        int unselected = ContextCompat.getColor(this, R.color.ios_nav_unselected);
 
-        binding.ivTabFavorites.setColorFilter(tab == Tab.FAVORITES ? blue : primary);
-        binding.tvTabFavorites.setTextColor(tab == Tab.FAVORITES ? blue : primary);
+        binding.ivTabFavorites.setColorFilter(tab == Tab.FAVORITES ? blue : unselected);
+        binding.tvTabFavorites.setTextColor(tab == Tab.FAVORITES ? blue : unselected);
 
-        binding.ivTabCalls.setColorFilter(tab == Tab.CALLS ? blue : primary);
-        binding.tvTabCalls.setTextColor(tab == Tab.CALLS ? blue : primary);
+        binding.ivTabCalls.setColorFilter(tab == Tab.CALLS ? blue : unselected);
+        binding.tvTabCalls.setTextColor(tab == Tab.CALLS ? blue : unselected);
 
-        binding.ivTabContacts.setColorFilter(tab == Tab.CONTACTS ? blue : primary);
-        binding.tvTabContacts.setTextColor(tab == Tab.CONTACTS ? blue : primary);
+        binding.ivTabContacts.setColorFilter(tab == Tab.CONTACTS ? blue : unselected);
+        binding.tvTabContacts.setTextColor(tab == Tab.CONTACTS ? blue : unselected);
 
-        binding.ivTabKeypad.setColorFilter(tab == Tab.KEYPAD ? blue : primary);
-        binding.tvTabKeypad.setTextColor(tab == Tab.KEYPAD ? blue : primary);
+        binding.ivTabKeypad.setColorFilter(tab == Tab.KEYPAD ? blue : unselected);
+        binding.tvTabKeypad.setTextColor(tab == Tab.KEYPAD ? blue : unselected);
     }
 }

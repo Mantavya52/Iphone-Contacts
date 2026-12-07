@@ -16,8 +16,10 @@
     <color name="ios_text_primary">#F8F9FC</color>
     <color name="ios_text_secondary">#9899A2</color>
     <color name="ios_text_tertiary">#63646C</color>
+    <color name="ios_nav_unselected">@color/ios_text_primary</color>
 
     <color name="ios_blue">#148EFF</color>
+    <color name="ios_detail_blue">@color/ios_blue</color>
     <color name="ios_green">#30D158</color>
     <color name="ios_red">#FF453A</color>
     <color name="ios_avatar_monogram">#636C8C</color>
@@ -27,6 +29,10 @@
     <color name="ios_chevron">#5A5B63</color>
     <color name="ios_collapse_circle">#636366</color>
     <color name="ios_scrim">#78000000</color>
+
+    <color name="ios_wireframe_stroke">#FF8E8E93</color>
+    <color name="ios_wireframe_fill">#FFD1D1D6</color>
+    <color name="ios_wireframe_selected_fill">#33007AFF</color>
 
     <!-- Contact Detail defaults -->
     <color name="ios_detail_fallback_top">#7073B5</color>

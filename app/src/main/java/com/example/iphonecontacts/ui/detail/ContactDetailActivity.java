@@ -975,7 +975,7 @@ public class ContactDetailActivity extends AppCompatActivity {
             binding.tabActiveIndicator.setTranslationX(visualIndex * tabWidth);
         }
 
-        int blue = ContextCompat.getColor(this, R.color.ios_blue);
+        int blue = ContextCompat.getColor(this, R.color.ios_detail_blue);
         int white = ContextCompat.getColor(this, R.color.white);
 
         binding.ivTabFavorites.setColorFilter("FAVORITES".equals(activeTab) ? blue : white);
