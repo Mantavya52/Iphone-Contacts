@@ -29,7 +29,7 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
     public interface OnFavoriteClickListener {
         void onFavoriteCall(Contact contact);
         void onFavoriteOpenDetail(Contact contact);
-        void onShowAllClicked();
+        void onShowAllClicked(View anchorView);
     }
 
     private final List<FavoriteContact> items = new ArrayList<>();
@@ -94,7 +94,7 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
 
             holder.binding.getRoot().setOnClickListener(v -> {
                 if (listener != null) {
-                    listener.onShowAllClicked();
+                    listener.onShowAllClicked(holder.binding.cardFavorite);
                 }
             });
             holder.binding.getRoot().setOnLongClickListener(null);

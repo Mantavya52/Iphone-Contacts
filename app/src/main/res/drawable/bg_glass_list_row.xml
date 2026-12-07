@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_card_outer_border" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="0.5dp"
+        android:left="0.5dp"
+        android:right="0.5dp"
+        android:top="0.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@color/glass_rim_mid"
+                android:endColor="@color/glass_rim_bottom"
+                android:startColor="@color/glass_rim_top" />
+            <corners android:radius="19.5dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1.25dp"
+        android:left="1.25dp"
+        android:right="1.25dp"
+        android:top="1.25dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_card_bottom"
+                android:startColor="@color/glass_card_top" />
+            <corners android:radius="18.75dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="34dp"
+        android:left="10dp"
+        android:right="10dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_sheen_bottom"
+                android:startColor="@color/glass_sheen_top" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</layer-list>

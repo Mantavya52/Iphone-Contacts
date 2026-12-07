@@ -1,5 +1,6 @@
 package com.example.iphonecontacts.ui.calls;
 
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -9,6 +10,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -398,6 +400,11 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         rowBinding.ivRecentAction.setImageResource(
                 classicMode ? R.drawable.ic_info_letter : R.drawable.ic_phone);
+        ImageViewCompat.setImageTintList(
+                rowBinding.ivRecentAction,
+                ColorStateList.valueOf(ContextCompat.getColor(
+                        rowBinding.ivRecentAction.getContext(),
+                        classicMode ? R.color.ios_blue : R.color.ios_green)));
         rowBinding.btnRecentCall.setVisibility(editMode ? View.GONE : View.VISIBLE);
         rowBinding.btnRecentDelete.setVisibility(editMode ? View.VISIBLE : View.GONE);
     }

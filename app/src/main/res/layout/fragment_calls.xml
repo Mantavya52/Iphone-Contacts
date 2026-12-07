@@ -731,4 +731,9 @@
         android:id="@+id/recent_context_menu"
         layout="@layout/layout_recent_context_menu" />
 
+    <!-- Show All Favorites Liquid Glass Modal Overlay -->
+    <include
+        android:id="@+id/all_favorites_glass_overlay"
+        layout="@layout/layout_all_favorites_glass" />
+
 </RelativeLayout>
