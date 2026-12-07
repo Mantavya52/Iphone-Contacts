@@ -1,0 +1,312 @@
+package com.example.iphonecontacts.util;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+
+import androidx.annotation.ColorInt;
+import androidx.annotation.DrawableRes;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
+
+import com.example.iphonecontacts.R;
+
+/**
+ * Central manager for customizable Call / Answer & Decline button styles.
+ *
+ * <p>Persistence: Reuses the app's single SharedPreferences store ({@link #PREFS_NAME},
+ * {@code "iphone_contacts_prefs"}) under {@link #KEY_BUTTON_STYLE} so the user's chosen
+ * button style survives app close, removal from recents, force-stop, and device reboot.
+ */
+public final class ButtonStyleHelper {
+
+    /** Shared preference file reused across MainViewModel and ContactDetailActivity. */
+    public static final String PREFS_NAME = "iphone_contacts_prefs";
+    /** Preference key storing the persisted {@link ButtonStyle#id}. */
+    public static final String KEY_BUTTON_STYLE = "button_style";
+
+    /**
+     * All available button styles: the existing Liquid Glass default plus all 7 reference styles.
+     */
+    public enum ButtonStyle {
+        DEFAULT("default", R.string.button_style_default, 0, 0),
+        SLIDE_TO_ANSWER("slide_to_answer", R.string.button_style_slide_to_answer, 0, 0),
+        CYBER_GLOW(
+                "cyber_glow",
+                R.string.button_style_cyber_glow,
+                R.drawable.btn_style_cyber_accept,
+                R.drawable.btn_style_cyber_decline),
+        CLASSIC_GRADIENT(
+                "classic_gradient",
+                R.string.button_style_classic_gradient,
+                R.drawable.btn_style_gradient_accept,
+                R.drawable.btn_style_gradient_decline),
+        OCEAN_ECHO(
+                "ocean_echo",
+                R.string.button_style_ocean_echo,
+                R.drawable.btn_style_ocean_accept,
+                R.drawable.btn_style_ocean_decline),
+        GLASS_OUTLINE(
+                "glass_outline",
+                R.string.button_style_glass_outline,
+                R.drawable.btn_style_outline_accept,
+                R.drawable.btn_style_outline_decline),
+        EMOJI_MOOD(
+                "emoji_mood",
+                R.string.button_style_emoji_mood,
+                R.drawable.btn_style_emoji_accept,
+                R.drawable.btn_style_emoji_decline),
+        HEXAGON_FADE(
+                "hexagon_fade",
+                R.string.button_style_hexagon_fade,
+                R.drawable.btn_style_hexagon_accept,
+                R.drawable.btn_style_hexagon_decline),
+        SQUIRCLE_OUTLINE(
+                "squircle_outline",
+                R.string.button_style_squircle_outline,
+                R.drawable.btn_style_squircle_accept,
+                R.drawable.btn_style_squircle_decline);
+
+        @NonNull
+        public final String id;
+        @StringRes
+        public final int titleRes;
+        @DrawableRes
+        public final int acceptDrawableRes;
+        @DrawableRes
+        public final int declineDrawableRes;
+
+        ButtonStyle(
+                @NonNull String id,
+                @StringRes int titleRes,
+                @DrawableRes int acceptDrawableRes,
+                @DrawableRes int declineDrawableRes) {
+            this.id = id;
+            this.titleRes = titleRes;
+            this.acceptDrawableRes = acceptDrawableRes;
+            this.declineDrawableRes = declineDrawableRes;
+        }
+
+        @NonNull
+        public static ButtonStyle fromId(@Nullable String id) {
+            if (TextUtils.isEmpty(id)) {
+                return DEFAULT;
+            }
+            for (ButtonStyle style : values()) {
+                if (style.id.equals(id)) {
+                    return style;
+                }
+            }
+            return DEFAULT;
+        }
+    }
+
+    private ButtonStyleHelper() {
+    }
+
+    /**
+     * Retrieves the permanently saved button style from SharedPreferences.
+     * Falls back to {@link ButtonStyle#DEFAULT} only if no style has ever been saved.
+     */
+    @NonNull
+    public static ButtonStyle getSavedStyle(@NonNull Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String savedId = prefs.getString(KEY_BUTTON_STYLE, ButtonStyle.DEFAULT.id);
+        return ButtonStyle.fromId(savedId);
+    }
+
+    /**
+     * Saves the chosen button style synchronously to SharedPreferences so it persists
+     * across app closure, swipe-away from recents, force-stop, and device restarts.
+     */
+    public static void saveSelectedStyle(@NonNull Context context, @NonNull ButtonStyle style) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().putString(KEY_BUTTON_STYLE, style.id).commit();
+    }
+
+    /**
+     * Applies the active {@link ButtonStyle} to a call button container + inner ImageView.
+     * For {@link ButtonStyle#DEFAULT}, restores the caller's original Liquid Glass background,
+     * elevation, icon size, drawable, and tint. For any custom reference style, renders the
+     * full-bleed button artwork cleanly without extra container borders or tinting.
+     */
+    public static void applyCallButtonStyle(
+            @Nullable FrameLayout container,
+            @Nullable ImageView iconView,
+            @Nullable ButtonStyle style,
+            @DrawableRes int defaultBgRes,
+            @DrawableRes int defaultIconRes,
+            int defaultIconSizeDp,
+            @ColorInt int defaultIconTintColor,
+            float defaultElevationDp) {
+        if (container == null || iconView == null) {
+            return;
+        }
+        ButtonStyle resolved = style != null ? style : ButtonStyle.DEFAULT;
+        float density = container.getResources().getDisplayMetrics().density;
+
+        if (resolved == ButtonStyle.DEFAULT || resolved.acceptDrawableRes == 0) {
+            container.setBackgroundResource(defaultBgRes);
+            container.setElevation(defaultElevationDp * density);
+
+            int iconSizePx = Math.round(defaultIconSizeDp * density);
+            FrameLayout.LayoutParams lp = ensureFrameLayoutParams(iconView);
+            if (lp.width != iconSizePx || lp.height != iconSizePx || lp.gravity != Gravity.CENTER) {
+                lp.width = iconSizePx;
+                lp.height = iconSizePx;
+                lp.gravity = Gravity.CENTER;
+                iconView.setLayoutParams(lp);
+            }
+            iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iconView.setImageResource(defaultIconRes);
+            ImageViewCompat.setImageTintList(iconView, ColorStateList.valueOf(defaultIconTintColor));
+            return;
+        }
+
+        // Custom reference style: render full-size button artwork directly inside the container.
+        container.setBackground(null);
+        container.setElevation(0f);
+
+        FrameLayout.LayoutParams lp = ensureFrameLayoutParams(iconView);
+        if (lp.width != ViewGroup.LayoutParams.MATCH_PARENT
+                || lp.height != ViewGroup.LayoutParams.MATCH_PARENT
+                || lp.gravity != Gravity.CENTER) {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.gravity = Gravity.CENTER;
+            iconView.setLayoutParams(lp);
+        }
+        iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        ImageViewCompat.setImageTintList(iconView, null);
+        iconView.setImageResource(resolved.acceptDrawableRes);
+    }
+
+    /**
+     * Applies both Accept and Decline button visuals for preview cards and the Style Preview screen.
+     */
+    public static void applyPreviewButtonPair(
+            @Nullable FrameLayout acceptContainer,
+            @Nullable ImageView acceptIcon,
+            @Nullable FrameLayout declineContainer,
+            @Nullable ImageView declineIcon,
+            @NonNull ButtonStyle style,
+            int defaultIconSizeDp,
+            float defaultElevationDp) {
+        if (acceptContainer != null && acceptIcon != null) {
+            int white = ContextCompat.getColor(acceptContainer.getContext(), R.color.white);
+            applyCallButtonStyle(
+                    acceptContainer,
+                    acceptIcon,
+                    style == ButtonStyle.SLIDE_TO_ANSWER ? ButtonStyle.DEFAULT : style,
+                    R.drawable.bg_call_green_circle,
+                    R.drawable.ic_phone,
+                    defaultIconSizeDp,
+                    white,
+                    defaultElevationDp);
+        }
+        if (declineContainer != null && declineIcon != null) {
+            applyEndCallButtonStyle(
+                    declineContainer,
+                    declineIcon,
+                    style,
+                    defaultIconSizeDp,
+                    defaultElevationDp);
+        }
+    }
+
+    /**
+     * Applies the active style's Decline / End button to an incoming-call Decline button
+     * or an ongoing-call End button.
+     */
+    public static void applyEndCallButtonStyle(
+            @Nullable FrameLayout container,
+            @Nullable ImageView iconView,
+            @Nullable ButtonStyle style,
+            int defaultIconSizeDp,
+            float defaultElevationDp) {
+        if (container == null || iconView == null) {
+            return;
+        }
+        ButtonStyle resolved = style != null ? style : ButtonStyle.DEFAULT;
+        int white = ContextCompat.getColor(container.getContext(), R.color.white);
+        int customRes = (resolved == ButtonStyle.DEFAULT || resolved == ButtonStyle.SLIDE_TO_ANSWER)
+                ? 0
+                : resolved.declineDrawableRes;
+        applyButtonVariant(
+                container,
+                iconView,
+                customRes,
+                R.drawable.bg_glass_red_circle,
+                R.drawable.ic_phone_decline,
+                defaultIconSizeDp,
+                white,
+                defaultElevationDp);
+    }
+
+    private static void applyButtonVariant(
+            @NonNull FrameLayout container,
+            @NonNull ImageView iconView,
+            @DrawableRes int customDrawableRes,
+            @DrawableRes int defaultBgRes,
+            @DrawableRes int defaultIconRes,
+            int defaultIconSizeDp,
+            @ColorInt int defaultIconTintColor,
+            float defaultElevationDp) {
+        float density = container.getResources().getDisplayMetrics().density;
+        if (customDrawableRes == 0) {
+            container.setBackgroundResource(defaultBgRes);
+            container.setElevation(defaultElevationDp * density);
+
+            int iconSizePx = Math.round(defaultIconSizeDp * density);
+            FrameLayout.LayoutParams lp = ensureFrameLayoutParams(iconView);
+            if (lp.width != iconSizePx || lp.height != iconSizePx || lp.gravity != Gravity.CENTER) {
+                lp.width = iconSizePx;
+                lp.height = iconSizePx;
+                lp.gravity = Gravity.CENTER;
+                iconView.setLayoutParams(lp);
+            }
+            iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iconView.setImageResource(defaultIconRes);
+            ImageViewCompat.setImageTintList(iconView, ColorStateList.valueOf(defaultIconTintColor));
+            return;
+        }
+
+        container.setBackground(null);
+        container.setElevation(0f);
+
+        FrameLayout.LayoutParams lp = ensureFrameLayoutParams(iconView);
+        if (lp.width != ViewGroup.LayoutParams.MATCH_PARENT
+                || lp.height != ViewGroup.LayoutParams.MATCH_PARENT
+                || lp.gravity != Gravity.CENTER) {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.gravity = Gravity.CENTER;
+            iconView.setLayoutParams(lp);
+        }
+        iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        ImageViewCompat.setImageTintList(iconView, null);
+        iconView.setImageResource(customDrawableRes);
+    }
+
+    @NonNull
+    private static FrameLayout.LayoutParams ensureFrameLayoutParams(@NonNull ImageView iconView) {
+        ViewGroup.LayoutParams raw = iconView.getLayoutParams();
+        if (raw instanceof FrameLayout.LayoutParams) {
+            return (FrameLayout.LayoutParams) raw;
+        }
+        return new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER);
+    }
+}

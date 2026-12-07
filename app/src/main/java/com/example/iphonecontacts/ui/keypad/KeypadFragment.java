@@ -219,6 +219,15 @@ public class KeypadFragment extends Fragment {
         });
     }
 
+    public void prefillDialedNumber(String number) {
+        if (TextUtils.isEmpty(number)) {
+            return;
+        }
+        dialed.setLength(0);
+        dialed.append(number.trim());
+        updateDialedUi();
+    }
+
     private void fillDialedNumber(String number) {
         if (TextUtils.isEmpty(number)) {
             return;

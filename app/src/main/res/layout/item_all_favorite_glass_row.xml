@@ -102,6 +102,7 @@
         android:focusable="true">
 
         <ImageView
+            android:id="@+id/iv_glass_fav_call_icon"
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_gravity="center"

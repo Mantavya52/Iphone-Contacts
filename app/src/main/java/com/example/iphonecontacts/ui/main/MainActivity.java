@@ -1,7 +1,12 @@
 package com.example.iphonecontacts.ui.main;
 
+import android.app.role.RoleManager;
 import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.telecom.TelecomManager;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
@@ -30,6 +35,7 @@ import com.example.iphonecontacts.ui.favorites.FavoriteContactsPickerFragment;
 import com.example.iphonecontacts.ui.favorites.FavoritesFragment;
 import com.example.iphonecontacts.ui.keypad.KeypadFragment;
 import com.example.iphonecontacts.ui.search.SearchFragment;
+import com.example.iphonecontacts.ui.settings.ButtonStyleActivity;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
 
@@ -64,6 +70,11 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String[]> permissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
                 updatePermissionUiAndLoad();
+            });
+
+    private final ActivityResultLauncher<Intent> defaultDialerLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                requestCorePermissionsIfNeeded();
             });
 
     private final ActivityResultLauncher<Intent> childActivityLauncher =
@@ -102,7 +113,76 @@ public class MainActivity extends AppCompatActivity {
         setupBackHandler();
         observeLayoutMode();
         updatePermissionUiAndLoad();
+        handleDialIntent(getIntent());
 
+        if (savedInstanceState == null) {
+            if (!requestDefaultPhoneAppPrompt()) {
+                requestCorePermissionsIfNeeded();
+            }
+        } else {
+            requestCorePermissionsIfNeeded();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleDialIntent(intent);
+    }
+
+    private void handleDialIntent(Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        String action = intent.getAction();
+        if (Intent.ACTION_DIAL.equals(action) || Intent.ACTION_VIEW.equals(action)) {
+            selectTab(Tab.KEYPAD);
+            Uri data = intent.getData();
+            if (data != null && "tel".equalsIgnoreCase(data.getScheme())) {
+                String number = data.getSchemeSpecificPart();
+                if (!TextUtils.isEmpty(number) && keypadFragment != null) {
+                    binding.getRoot().post(() -> keypadFragment.prefillDialedNumber(number));
+                }
+            }
+        }
+    }
+
+    private boolean isDefaultPhoneApp() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            RoleManager roleManager = getSystemService(RoleManager.class);
+            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+                return roleManager.isRoleHeld(RoleManager.ROLE_DIALER);
+            }
+        }
+        TelecomManager telecomManager = getSystemService(TelecomManager.class);
+        return telecomManager != null
+                && getPackageName().equals(telecomManager.getDefaultDialerPackage());
+    }
+
+    private boolean requestDefaultPhoneAppPrompt() {
+        if (isDefaultPhoneApp()) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            RoleManager roleManager = getSystemService(RoleManager.class);
+            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+                defaultDialerLauncher.launch(
+                        roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER));
+                return true;
+            }
+        }
+        Intent intent = new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER);
+        intent.putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, getPackageName());
+        try {
+            defaultDialerLauncher.launch(intent);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private void requestCorePermissionsIfNeeded() {
         if (!PermissionHelper.hasCorePermissions(this)) {
             permissionLauncher.launch(PermissionHelper.REQUIRED_PERMISSIONS);
         }
@@ -375,6 +455,12 @@ public class MainActivity extends AppCompatActivity {
         if (prefilledPhone != null) {
             intent.putExtra(PickExistingContactActivity.EXTRA_PHONE_NUMBER, prefilledPhone);
         }
+        childActivityLauncher.launch(intent);
+        IosAnimHelper.applyOpenTransition(this);
+    }
+
+    public void launchButtonStyleSettings() {
+        Intent intent = new Intent(this, ButtonStyleActivity.class);
         childActivityLauncher.launch(intent);
         IosAnimHelper.applyOpenTransition(this);
     }

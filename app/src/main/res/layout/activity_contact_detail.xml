@@ -176,6 +176,7 @@
                     android:focusable="true">
 
                     <ImageView
+                        android:id="@+id/iv_action_call_icon"
                         android:layout_width="@dimen/detail_action_icon_size"
                         android:layout_height="@dimen/detail_action_icon_size"
                         android:layout_gravity="center"
