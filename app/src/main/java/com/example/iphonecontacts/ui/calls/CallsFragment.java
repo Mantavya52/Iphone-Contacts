@@ -2,12 +2,20 @@ package com.example.iphonecontacts.ui.calls;
 
 import android.Manifest;
 import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.text.format.DateFormat;
+import android.transition.ChangeBounds;
+import android.transition.Fade;
+import android.transition.TransitionManager;
+import android.transition.TransitionSet;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.ArrayAdapter;
 import android.widget.RelativeLayout;
@@ -37,6 +45,7 @@ import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
+import java.util.Calendar;
 import java.util.List;
 
 /**
@@ -66,6 +75,9 @@ public class CallsFragment extends Fragment {
     @Nullable
     private CallLogItem pendingReminderItem;
     private long pendingReminderTriggerMillis = 0L;
+    private long pendingCompleteReminderCallId = -1L;
+    @Nullable
+    private View activeRemindAnchorButton;
 
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -164,12 +176,22 @@ public class CallsFragment extends Fragment {
                 isRemindPopoverVisible = false;
                 activeRemindItem = null;
                 activeRemindOptions = null;
+                activeRemindAnchorButton = null;
+                long completeCallId = pendingCompleteReminderCallId;
+                pendingCompleteReminderCallId = -1L;
                 if (remindBackCallback != null) {
                     remindBackCallback.setEnabled(false);
                 }
                 if (swipeController != null) {
                     swipeController.setInputPaused(false);
                     swipeController.closeOpenRow(true);
+                }
+                if (completeCallId >= 0L && viewModel != null && isAdded()) {
+                    viewModel.completeReminder(completeCallId);
+                    Toast.makeText(
+                            requireContext(),
+                            R.string.reminder_completed_toast,
+                            Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -317,6 +339,9 @@ public class CallsFragment extends Fragment {
         binding.optRemind1h.setOnClickListener(v -> onRemindOptionChosen(0));
         binding.optRemindTonight.setOnClickListener(v -> onRemindOptionChosen(1));
         binding.optRemindTomorrow.setOnClickListener(v -> onRemindOptionChosen(2));
+        binding.optRemindCustom.setOnClickListener(v -> onCustomRemindChosen());
+        binding.optEditInReminders.setOnClickListener(v -> onEditInRemindersClicked());
+        binding.optMarkCompleted.setOnClickListener(v -> onMarkReminderCompletedClicked());
 
         binding.optLayoutClassic.setOnClickListener(v -> {
             viewModel.setCallLayoutMode(MainViewModel.CallLayoutMode.CLASSIC);
@@ -359,6 +384,9 @@ public class CallsFragment extends Fragment {
 
     private void observeViewModel() {
         viewModel.getFavoritesGrid().observe(getViewLifecycleOwner(), favs -> adapter.setFavorites(favs));
+
+        viewModel.getActiveReminders().observe(getViewLifecycleOwner(), reminders ->
+                adapter.setActiveReminders(reminders));
 
         viewModel.getFilteredCalls().observe(getViewLifecycleOwner(), calls -> {
             adapter.setCalls(calls);
@@ -594,24 +622,48 @@ public class CallsFragment extends Fragment {
             hidePopover();
         }
         isRemindPopoverVisible = true;
+        pendingCompleteReminderCallId = -1L;
         activeRemindItem = item;
+        activeRemindAnchorButton = anchorButton;
         activeRemindOptions = CallReminderHelper.buildPresetOptions(requireContext());
 
         if (swipeController != null) {
             swipeController.setInputPaused(true);
         }
 
+        boolean hasActiveReminder = viewModel != null && viewModel.hasActiveReminder(item.id);
+        bindScheduleOptions(item);
+        binding.layoutRemindManage.setVisibility(hasActiveReminder ? View.VISIBLE : View.GONE);
+        binding.layoutRemindSchedule.setVisibility(hasActiveReminder ? View.GONE : View.VISIBLE);
+
+        updateRemindCardTopMargin(anchorButton);
+
+        if (remindBackCallback != null) {
+            remindBackCallback.remove();
+            requireActivity().getOnBackPressedDispatcher().addCallback(
+                    getViewLifecycleOwner(), remindBackCallback);
+            remindBackCallback.setEnabled(true);
+        }
+
+        remindMorphHelper.setAnchorView(anchorButton);
+        remindMorphHelper.show();
+    }
+
+    private void bindScheduleOptions(@NonNull CallLogItem item) {
         String contactTitle = item.getTitleText();
         if (TextUtils.equals(contactTitle, item.number)) {
             contactTitle = PhoneFormatUtils.formatPhoneDisplay(item.number);
         }
-        binding.tvRemindContact.setText(TextUtils.isEmpty(contactTitle) ? getString(R.string.app_name) : contactTitle);
-        if (activeRemindOptions.length >= 3) {
+        binding.tvRemindContact.setText(
+                TextUtils.isEmpty(contactTitle) ? getString(R.string.app_name) : contactTitle);
+        if (activeRemindOptions != null && activeRemindOptions.length >= 3) {
             binding.tvRemind1h.setText(activeRemindOptions[0].label);
             binding.tvRemindTonight.setText(activeRemindOptions[1].label);
             binding.tvRemindTomorrow.setText(activeRemindOptions[2].label);
         }
+    }
 
+    private void updateRemindCardTopMargin(@NonNull View anchorButton) {
         float density = getResources().getDisplayMetrics().density;
         int cardWidth = binding.remindPopoverCard.getLayoutParams().width;
         if (cardWidth <= 0) {
@@ -647,18 +699,89 @@ public class CallsFragment extends Fragment {
 
         RelativeLayout.LayoutParams lp =
                 (RelativeLayout.LayoutParams) binding.remindPopoverCard.getLayoutParams();
-        lp.topMargin = topMargin;
-        binding.remindPopoverCard.setLayoutParams(lp);
-
-        if (remindBackCallback != null) {
-            remindBackCallback.remove();
-            requireActivity().getOnBackPressedDispatcher().addCallback(
-                    getViewLifecycleOwner(), remindBackCallback);
-            remindBackCallback.setEnabled(true);
+        if (lp.topMargin != topMargin) {
+            lp.topMargin = topMargin;
+            binding.remindPopoverCard.setLayoutParams(lp);
         }
+    }
 
-        remindMorphHelper.setAnchorView(anchorButton);
-        remindMorphHelper.show();
+    private void onEditInRemindersClicked() {
+        if (binding == null || activeRemindItem == null) {
+            return;
+        }
+        activeRemindOptions = CallReminderHelper.buildPresetOptions(requireContext());
+        bindScheduleOptions(activeRemindItem);
+
+        TransitionSet set = new TransitionSet()
+                .addTransition(new ChangeBounds())
+                .addTransition(new Fade())
+                .setDuration(190)
+                .setInterpolator(new DecelerateInterpolator(1.4f));
+        TransitionManager.beginDelayedTransition(binding.remindPopoverCard, set);
+
+        binding.layoutRemindManage.setVisibility(View.GONE);
+        binding.layoutRemindSchedule.setVisibility(View.VISIBLE);
+        if (activeRemindAnchorButton != null) {
+            updateRemindCardTopMargin(activeRemindAnchorButton);
+        }
+        binding.remindPopoverCard.post(() -> {
+            if (remindMorphHelper != null) {
+                remindMorphHelper.refreshTargetBounds();
+            }
+        });
+    }
+
+    private void onMarkReminderCompletedClicked() {
+        CallLogItem item = activeRemindItem;
+        if (item == null) {
+            hideRemindPopover();
+            return;
+        }
+        pendingCompleteReminderCallId = item.id;
+        hideRemindPopover();
+    }
+
+    private void onCustomRemindChosen() {
+        CallLogItem item = activeRemindItem;
+        hideRemindPopover();
+        if (item == null || !isAdded()) {
+            return;
+        }
+        Calendar initial = Calendar.getInstance();
+        initial.add(Calendar.HOUR_OF_DAY, 1);
+        initial.set(Calendar.SECOND, 0);
+        initial.set(Calendar.MILLISECOND, 0);
+
+        DatePickerDialog dateDialog = new DatePickerDialog(
+                requireContext(),
+                (dp, year, month, dayOfMonth) -> {
+                    if (!isAdded()) {
+                        return;
+                    }
+                    TimePickerDialog timeDialog = new TimePickerDialog(
+                            requireContext(),
+                            (tp, hourOfDay, minute) -> {
+                                if (!isAdded()) {
+                                    return;
+                                }
+                                Calendar chosen = Calendar.getInstance();
+                                chosen.set(year, month, dayOfMonth, hourOfDay, minute, 0);
+                                chosen.set(Calendar.MILLISECOND, 0);
+                                if (chosen.getTimeInMillis() <= System.currentTimeMillis()) {
+                                    chosen.add(Calendar.DAY_OF_YEAR, 1);
+                                }
+                                handleReminderSelected(item, chosen.getTimeInMillis());
+                            },
+                            initial.get(Calendar.HOUR_OF_DAY),
+                            initial.get(Calendar.MINUTE),
+                            DateFormat.is24HourFormat(requireContext()));
+                    timeDialog.show();
+                },
+                initial.get(Calendar.YEAR),
+                initial.get(Calendar.MONTH),
+                initial.get(Calendar.DAY_OF_MONTH));
+        dateDialog.getDatePicker().setMinDate(System.currentTimeMillis() - 1000L);
+        dateDialog.show();
     }
 
     private void hideRemindPopover() {
@@ -710,8 +833,7 @@ public class CallsFragment extends Fragment {
     }
 
     private void scheduleReminderWithToast(@NonNull CallLogItem item, long triggerAtMillis) {
-        String formattedTime = CallReminderHelper.scheduleReminder(
-                requireContext(), item, triggerAtMillis);
+        String formattedTime = viewModel.saveReminder(item, triggerAtMillis);
         Toast.makeText(
                 requireContext(),
                 getString(R.string.reminder_scheduled_toast, formattedTime),

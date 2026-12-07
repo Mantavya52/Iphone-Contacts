@@ -16,17 +16,23 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.CallLogItem;
+import com.example.iphonecontacts.data.model.CallReminder;
 import com.example.iphonecontacts.data.model.FavoriteContact;
 import com.example.iphonecontacts.databinding.ItemCallRecentBinding;
 import com.example.iphonecontacts.databinding.ItemCallsHeaderBinding;
+import com.example.iphonecontacts.databinding.ItemCallsSectionHeaderBinding;
+import com.example.iphonecontacts.util.CallReminderHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Adapter for the Calls screen: optional Favorites 2x4 header + Recents call log list.
+ * Adapter for the Calls screen: optional Favorites 2x4 header, Unified Reminders section,
+ * and Recents call log list.
  */
 public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -46,16 +52,68 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     private static final int VIEW_HEADER = 0;
     private static final int VIEW_RECENT = 1;
+    private static final int VIEW_SECTION = 2;
+
+    private static final Object PAYLOAD_REMINDER_STATE = new Object();
+
+    private static final class AdapterRow {
+        static final int KIND_HEADER = 0;
+        static final int KIND_SECTION = 1;
+        static final int KIND_REMINDER = 2;
+        static final int KIND_RECENT = 3;
+
+        final int kind;
+        @Nullable
+        final String sectionTitle;
+        @Nullable
+        final CallLogItem callItem;
+        final boolean hasReminder;
+        final long reminderTriggerAtMillis;
+
+        private AdapterRow(
+                int kind,
+                @Nullable String sectionTitle,
+                @Nullable CallLogItem callItem,
+                boolean hasReminder,
+                long reminderTriggerAtMillis) {
+            this.kind = kind;
+            this.sectionTitle = sectionTitle;
+            this.callItem = callItem;
+            this.hasReminder = hasReminder;
+            this.reminderTriggerAtMillis = reminderTriggerAtMillis;
+        }
+
+        static AdapterRow header() {
+            return new AdapterRow(KIND_HEADER, null, null, false, 0L);
+        }
+
+        static AdapterRow section(@NonNull String title) {
+            return new AdapterRow(KIND_SECTION, title, null, false, 0L);
+        }
+
+        static AdapterRow reminder(@NonNull CallLogItem item, long triggerAtMillis) {
+            return new AdapterRow(KIND_REMINDER, null, item, true, triggerAtMillis);
+        }
+
+        static AdapterRow recent(@NonNull CallLogItem item, boolean hasReminder, long triggerAtMillis) {
+            return new AdapterRow(KIND_RECENT, null, item, hasReminder, triggerAtMillis);
+        }
+    }
 
     private final List<CallLogItem> calls = new ArrayList<>();
+    private final List<CallReminder> activeReminders = new ArrayList<>();
+    private final Map<Long, CallReminder> activeReminderByCallId = new HashMap<>();
+    private final List<AdapterRow> rows = new ArrayList<>();
     private final List<FavoriteContact> favorites = new ArrayList<>();
     private final FavoritesGridAdapter.OnFavoriteClickListener favoriteListener;
     private final OnCallRowListener callRowListener;
     private final OnHeaderSearchListener headerSearchListener;
-    private boolean showHeader = true;
+    private final boolean showHeader;
     private boolean showFavoritesGrid = true;
     private boolean editMode = false;
     private boolean hasLoadedInitialCalls = false;
+    private String remindersSectionTitle = "Reminders";
+    private String recentsSectionTitle = "Recents";
 
     public RecentsAdapter(
             boolean showHeader,
@@ -66,6 +124,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         this.favoriteListener = favoriteListener;
         this.callRowListener = callRowListener;
         this.headerSearchListener = headerSearchListener;
+        rebuildRows(false);
     }
 
     public void setCalls(List<CallLogItem> list) {
@@ -74,61 +133,27 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             if (!newCalls.isEmpty()) {
                 hasLoadedInitialCalls = true;
                 calls.addAll(newCalls);
+                rebuildRows(false);
                 notifyDataSetChanged();
             }
             return;
         }
         hasLoadedInitialCalls = true;
-
-        final List<CallLogItem> oldCalls = new ArrayList<>(calls);
-        final int headerOffset = showHeader ? 1 : 0;
-
-        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
-            @Override
-            public int getOldListSize() {
-                return oldCalls.size() + headerOffset;
-            }
-
-            @Override
-            public int getNewListSize() {
-                return newCalls.size() + headerOffset;
-            }
-
-            @Override
-            public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
-                if (headerOffset == 1) {
-                    if (oldItemPosition == 0 && newItemPosition == 0) {
-                        return true;
-                    }
-                    if (oldItemPosition == 0 || newItemPosition == 0) {
-                        return false;
-                    }
-                }
-                CallLogItem oldItem = oldCalls.get(oldItemPosition - headerOffset);
-                CallLogItem newItem = newCalls.get(newItemPosition - headerOffset);
-                return oldItem.id == newItem.id;
-            }
-
-            @Override
-            public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
-                if (headerOffset == 1 && oldItemPosition == 0 && newItemPosition == 0) {
-                    return true;
-                }
-                CallLogItem oldItem = oldCalls.get(oldItemPosition - headerOffset);
-                CallLogItem newItem = newCalls.get(newItemPosition - headerOffset);
-                return oldItem.callType == newItem.callType
-                        && oldItem.dateMillis == newItem.dateMillis
-                        && oldItem.groupCount == newItem.groupCount
-                        && oldItem.isSpam == newItem.isSpam
-                        && TextUtils.equals(oldItem.getTitleText(), newItem.getTitleText())
-                        && TextUtils.equals(oldItem.label, newItem.label)
-                        && TextUtils.equals(oldItem.photoUri, newItem.photoUri);
-            }
-        }, true);
-
         calls.clear();
         calls.addAll(newCalls);
-        diff.dispatchUpdatesTo(this);
+        rebuildRows(true);
+    }
+
+    public void setActiveReminders(List<CallReminder> list) {
+        activeReminders.clear();
+        activeReminderByCallId.clear();
+        if (list != null) {
+            activeReminders.addAll(list);
+            for (CallReminder reminder : list) {
+                activeReminderByCallId.put(reminder.callLogId, reminder);
+            }
+        }
+        rebuildRows(true);
     }
 
     public void setFavorites(List<FavoriteContact> list) {
@@ -136,7 +161,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if (list != null) {
             favorites.addAll(list);
         }
-        if (showHeader) {
+        if (showHeader && !rows.isEmpty()) {
             notifyItemChanged(0);
         }
     }
@@ -145,8 +170,9 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         boolean changed = this.showFavoritesGrid != showFavoritesGrid;
         this.showFavoritesGrid = showFavoritesGrid;
         if (changed) {
+            rebuildRows(false);
             notifyDataSetChanged();
-        } else if (showHeader) {
+        } else if (showHeader && !rows.isEmpty()) {
             notifyItemChanged(0);
         }
     }
@@ -158,17 +184,20 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     @Nullable
     public CallLogItem getCallItemAt(int adapterPosition) {
-        int dataPos = showHeader ? adapterPosition - 1 : adapterPosition;
-        if (dataPos < 0 || dataPos >= calls.size()) {
+        if (adapterPosition < 0 || adapterPosition >= rows.size()) {
             return null;
         }
-        return calls.get(dataPos);
+        return rows.get(adapterPosition).callItem;
     }
 
     @Override
     public int getItemViewType(int position) {
-        if (showHeader && position == 0) {
+        AdapterRow row = rows.get(position);
+        if (row.kind == AdapterRow.KIND_HEADER) {
             return VIEW_HEADER;
+        }
+        if (row.kind == AdapterRow.KIND_SECTION) {
+            return VIEW_SECTION;
         }
         return VIEW_RECENT;
     }
@@ -178,13 +207,38 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         if (viewType == VIEW_HEADER) {
+            remindersSectionTitle = parent.getContext().getString(R.string.reminders_title);
+            recentsSectionTitle = parent.getContext().getString(R.string.recents_title);
             return new HeaderHolder(ItemCallsHeaderBinding.inflate(inflater, parent, false), headerSearchListener);
+        }
+        if (viewType == VIEW_SECTION) {
+            return new SectionHeaderHolder(ItemCallsSectionHeaderBinding.inflate(inflater, parent, false));
         }
         return new RecentHolder(ItemCallRecentBinding.inflate(inflater, parent, false));
     }
 
     @Override
+    public void onBindViewHolder(
+            @NonNull RecyclerView.ViewHolder holder,
+            int position,
+            @NonNull List<Object> payloads) {
+        if (!payloads.isEmpty() && holder instanceof RecentHolder && payloads.contains(PAYLOAD_REMINDER_STATE)) {
+            AdapterRow row = rows.get(position);
+            RecentHolder rh = (RecentHolder) holder;
+            rh.binding.ivSwipeRemindIcon.setImageResource(
+                    row.hasReminder ? R.drawable.ic_clock_reminder_checked : R.drawable.ic_clock_reminder);
+            if (row.kind == AdapterRow.KIND_REMINDER) {
+                rh.binding.tvRecentTime.setText(
+                        CallReminderHelper.formatReminderTime(row.reminderTriggerAtMillis));
+            }
+            return;
+        }
+        onBindViewHolder(holder, position);
+    }
+
+    @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+        AdapterRow row = rows.get(position);
         if (holder instanceof HeaderHolder) {
             HeaderHolder hh = (HeaderHolder) holder;
             hh.binding.tvRecentsClassicTitle.setVisibility(showFavoritesGrid ? View.GONE : View.VISIBLE);
@@ -201,17 +255,32 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             } else {
                 hh.binding.rvFavoritesGrid.setVisibility(View.GONE);
             }
-            hh.binding.tvRecentsHeading.setVisibility(showFavoritesGrid ? View.VISIBLE : View.GONE);
+            // Unified mode section titles ("Reminders", "Recents") are rendered as dedicated section items.
+            hh.binding.tvRecentsHeading.setVisibility(View.GONE);
+            return;
+        }
+
+        if (holder instanceof SectionHeaderHolder) {
+            SectionHeaderHolder sh = (SectionHeaderHolder) holder;
+            sh.binding.tvSectionHeader.setText(row.sectionTitle);
             return;
         }
 
         RecentHolder rh = (RecentHolder) holder;
-        int dataPos = showHeader ? position - 1 : position;
-        CallLogItem item = calls.get(dataPos);
+        CallLogItem item = row.callItem;
+        if (item == null) {
+            return;
+        }
         boolean classicMode = !showFavoritesGrid;
 
         RecentsSwipeController.resetHolderSwipeState(rh);
         bindRecentRowContent(rh.binding, item, editMode, classicMode);
+        rh.binding.ivSwipeRemindIcon.setImageResource(
+                row.hasReminder ? R.drawable.ic_clock_reminder_checked : R.drawable.ic_clock_reminder);
+        if (row.kind == AdapterRow.KIND_REMINDER) {
+            rh.binding.tvRecentTime.setText(
+                    CallReminderHelper.formatReminderTime(row.reminderTriggerAtMillis));
+        }
 
         IosAnimHelper.applySpringTouch(rh.binding.btnRecentCall);
         IosAnimHelper.applySpringTouch(rh.binding.btnSwipeRemind);
@@ -335,7 +404,130 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     @Override
     public int getItemCount() {
-        return calls.size() + (showHeader ? 1 : 0);
+        return rows.size();
+    }
+
+    private void rebuildRows(boolean dispatchDiff) {
+        List<AdapterRow> newRows = new ArrayList<>();
+        if (showHeader) {
+            newRows.add(AdapterRow.header());
+        }
+
+        if (showFavoritesGrid) {
+            if (!activeReminders.isEmpty()) {
+                newRows.add(AdapterRow.section(remindersSectionTitle));
+                Map<Long, CallLogItem> callsById = new HashMap<>(calls.size());
+                for (CallLogItem item : calls) {
+                    callsById.put(item.id, item);
+                }
+                for (CallReminder reminder : activeReminders) {
+                    CallLogItem matched = callsById.get(reminder.callLogId);
+                    CallLogItem displayItem = matched != null ? matched : reminder.toCallLogItem();
+                    newRows.add(AdapterRow.reminder(displayItem, reminder.triggerAtMillis));
+                }
+            }
+            newRows.add(AdapterRow.section(recentsSectionTitle));
+        }
+
+        for (CallLogItem item : calls) {
+            CallReminder reminder = activeReminderByCallId.get(item.id);
+            newRows.add(AdapterRow.recent(
+                    item,
+                    reminder != null,
+                    reminder != null ? reminder.triggerAtMillis : 0L));
+        }
+
+        if (!dispatchDiff) {
+            rows.clear();
+            rows.addAll(newRows);
+            return;
+        }
+
+        final List<AdapterRow> oldRows = new ArrayList<>(rows);
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return oldRows.size();
+            }
+
+            @Override
+            public int getNewListSize() {
+                return newRows.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
+                AdapterRow oldRow = oldRows.get(oldItemPosition);
+                AdapterRow newRow = newRows.get(newItemPosition);
+                if (oldRow.kind != newRow.kind) {
+                    return false;
+                }
+                if (oldRow.kind == AdapterRow.KIND_HEADER) {
+                    return true;
+                }
+                if (oldRow.kind == AdapterRow.KIND_SECTION) {
+                    return TextUtils.equals(oldRow.sectionTitle, newRow.sectionTitle);
+                }
+                return oldRow.callItem != null && newRow.callItem != null
+                        && oldRow.callItem.id == newRow.callItem.id;
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
+                AdapterRow oldRow = oldRows.get(oldItemPosition);
+                AdapterRow newRow = newRows.get(newItemPosition);
+                if (oldRow.kind == AdapterRow.KIND_HEADER) {
+                    return true;
+                }
+                if (oldRow.kind == AdapterRow.KIND_SECTION) {
+                    return TextUtils.equals(oldRow.sectionTitle, newRow.sectionTitle);
+                }
+                CallLogItem oldItem = oldRow.callItem;
+                CallLogItem newItem = newRow.callItem;
+                if (oldItem == null || newItem == null) {
+                    return false;
+                }
+                return oldRow.hasReminder == newRow.hasReminder
+                        && oldRow.reminderTriggerAtMillis == newRow.reminderTriggerAtMillis
+                        && oldItem.callType == newItem.callType
+                        && oldItem.dateMillis == newItem.dateMillis
+                        && oldItem.groupCount == newItem.groupCount
+                        && oldItem.isSpam == newItem.isSpam
+                        && TextUtils.equals(oldItem.getTitleText(), newItem.getTitleText())
+                        && TextUtils.equals(oldItem.label, newItem.label)
+                        && TextUtils.equals(oldItem.photoUri, newItem.photoUri);
+            }
+
+            @Nullable
+            @Override
+            public Object getChangePayload(int oldItemPosition, int newItemPosition) {
+                AdapterRow oldRow = oldRows.get(oldItemPosition);
+                AdapterRow newRow = newRows.get(newItemPosition);
+                if (oldRow.kind != AdapterRow.KIND_REMINDER && oldRow.kind != AdapterRow.KIND_RECENT) {
+                    return null;
+                }
+                CallLogItem oldItem = oldRow.callItem;
+                CallLogItem newItem = newRow.callItem;
+                if (oldItem == null || newItem == null) {
+                    return null;
+                }
+                boolean onlyReminderChanged =
+                        (oldRow.hasReminder != newRow.hasReminder
+                                || oldRow.reminderTriggerAtMillis != newRow.reminderTriggerAtMillis)
+                                && oldItem.callType == newItem.callType
+                                && oldItem.dateMillis == newItem.dateMillis
+                                && oldItem.groupCount == newItem.groupCount
+                                && oldItem.isSpam == newItem.isSpam
+                                && TextUtils.equals(oldItem.getTitleText(), newItem.getTitleText())
+                                && TextUtils.equals(oldItem.label, newItem.label)
+                                && TextUtils.equals(oldItem.photoUri, newItem.photoUri);
+                return onlyReminderChanged ? PAYLOAD_REMINDER_STATE : null;
+            }
+        }, true);
+
+        rows.clear();
+        rows.addAll(newRows);
+        diff.dispatchUpdatesTo(this);
     }
 
     static class HeaderHolder extends RecyclerView.ViewHolder {
@@ -356,6 +548,15 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     searchListener.onVoiceSearchClicked();
                 }
             });
+        }
+    }
+
+    static class SectionHeaderHolder extends RecyclerView.ViewHolder {
+        final ItemCallsSectionHeaderBinding binding;
+
+        SectionHeaderHolder(ItemCallsSectionHeaderBinding binding) {
+            super(binding.getRoot());
+            this.binding = binding;
         }
     }
 

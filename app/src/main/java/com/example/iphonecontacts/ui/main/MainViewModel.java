@@ -12,11 +12,13 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.iphonecontacts.data.model.CallLogItem;
+import com.example.iphonecontacts.data.model.CallReminder;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.model.ContactAccountGroup;
 import com.example.iphonecontacts.data.model.FavoriteContact;
 import com.example.iphonecontacts.data.repository.CallLogRepository;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
+import com.example.iphonecontacts.util.CallReminderHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
@@ -73,6 +75,7 @@ public class MainViewModel extends AndroidViewModel {
     private final MutableLiveData<Contact> myCardLive = new MutableLiveData<>(null);
 
     private final MutableLiveData<List<CallLogItem>> filteredCallsLive = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<List<CallReminder>> activeRemindersLive = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<FavoriteContact>> favoritesGridLive = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<Contact>> allFavoritesLive = new MutableLiveData<>(Collections.emptyList());
 
@@ -97,6 +100,7 @@ public class MainViewModel extends AndroidViewModel {
                 ? CallLayoutMode.UNIFIED
                 : CallLayoutMode.CLASSIC;
         callLayoutModeLive.setValue(initialMode);
+        refreshActiveReminders();
     }
 
     public LiveData<List<Contact>> getAllContacts() {
@@ -113,6 +117,10 @@ public class MainViewModel extends AndroidViewModel {
 
     public LiveData<List<CallLogItem>> getFilteredCalls() {
         return filteredCallsLive;
+    }
+
+    public LiveData<List<CallReminder>> getActiveReminders() {
+        return activeRemindersLive;
     }
 
     public LiveData<List<FavoriteContact>> getFavoritesGrid() {
@@ -147,7 +155,37 @@ public class MainViewModel extends AndroidViewModel {
         permissionsGrantedLive.setValue(granted);
     }
 
+    public void refreshActiveReminders() {
+        activeRemindersLive.postValue(CallReminderHelper.getActiveReminders(getApplication()));
+    }
+
+    @NonNull
+    public String saveReminder(@NonNull CallLogItem item, long triggerAtMillis) {
+        String formattedTime = CallReminderHelper.scheduleReminder(getApplication(), item, triggerAtMillis);
+        activeRemindersLive.setValue(CallReminderHelper.getActiveReminders(getApplication()));
+        return formattedTime;
+    }
+
+    public void completeReminder(long callLogId) {
+        CallReminderHelper.completeReminder(getApplication(), callLogId);
+        activeRemindersLive.setValue(CallReminderHelper.getActiveReminders(getApplication()));
+    }
+
+    public boolean hasActiveReminder(long callLogId) {
+        List<CallReminder> current = activeRemindersLive.getValue();
+        if (current != null) {
+            for (CallReminder r : current) {
+                if (r.callLogId == callLogId) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return CallReminderHelper.getActiveReminderForCall(getApplication(), callLogId) != null;
+    }
+
     public void refreshAllData() {
+        refreshActiveReminders();
         contactsRepository.loadAllContacts(snapshot -> {
             phoneLookupCache = snapshot.phoneLookupMap;
             allContactsLive.postValue(snapshot.contacts);
@@ -245,15 +283,19 @@ public class MainViewModel extends AndroidViewModel {
         if (item == null) {
             return;
         }
-        if (PermissionHelper.hasWriteCallLog(getApplication()) && allCallsCache != null) {
-            List<CallLogItem> updated = new ArrayList<>(allCallsCache.size());
-            for (CallLogItem entry : allCallsCache) {
-                if (entry.id != item.id) {
-                    updated.add(entry);
+        if (PermissionHelper.hasWriteCallLog(getApplication())) {
+            CallReminderHelper.completeReminder(getApplication(), item.id);
+            activeRemindersLive.setValue(CallReminderHelper.getActiveReminders(getApplication()));
+            if (allCallsCache != null) {
+                List<CallLogItem> updated = new ArrayList<>(allCallsCache.size());
+                for (CallLogItem entry : allCallsCache) {
+                    if (entry.id != item.id) {
+                        updated.add(entry);
+                    }
                 }
+                allCallsCache = updated;
+                applyCallFilterPost();
             }
-            allCallsCache = updated;
-            applyCallFilterPost();
         }
         callLogRepository.deleteCallLogItem(item, this::refreshAllData);
     }

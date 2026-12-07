@@ -7,23 +7,39 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.text.TextUtils;
+import android.text.format.DateUtils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.CallLogItem;
+import com.example.iphonecontacts.data.model.CallReminder;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Schedules iOS 26 style "Remind Me" callback notifications for Recent call items.
+ * Schedules and persists iOS 26 style "Remind Me" callback notifications for Recent call items.
  */
 public final class CallReminderHelper {
 
@@ -31,6 +47,9 @@ public final class CallReminderHelper {
     public static final String EXTRA_DISPLAY_NAME = "extra_display_name";
     public static final String EXTRA_PHONE_NUMBER = "extra_phone_number";
     public static final String EXTRA_NOTIFICATION_ID = "extra_notification_id";
+
+    private static final String PREFS_NAME = "call_reminders_prefs";
+    private static final String KEY_ACTIVE_REMINDERS = "active_reminders_json";
 
     public static final class ReminderOption {
         public final String label;
@@ -114,6 +133,12 @@ public final class CallReminderHelper {
         Context appContext = context.getApplicationContext();
         ensureNotificationChannel(appContext);
 
+        // Cancel any previously scheduled reminder alarm for this call row first.
+        CallReminder existing = getActiveReminderForCall(appContext, item.id);
+        if (existing != null) {
+            cancelScheduledNotification(appContext, existing.notificationId);
+        }
+
         String displayName = item.getTitleText();
         if (TextUtils.equals(displayName, item.number)) {
             displayName = PhoneFormatUtils.formatPhoneDisplay(item.number);
@@ -140,6 +165,137 @@ public final class CallReminderHelper {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
         }
 
+        List<CallReminder> reminders = new ArrayList<>(loadRemindersRaw(appContext));
+        for (int i = reminders.size() - 1; i >= 0; i--) {
+            if (reminders.get(i).callLogId == item.id) {
+                reminders.remove(i);
+            }
+        }
+        reminders.add(CallReminder.fromCallLogItem(
+                item, triggerAtMillis, notificationId, System.currentTimeMillis()));
+        saveRemindersRaw(appContext, reminders);
+
         return DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(triggerAtMillis));
+    }
+
+    public static void completeReminder(@NonNull Context context, long callLogId) {
+        Context appContext = context.getApplicationContext();
+        List<CallReminder> reminders = new ArrayList<>(loadRemindersRaw(appContext));
+        boolean changed = false;
+        for (int i = reminders.size() - 1; i >= 0; i--) {
+            CallReminder r = reminders.get(i);
+            if (r.callLogId == callLogId) {
+                cancelScheduledNotification(appContext, r.notificationId);
+                reminders.remove(i);
+                changed = true;
+            }
+        }
+        if (changed) {
+            saveRemindersRaw(appContext, reminders);
+        }
+    }
+
+    @NonNull
+    public static List<CallReminder> getActiveReminders(@NonNull Context context) {
+        List<CallReminder> reminders = new ArrayList<>(loadRemindersRaw(context.getApplicationContext()));
+        Collections.sort(reminders, Comparator.comparingLong(r -> r.triggerAtMillis));
+        return reminders;
+    }
+
+    @NonNull
+    public static Map<Long, CallReminder> getActiveReminderMap(@NonNull Context context) {
+        List<CallReminder> reminders = loadRemindersRaw(context.getApplicationContext());
+        Map<Long, CallReminder> map = new HashMap<>(reminders.size());
+        for (CallReminder r : reminders) {
+            map.put(r.callLogId, r);
+        }
+        return map;
+    }
+
+    @Nullable
+    public static CallReminder getActiveReminderForCall(@NonNull Context context, long callLogId) {
+        for (CallReminder r : loadRemindersRaw(context.getApplicationContext())) {
+            if (r.callLogId == callLogId) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    @NonNull
+    public static String formatReminderTime(long triggerAtMillis) {
+        if (triggerAtMillis <= 0L) {
+            return "";
+        }
+        if (DateUtils.isToday(triggerAtMillis)) {
+            return new SimpleDateFormat("h:mm a", Locale.getDefault()).format(new Date(triggerAtMillis));
+        }
+        Calendar tomorrow = Calendar.getInstance();
+        tomorrow.add(Calendar.DAY_OF_YEAR, 1);
+        Calendar target = Calendar.getInstance();
+        target.setTimeInMillis(triggerAtMillis);
+        if (tomorrow.get(Calendar.YEAR) == target.get(Calendar.YEAR)
+                && tomorrow.get(Calendar.DAY_OF_YEAR) == target.get(Calendar.DAY_OF_YEAR)) {
+            return "Tomorrow";
+        }
+        return new SimpleDateFormat("MMM d", Locale.getDefault()).format(new Date(triggerAtMillis));
+    }
+
+    private static void cancelScheduledNotification(@NonNull Context appContext, int notificationId) {
+        if (notificationId == 0) {
+            return;
+        }
+        Intent receiverIntent = new Intent(appContext, CallReminderReceiver.class);
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                appContext,
+                notificationId,
+                receiverIntent,
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        if (pendingIntent != null) {
+            AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
+            if (alarmManager != null) {
+                alarmManager.cancel(pendingIntent);
+            }
+            pendingIntent.cancel();
+        }
+        NotificationManager manager = appContext.getSystemService(NotificationManager.class);
+        if (manager != null) {
+            manager.cancel(notificationId);
+        }
+    }
+
+    @NonNull
+    private static List<CallReminder> loadRemindersRaw(@NonNull Context appContext) {
+        SharedPreferences prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String raw = prefs.getString(KEY_ACTIVE_REMINDERS, "");
+        if (TextUtils.isEmpty(raw)) {
+            return Collections.emptyList();
+        }
+        List<CallReminder> result = new ArrayList<>();
+        try {
+            JSONArray array = new JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                CallReminder reminder = CallReminder.fromJson(array.optJSONObject(i));
+                if (reminder != null) {
+                    result.add(reminder);
+                }
+            }
+        } catch (JSONException ignored) {
+        }
+        return result;
+    }
+
+    private static void saveRemindersRaw(@NonNull Context appContext, @NonNull List<CallReminder> reminders) {
+        JSONArray array = new JSONArray();
+        for (CallReminder reminder : reminders) {
+            try {
+                array.put(reminder.toJson());
+            } catch (JSONException ignored) {
+            }
+        }
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_ACTIVE_REMINDERS, array.toString())
+                .apply();
     }
 }

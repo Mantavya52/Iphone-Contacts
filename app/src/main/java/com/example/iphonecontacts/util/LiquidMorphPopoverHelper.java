@@ -97,6 +97,13 @@ public final class LiquidMorphPopoverHelper {
     private boolean openStartedWithTint = false;
     private boolean released = false;
 
+    private final View.OnLayoutChangeListener popoverLayoutChangeListener =
+            (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (!released && isShowingOrOpening()) {
+                    refreshTargetBounds();
+                }
+            };
+
     private LiquidMorphPopoverHelper(
             @NonNull ViewGroup scrim,
             @NonNull View popoverCard,
@@ -122,6 +129,7 @@ public final class LiquidMorphPopoverHelper {
                 ViewGroup.LayoutParams.MATCH_PARENT);
         scrim.addView(overlayView, lp);
         overlayView.setVisibility(View.GONE);
+        popoverCard.addOnLayoutChangeListener(popoverLayoutChangeListener);
     }
 
     /**
@@ -321,6 +329,7 @@ public final class LiquidMorphPopoverHelper {
         released = true;
         clearPendingPreDraw();
         cancelSpringAnimator();
+        popoverCard.removeOnLayoutChangeListener(popoverLayoutChangeListener);
         setCardSuppressedForMorph(false);
         anchorView.setAlpha(1f);
         overlayView.setVisibility(View.GONE);
@@ -464,6 +473,30 @@ public final class LiquidMorphPopoverHelper {
                 targetLeft + popoverCard.getWidth(),
                 targetTop + popoverCard.getHeight());
 
+        if (backdropSource != null && backdropBlurContainer != null) {
+            backdropSource.getLocationInWindow(tmpSourceLoc);
+            sourceOffsetX = tmpSourceLoc[0] - tmpScrimLoc[0];
+            sourceOffsetY = tmpSourceLoc[1] - tmpScrimLoc[1];
+            backdropBlurContainer.updateBlurRegion();
+        }
+    }
+
+    /**
+     * Re-measures target card bounds (used when popover content dynamically resizes while open).
+     */
+    public void refreshTargetBounds() {
+        if (released || scrim.getVisibility() != View.VISIBLE || popoverCard.getWidth() == 0) {
+            return;
+        }
+        scrim.getLocationInWindow(tmpScrimLoc);
+        popoverCard.getLocationInWindow(tmpTargetLoc);
+        float targetLeft = tmpTargetLoc[0] - tmpScrimLoc[0];
+        float targetTop = tmpTargetLoc[1] - tmpScrimLoc[1];
+        targetRect.set(
+                targetLeft,
+                targetTop,
+                targetLeft + popoverCard.getWidth(),
+                targetTop + popoverCard.getHeight());
         if (backdropSource != null && backdropBlurContainer != null) {
             backdropSource.getLocationInWindow(tmpSourceLoc);
             sourceOffsetX = tmpSourceLoc[0] - tmpScrimLoc[0];
