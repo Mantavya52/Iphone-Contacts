@@ -5,7 +5,73 @@
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:focusable="true">
+
+    <!-- Trailing iOS 26 Circular & Stretchable Swipe Action Buttons (revealed on left swipe) -->
+    <RelativeLayout
+        android:id="@+id/swipe_actions_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignTop="@id/recent_row_body"
+        android:layout_alignBottom="@id/recent_row_body"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:visibility="gone">
+
+        <com.example.iphonecontacts.ui.calls.StretchRedCapsuleView
+            android:id="@+id/swipe_delete_capsule"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp" />
+
+        <FrameLayout
+            android:id="@+id/btn_swipe_remind"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="70dp"
+            android:background="@drawable/bg_glass_blue_circle"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/remind_me"
+                android:src="@drawable/ic_clock_reminder"
+                app:tint="@color/white" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/btn_swipe_delete"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="16dp"
+            android:clickable="true"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:elevation="2dp"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_swipe_delete_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/context_delete"
+                android:src="@drawable/ic_trash_outline"
+                app:tint="@color/white" />
+        </FrameLayout>
+    </RelativeLayout>
 
     <RelativeLayout
         android:id="@+id/recent_row_body"

@@ -52,14 +52,21 @@ public final class LiquidMorphPopoverHelper {
 
     private final ViewGroup scrim;
     private final View popoverCard;
-    private final View anchorView;
+    private View anchorView;
     @Nullable
-    private final View anchorIconView;
+    private View anchorIconView;
     @Nullable
     private final Drawable originalCardBackground;
     @Nullable
     private final Drawable scrimBackground;
     private final LiquidMorphOverlayView overlayView;
+
+    private boolean hasCustomAnchorColors = false;
+    private int customAnchorTop;
+    private int customAnchorBottom;
+    private int customAnchorRimTop;
+    private int customAnchorRimMid;
+    private int customAnchorRimBot;
 
     @Nullable
     private LiquidGlassHelper.GlassButtonTintController anchorTintController;
@@ -139,6 +146,35 @@ public final class LiquidMorphPopoverHelper {
 
     public void setCardCornerRadiusDp(float cornerRadiusDp) {
         overlayView.setCardCornerRadiusDp(cornerRadiusDp);
+    }
+
+    /**
+     * Updates the anchor view (e.g. a per-row circular swipe button) before calling {@link #show()}.
+     */
+    public void setAnchorView(@NonNull View anchorView) {
+        if (this.anchorView != null && this.anchorView != anchorView) {
+            this.anchorView.setAlpha(1f);
+        }
+        this.anchorView = anchorView;
+        this.anchorIconView = findFirstImageView(anchorView);
+    }
+
+    /**
+     * Overrides the starting glass gradient colors used at progress = 0 when morphing from a
+     * colored circular button (such as the blue Remind Me action).
+     */
+    public void setCustomAnchorColors(
+            int startTop,
+            int startBottom,
+            int rimTop,
+            int rimMid,
+            int rimBottom) {
+        this.hasCustomAnchorColors = true;
+        this.customAnchorTop = startTop;
+        this.customAnchorBottom = startBottom;
+        this.customAnchorRimTop = rimTop;
+        this.customAnchorRimMid = rimMid;
+        this.customAnchorRimBot = rimBottom;
     }
 
     /**
@@ -608,6 +644,7 @@ public final class LiquidMorphPopoverHelper {
             float t = clamp(progress, 0f, 1f);
             float overshoot = Math.max(0f, progress - 1f);
             boolean anchorOnRight = owner.anchorRect.centerX() >= owner.targetRect.centerX();
+            boolean anchorBelow = owner.anchorRect.centerY() > owner.targetRect.centerY();
 
             buildLiquidMorphPath(
                     morphPath,
@@ -617,7 +654,8 @@ public final class LiquidMorphPopoverHelper {
                     t,
                     overshoot,
                     cardCornerRadiusPx,
-                    anchorOnRight);
+                    anchorOnRight,
+                    anchorBelow);
 
             // 1. Soft morphing ambient shadow (hardware-accelerated on API 24+)
             drawMorphShadow(canvas, t);
@@ -625,11 +663,21 @@ public final class LiquidMorphPopoverHelper {
             // 2. Interpolated Liquid Glass surface fill + specular rim
             boolean tintedAnchor = owner.shouldUseTintedAnchorAppearance();
             float glassBlend = smoothstep(0.06f, 0.52f, t);
-            int startTop = tintedAnchor ? tintTop : capsuleTop;
-            int startBottom = tintedAnchor ? tintBottom : capsuleBottom;
-            int startRimTop = tintedAnchor ? tintRimTop : rimTop;
-            int startRimMid = tintedAnchor ? tintRimMid : rimMid;
-            int startRimBot = tintedAnchor ? tintRimBottom : rimBottom;
+            int startTop = owner.hasCustomAnchorColors
+                    ? owner.customAnchorTop
+                    : (tintedAnchor ? tintTop : capsuleTop);
+            int startBottom = owner.hasCustomAnchorColors
+                    ? owner.customAnchorBottom
+                    : (tintedAnchor ? tintBottom : capsuleBottom);
+            int startRimTop = owner.hasCustomAnchorColors
+                    ? owner.customAnchorRimTop
+                    : (tintedAnchor ? tintRimTop : rimTop);
+            int startRimMid = owner.hasCustomAnchorColors
+                    ? owner.customAnchorRimMid
+                    : (tintedAnchor ? tintRimMid : rimMid);
+            int startRimBot = owner.hasCustomAnchorColors
+                    ? owner.customAnchorRimBot
+                    : (tintedAnchor ? tintRimBottom : rimBottom);
 
             int curFillTop = (int) argbEvaluator.evaluate(glassBlend, startTop, popoverTop);
             int curFillBot = (int) argbEvaluator.evaluate(glassBlend, startBottom, popoverBottom);
@@ -694,8 +742,8 @@ public final class LiquidMorphPopoverHelper {
                 float contentScale = lerp(0.84f, 1.0f, easeOutCubic(clamp(t * 1.06f, 0f, 1f)))
                         * (1f + overshoot * 0.25f);
                 float pivotX = anchorOnRight ? owner.targetRect.right : owner.targetRect.left;
-                float pivotY = owner.targetRect.top;
-                float translateY = -8f * density * (1f - easeOutCubic(t));
+                float pivotY = anchorBelow ? owner.targetRect.bottom : owner.targetRect.top;
+                float translateY = (anchorBelow ? 8f : -8f) * density * (1f - easeOutCubic(t));
 
                 int contentSave = canvas.saveLayerAlpha(
                         owner.targetRect.left - 8f * density,
@@ -749,17 +797,25 @@ public final class LiquidMorphPopoverHelper {
                 float t,
                 float overshoot,
                 float endCornerRadius,
-                boolean anchorOnRight) {
+                boolean anchorOnRight,
+                boolean anchorBelow) {
             float vy = easeOutCubic(clamp(t * 1.16f, 0f, 1f));
             float hxFar = easeOutCubic(clamp((t - 0.02f) / 0.90f, 0f, 1f));
             float hxNear = (float) Math.pow(clamp(t, 0f, 1f), 1.80f);
             float yEased = easeOutCubic(t);
 
-            float top = lerp(anchor.top, target.top, yEased);
-            float bottom = lerp(anchor.bottom, target.bottom, vy);
+            float top = lerp(anchor.top, target.top, anchorBelow ? vy : yEased);
+            float bottom = lerp(anchor.bottom, target.bottom, anchorBelow ? yEased : vy);
             if (overshoot > 0f) {
-                bottom += target.height() * overshoot * 0.36f;
+                if (anchorBelow) {
+                    top -= target.height() * overshoot * 0.36f;
+                } else {
+                    bottom += target.height() * overshoot * 0.36f;
+                }
             }
+
+            float hxTop = anchorBelow ? hxFar : hxNear;
+            float hxBot = anchorBelow ? hxNear : hxFar;
 
             float rStart = Math.min(anchor.width(), anchor.height()) * 0.5f;
             float rBase = lerp(rStart, endCornerRadius, smoothstep(0.22f, 1.0f, t));
@@ -768,8 +824,8 @@ public final class LiquidMorphPopoverHelper {
             outPath.reset();
             if (anchorOnRight) {
                 float right = lerp(anchor.right, target.right, yEased);
-                float topLeft = lerp(anchor.left, target.left, hxNear);
-                float botLeft = lerp(anchor.left, target.left, hxFar);
+                float topLeft = lerp(anchor.left, target.left, hxTop);
+                float botLeft = lerp(anchor.left, target.left, hxBot);
                 if (overshoot > 0f) {
                     float dx = target.width() * overshoot * 0.36f;
                     topLeft -= dx;
@@ -819,8 +875,8 @@ public final class LiquidMorphPopoverHelper {
                 outBounds.set(Math.min(topLeft, botLeft), top, right, bottom);
             } else {
                 float left = lerp(anchor.left, target.left, yEased);
-                float topRight = lerp(anchor.right, target.right, hxNear);
-                float botRight = lerp(anchor.right, target.right, hxFar);
+                float topRight = lerp(anchor.right, target.right, hxTop);
+                float botRight = lerp(anchor.right, target.right, hxBot);
                 if (overshoot > 0f) {
                     float dx = target.width() * overshoot * 0.36f;
                     topRight += dx;
@@ -963,6 +1019,7 @@ public final class LiquidMorphPopoverHelper {
                 float t = clamp(owner.currentProgress, 0f, 1f);
                 float overshoot = Math.max(0f, owner.currentProgress - 1f);
                 boolean anchorOnRight = owner.anchorRect.centerX() >= owner.targetRect.centerX();
+                boolean anchorBelow = owner.anchorRect.centerY() > owner.targetRect.centerY();
                 LiquidMorphOverlayView.buildLiquidMorphPath(
                         clipPath,
                         clipBounds,
@@ -971,7 +1028,8 @@ public final class LiquidMorphPopoverHelper {
                         t,
                         overshoot,
                         owner.overlayView.cardCornerRadiusPx,
-                        anchorOnRight);
+                        anchorOnRight,
+                        anchorBelow);
             } else {
                 float inset = 0.5f * density;
                 clipBounds.set(

@@ -22,6 +22,7 @@ import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.CallLogItem;
 import com.example.iphonecontacts.databinding.FragmentCallsBinding;
 import com.example.iphonecontacts.databinding.LayoutRecentContextMenuBinding;
+import com.example.iphonecontacts.util.CallReminderHelper;
 import com.example.iphonecontacts.util.ExternalAppActionHelper;
 import com.example.iphonecontacts.util.ExternalAppActionHelper.ActionCategory;
 import com.example.iphonecontacts.util.ExternalAppActionHelper.AppTarget;
@@ -38,16 +39,25 @@ public final class RecentContextMenuController {
         void onDeleteRequested(@NonNull CallLogItem item);
     }
 
+    public interface OnReminderOptionSelectedListener {
+        void onReminderOptionSelected(@NonNull CallLogItem item, long triggerAtMillis);
+    }
+
     private final FragmentCallsBinding callsBinding;
     private final LayoutRecentContextMenuBinding menuBinding;
     private final OnDeleteRequestedListener deleteListener;
+    @Nullable
+    private final OnReminderOptionSelectedListener reminderListener;
     private final OnBackPressedCallback backCallback;
 
     @Nullable
     private CallLogItem activeItem;
     @Nullable
     private ActionCategory activeCategory;
+    @Nullable
+    private CallReminderHelper.ReminderOption[] activeReminderOptions;
     private boolean isShowing = false;
+    private boolean isReminderMode = false;
     private boolean classicMode = false;
     private boolean placedAbovePreview = true;
     private int previewTopPx = 0;
@@ -56,9 +66,17 @@ public final class RecentContextMenuController {
     public RecentContextMenuController(
             @NonNull FragmentCallsBinding callsBinding,
             @NonNull OnDeleteRequestedListener deleteListener) {
+        this(callsBinding, deleteListener, null);
+    }
+
+    public RecentContextMenuController(
+            @NonNull FragmentCallsBinding callsBinding,
+            @NonNull OnDeleteRequestedListener deleteListener,
+            @Nullable OnReminderOptionSelectedListener reminderListener) {
         this.callsBinding = callsBinding;
         this.menuBinding = callsBinding.recentContextMenu;
         this.deleteListener = deleteListener;
+        this.reminderListener = reminderListener;
 
         this.backCallback = new OnBackPressedCallback(false) {
             @Override
@@ -67,7 +85,7 @@ public final class RecentContextMenuController {
                     setEnabled(false);
                     return;
                 }
-                if (activeCategory != null) {
+                if (!isReminderMode && activeCategory != null) {
                     showMainMenu();
                 } else {
                     dismiss();
@@ -100,6 +118,10 @@ public final class RecentContextMenuController {
         menuBinding.rowSubNativeApp.setOnClickListener(v -> triggerAppAction(AppTarget.NATIVE));
         menuBinding.rowSubSnapchat.setOnClickListener(v -> triggerAppAction(AppTarget.SNAPCHAT));
         menuBinding.rowSubWhatsapp.setOnClickListener(v -> triggerAppAction(AppTarget.WHATSAPP));
+
+        menuBinding.rowRemind1h.setOnClickListener(v -> triggerReminderSelection(0));
+        menuBinding.rowRemindTonight.setOnClickListener(v -> triggerReminderSelection(1));
+        menuBinding.rowRemindTomorrow.setOnClickListener(v -> triggerReminderSelection(2));
     }
 
     public boolean isShowing() {
@@ -111,18 +133,37 @@ public final class RecentContextMenuController {
             @NonNull View anchorRow,
             @NonNull LifecycleOwner lifecycleOwner,
             @NonNull OnBackPressedDispatcher backDispatcher) {
+        isReminderMode = false;
+        anchorRow.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        resetToMainMenuImmediate();
+        showOverlayForAnchor(item, anchorRow, lifecycleOwner, backDispatcher);
+    }
+
+    public void showReminderMenu(
+            @NonNull CallLogItem item,
+            @NonNull View anchorRow,
+            @NonNull LifecycleOwner lifecycleOwner,
+            @NonNull OnBackPressedDispatcher backDispatcher) {
+        isReminderMode = true;
+        anchorRow.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        bindReminderOptionsImmediate();
+        showOverlayForAnchor(item, anchorRow, lifecycleOwner, backDispatcher);
+    }
+
+    private void showOverlayForAnchor(
+            @NonNull CallLogItem item,
+            @NonNull View anchorRow,
+            @NonNull LifecycleOwner lifecycleOwner,
+            @NonNull OnBackPressedDispatcher backDispatcher) {
         activeItem = item;
         activeCategory = null;
         isShowing = true;
-
-        anchorRow.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
 
         backCallback.remove();
         backDispatcher.addCallback(lifecycleOwner, backCallback);
         backCallback.setEnabled(true);
 
         bindPreviewRow(item);
-        resetToMainMenuImmediate();
 
         menuBinding.contextMenuScrim.animate().cancel();
         menuBinding.contextPreviewCard.animate().cancel();
@@ -253,12 +294,37 @@ public final class RecentContextMenuController {
     private void resetToMainMenuImmediate() {
         menuBinding.contextMainMenu.setVisibility(View.VISIBLE);
         menuBinding.contextSubmenu.setVisibility(View.GONE);
+        menuBinding.contextReminderMenu.setVisibility(View.GONE);
+    }
+
+    private void bindReminderOptionsImmediate() {
+        Context context = callsBinding.getRoot().getContext();
+        activeReminderOptions = CallReminderHelper.buildPresetOptions(context);
+        if (activeReminderOptions.length >= 3) {
+            menuBinding.tvRemind1h.setText(activeReminderOptions[0].label);
+            menuBinding.tvRemindTonight.setText(activeReminderOptions[1].label);
+            menuBinding.tvRemindTomorrow.setText(activeReminderOptions[2].label);
+        }
+        menuBinding.contextMainMenu.setVisibility(View.GONE);
+        menuBinding.contextSubmenu.setVisibility(View.GONE);
+        menuBinding.contextReminderMenu.setVisibility(View.VISIBLE);
+    }
+
+    private void triggerReminderSelection(int index) {
+        CallLogItem item = activeItem;
+        CallReminderHelper.ReminderOption[] options = activeReminderOptions;
+        dismiss();
+        if (item != null && options != null && index >= 0 && index < options.length
+                && reminderListener != null) {
+            reminderListener.onReminderOptionSelected(item, options[index].triggerAtMillis);
+        }
     }
 
     private void showMainMenu() {
         activeCategory = null;
         beginCardTransition();
         menuBinding.contextSubmenu.setVisibility(View.GONE);
+        menuBinding.contextReminderMenu.setVisibility(View.GONE);
         menuBinding.contextMainMenu.setVisibility(View.VISIBLE);
         menuBinding.contextMenuCard.post(() -> {
             if (isShowing) {

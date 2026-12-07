@@ -17,6 +17,7 @@ import com.example.iphonecontacts.data.model.ContactAccountGroup;
 import com.example.iphonecontacts.data.model.FavoriteContact;
 import com.example.iphonecontacts.data.repository.CallLogRepository;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
+import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.ArrayList;
@@ -241,6 +242,19 @@ public class MainViewModel extends AndroidViewModel {
     }
 
     public void deleteCallItem(CallLogItem item) {
+        if (item == null) {
+            return;
+        }
+        if (PermissionHelper.hasWriteCallLog(getApplication()) && allCallsCache != null) {
+            List<CallLogItem> updated = new ArrayList<>(allCallsCache.size());
+            for (CallLogItem entry : allCallsCache) {
+                if (entry.id != item.id) {
+                    updated.add(entry);
+                }
+            }
+            allCallsCache = updated;
+            applyCallFilterPost();
+        }
         callLogRepository.deleteCallLogItem(item, this::refreshAllData);
     }
 

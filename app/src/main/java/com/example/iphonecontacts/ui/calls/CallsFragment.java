@@ -1,14 +1,21 @@
 package com.example.iphonecontacts.ui.calls;
 
+import android.Manifest;
 import android.app.AlertDialog;
+import android.os.Build;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
 import android.widget.ArrayAdapter;
+import android.widget.RelativeLayout;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -22,10 +29,12 @@ import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.databinding.FragmentCallsBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
+import com.example.iphonecontacts.util.CallReminderHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.IosListItemAnimator;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
+import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.List;
@@ -41,11 +50,41 @@ public class CallsFragment extends Fragment {
     private LinearLayoutManager callsLm;
     private boolean isEditMode = false;
     private boolean isPopoverVisible = false;
+    private boolean isRemindPopoverVisible = false;
     private boolean pendingResetHeaderScroll = false;
     private LiquidGlassHelper.GlassButtonTintController filterButtonTintController;
     private LiquidMorphPopoverHelper popoverMorphHelper;
     private OnBackPressedCallback popoverBackCallback;
+    private LiquidMorphPopoverHelper remindMorphHelper;
+    private OnBackPressedCallback remindBackCallback;
+    @Nullable
+    private CallLogItem activeRemindItem;
+    @Nullable
+    private CallReminderHelper.ReminderOption[] activeRemindOptions;
     private RecentContextMenuController contextMenuController;
+    private RecentsSwipeController swipeController;
+    @Nullable
+    private CallLogItem pendingReminderItem;
+    private long pendingReminderTriggerMillis = 0L;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                CallLogItem item = pendingReminderItem;
+                long triggerMillis = pendingReminderTriggerMillis;
+                pendingReminderItem = null;
+                pendingReminderTriggerMillis = 0L;
+                if (!isAdded()) {
+                    return;
+                }
+                if (granted && item != null && triggerMillis > 0L) {
+                    scheduleReminderWithToast(item, triggerMillis);
+                } else if (!granted) {
+                    Toast.makeText(
+                            requireContext(),
+                            R.string.reminder_permission_denied,
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
 
     @Nullable
     @Override
@@ -91,12 +130,54 @@ public class CallsFragment extends Fragment {
                 if (popoverBackCallback != null) {
                     popoverBackCallback.setEnabled(false);
                 }
+                if (swipeController != null) {
+                    swipeController.setEnabled(!isEditMode);
+                }
+            }
+        });
+
+        remindBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isVisible() && !isHidden() && isRemindPopoverVisible) {
+                    hideRemindPopover();
+                } else {
+                    setEnabled(false);
+                }
+            }
+        };
+
+        remindMorphHelper = LiquidMorphPopoverHelper.attach(
+                binding.remindPopoverScrim,
+                binding.remindPopoverCard,
+                binding.btnCallsFilter);
+        remindMorphHelper.setBackdropSource(binding.callsContentContainer);
+        remindMorphHelper.setCustomAnchorColors(
+                ContextCompat.getColor(requireContext(), R.color.glass_blue_top),
+                ContextCompat.getColor(requireContext(), R.color.glass_blue_bottom),
+                ContextCompat.getColor(requireContext(), R.color.glass_blue_rim),
+                ContextCompat.getColor(requireContext(), R.color.glass_rim_mid),
+                ContextCompat.getColor(requireContext(), R.color.glass_blue_rim));
+        remindMorphHelper.setMorphListener(new LiquidMorphPopoverHelper.MorphListener() {
+            @Override
+            public void onCloseEnd() {
+                isRemindPopoverVisible = false;
+                activeRemindItem = null;
+                activeRemindOptions = null;
+                if (remindBackCallback != null) {
+                    remindBackCallback.setEnabled(false);
+                }
+                if (swipeController != null) {
+                    swipeController.setInputPaused(false);
+                    swipeController.closeOpenRow(true);
+                }
             }
         });
 
         contextMenuController = new RecentContextMenuController(
                 binding,
-                item -> viewModel.deleteCallItem(item));
+                this::handleDeleteCallItem,
+                this::handleReminderSelected);
 
         adapter = new RecentsAdapter(
                 true,
@@ -122,6 +203,9 @@ public class CallsFragment extends Fragment {
                 new RecentsAdapter.OnCallRowListener() {
                     @Override
                     public void onRowClicked(CallLogItem item) {
+                        if (swipeController != null && swipeController.closeIfOpen()) {
+                            return;
+                        }
                         if (getActivity() instanceof MainActivity) {
                             ((MainActivity) getActivity()).launchContactDetail(item.contactId, item.number);
                         }
@@ -129,6 +213,9 @@ public class CallsFragment extends Fragment {
 
                     @Override
                     public void onRowLongClicked(CallLogItem item, View rowView) {
+                        if (swipeController != null && swipeController.closeIfOpen()) {
+                            return;
+                        }
                         if (isPopoverVisible) {
                             hidePopover();
                         }
@@ -143,12 +230,39 @@ public class CallsFragment extends Fragment {
 
                     @Override
                     public void onCallButtonClicked(CallLogItem item) {
+                        if (swipeController != null && swipeController.closeIfOpen()) {
+                            return;
+                        }
                         PhoneFormatUtils.placeCall(requireContext(), item.number);
                     }
 
                     @Override
                     public void onDeleteClicked(CallLogItem item) {
-                        viewModel.deleteCallItem(item);
+                        handleDeleteCallItem(item);
+                    }
+
+                    @Override
+                    public void onSwipeRemindClicked(CallLogItem item, View anchorButton) {
+                        showRemindPopover(item, anchorButton);
+                    }
+
+                    @Override
+                    public void onSwipeDeleteClicked(CallLogItem item) {
+                        if (!PermissionHelper.hasWriteCallLog(requireContext())) {
+                            if (swipeController != null) {
+                                swipeController.closeOpenRow(true);
+                            }
+                            Toast.makeText(
+                                    requireContext(),
+                                    R.string.call_log_delete_permission_required,
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        if (swipeController != null) {
+                            swipeController.animateDeleteItem(item);
+                        } else {
+                            handleDeleteCallItem(item);
+                        }
                     }
                 },
                 new RecentsAdapter.OnHeaderSearchListener() {
@@ -172,6 +286,12 @@ public class CallsFragment extends Fragment {
         binding.rvCalls.setItemAnimator(new IosListItemAnimator());
         binding.rvCalls.setAdapter(adapter);
 
+        swipeController = new RecentsSwipeController(
+                binding.rvCalls,
+                adapter,
+                this::handleDeleteCallItem);
+        swipeController.attach();
+
         binding.callsHeaderBlur.attachToRecyclerView(binding.rvCalls);
         LiquidGlassHelper.attachScrollGlassScrim(binding.rvCalls, binding.callsHeaderScrim);
         binding.topHeaderContainer.addOnLayoutChangeListener((v, left, top, right, bottom,
@@ -181,6 +301,9 @@ public class CallsFragment extends Fragment {
 
         binding.btnEditCalls.setOnClickListener(v -> {
             isEditMode = !isEditMode;
+            if (swipeController != null) {
+                swipeController.setEnabled(!isEditMode);
+            }
             if (isEditMode && contextMenuController != null) {
                 contextMenuController.dismissImmediate();
             }
@@ -190,6 +313,10 @@ public class CallsFragment extends Fragment {
 
         binding.btnCallsFilter.setOnClickListener(v -> togglePopover());
         binding.popoverScrim.setOnClickListener(v -> hidePopover());
+        binding.remindPopoverScrim.setOnClickListener(v -> hideRemindPopover());
+        binding.optRemind1h.setOnClickListener(v -> onRemindOptionChosen(0));
+        binding.optRemindTonight.setOnClickListener(v -> onRemindOptionChosen(1));
+        binding.optRemindTomorrow.setOnClickListener(v -> onRemindOptionChosen(2));
 
         binding.optLayoutClassic.setOnClickListener(v -> {
             viewModel.setCallLayoutMode(MainViewModel.CallLayoutMode.CLASSIC);
@@ -239,6 +366,9 @@ public class CallsFragment extends Fragment {
         });
 
         viewModel.getCallLayoutMode().observe(getViewLifecycleOwner(), mode -> {
+            if (swipeController != null) {
+                swipeController.closeOpenRow(false);
+            }
             boolean unified = mode == MainViewModel.CallLayoutMode.UNIFIED;
             adapter.setShowFavoritesGrid(unified);
             if (contextMenuController != null) {
@@ -267,6 +397,9 @@ public class CallsFragment extends Fragment {
         });
 
         viewModel.getCallFilterType().observe(getViewLifecycleOwner(), filter -> {
+            if (swipeController != null) {
+                swipeController.closeOpenRow(false);
+            }
             binding.ivChkCalls.setVisibility(
                     filter == MainViewModel.CallFilterType.ALL ? View.VISIBLE : View.INVISIBLE);
             binding.ivChkMissed.setVisibility(
@@ -408,6 +541,10 @@ public class CallsFragment extends Fragment {
             return;
         }
         isPopoverVisible = true;
+        if (swipeController != null) {
+            swipeController.closeOpenRow(true);
+            swipeController.setEnabled(false);
+        }
         if (popoverBackCallback != null) {
             popoverBackCallback.remove();
             requireActivity().getOnBackPressedDispatcher().addCallback(
@@ -449,6 +586,138 @@ public class CallsFragment extends Fragment {
         LiquidGlassHelper.showGlassDialog(dialog);
     }
 
+    private void showRemindPopover(@NonNull CallLogItem item, @NonNull View anchorButton) {
+        if (binding == null || remindMorphHelper == null) {
+            return;
+        }
+        if (isPopoverVisible) {
+            hidePopover();
+        }
+        isRemindPopoverVisible = true;
+        activeRemindItem = item;
+        activeRemindOptions = CallReminderHelper.buildPresetOptions(requireContext());
+
+        if (swipeController != null) {
+            swipeController.setInputPaused(true);
+        }
+
+        String contactTitle = item.getTitleText();
+        if (TextUtils.equals(contactTitle, item.number)) {
+            contactTitle = PhoneFormatUtils.formatPhoneDisplay(item.number);
+        }
+        binding.tvRemindContact.setText(TextUtils.isEmpty(contactTitle) ? getString(R.string.app_name) : contactTitle);
+        if (activeRemindOptions.length >= 3) {
+            binding.tvRemind1h.setText(activeRemindOptions[0].label);
+            binding.tvRemindTonight.setText(activeRemindOptions[1].label);
+            binding.tvRemindTomorrow.setText(activeRemindOptions[2].label);
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        int cardWidth = binding.remindPopoverCard.getLayoutParams().width;
+        if (cardWidth <= 0) {
+            cardWidth = (int) (236f * density);
+        }
+        binding.remindPopoverCard.measure(
+                View.MeasureSpec.makeMeasureSpec(cardWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int cardHeight = binding.remindPopoverCard.getMeasuredHeight();
+
+        int[] containerLoc = new int[2];
+        int[] anchorLoc = new int[2];
+        binding.callsContentContainer.getLocationInWindow(containerLoc);
+        anchorButton.getLocationInWindow(anchorLoc);
+
+        int containerHeight = binding.callsContentContainer.getHeight();
+        if (containerHeight <= 0) {
+            containerHeight = getResources().getDisplayMetrics().heightPixels;
+        }
+        int anchorTop = anchorLoc[1] - containerLoc[1];
+        int anchorBottom = anchorTop + anchorButton.getHeight();
+        int topSafe = (int) (12f * density);
+        int gap = (int) (8f * density);
+        int bottomClearance = getResources().getDimensionPixelSize(R.dimen.ios_list_bottom_clearance);
+
+        int preferredBelowTop = anchorBottom + gap;
+        int topMargin;
+        if (preferredBelowTop + cardHeight <= containerHeight - bottomClearance) {
+            topMargin = Math.max(topSafe, preferredBelowTop);
+        } else {
+            topMargin = Math.max(topSafe, anchorTop - cardHeight - gap);
+        }
+
+        RelativeLayout.LayoutParams lp =
+                (RelativeLayout.LayoutParams) binding.remindPopoverCard.getLayoutParams();
+        lp.topMargin = topMargin;
+        binding.remindPopoverCard.setLayoutParams(lp);
+
+        if (remindBackCallback != null) {
+            remindBackCallback.remove();
+            requireActivity().getOnBackPressedDispatcher().addCallback(
+                    getViewLifecycleOwner(), remindBackCallback);
+            remindBackCallback.setEnabled(true);
+        }
+
+        remindMorphHelper.setAnchorView(anchorButton);
+        remindMorphHelper.show();
+    }
+
+    private void hideRemindPopover() {
+        if (!isRemindPopoverVisible
+                && (remindMorphHelper == null || !remindMorphHelper.isShowingOrOpening())) {
+            return;
+        }
+        isRemindPopoverVisible = false;
+        if (remindMorphHelper != null) {
+            remindMorphHelper.dismiss();
+        }
+    }
+
+    private void onRemindOptionChosen(int index) {
+        CallLogItem item = activeRemindItem;
+        CallReminderHelper.ReminderOption[] options = activeRemindOptions;
+        hideRemindPopover();
+        if (item != null && options != null && index >= 0 && index < options.length) {
+            handleReminderSelected(item, options[index].triggerAtMillis);
+        }
+    }
+
+    private void handleDeleteCallItem(@NonNull CallLogItem item) {
+        if (!isAdded()) {
+            return;
+        }
+        if (!PermissionHelper.hasWriteCallLog(requireContext())) {
+            Toast.makeText(
+                    requireContext(),
+                    R.string.call_log_delete_permission_required,
+                    Toast.LENGTH_SHORT).show();
+            adapter.notifyDataSetChanged();
+            return;
+        }
+        viewModel.deleteCallItem(item);
+    }
+
+    private void handleReminderSelected(@NonNull CallLogItem item, long triggerAtMillis) {
+        if (!isAdded()) {
+            return;
+        }
+        if (CallReminderHelper.hasNotificationPermission(requireContext())) {
+            scheduleReminderWithToast(item, triggerAtMillis);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pendingReminderItem = item;
+            pendingReminderTriggerMillis = triggerAtMillis;
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    private void scheduleReminderWithToast(@NonNull CallLogItem item, long triggerAtMillis) {
+        String formattedTime = CallReminderHelper.scheduleReminder(
+                requireContext(), item, triggerAtMillis);
+        Toast.makeText(
+                requireContext(),
+                getString(R.string.reminder_scheduled_toast, formattedTime),
+                Toast.LENGTH_SHORT).show();
+    }
+
     private void showManageFilteringDialog() {
         String[] options = {
                 "Silence Unknown Callers",
@@ -469,11 +738,22 @@ public class CallsFragment extends Fragment {
         super.onHiddenChanged(hidden);
         if (hidden) {
             isPopoverVisible = false;
+            isRemindPopoverVisible = false;
+            if (swipeController != null) {
+                swipeController.setInputPaused(false);
+                swipeController.closeOpenRow(false);
+            }
             if (popoverMorphHelper != null) {
                 popoverMorphHelper.dismissImmediate();
             }
             if (popoverBackCallback != null) {
                 popoverBackCallback.setEnabled(false);
+            }
+            if (remindMorphHelper != null) {
+                remindMorphHelper.dismissImmediate();
+            }
+            if (remindBackCallback != null) {
+                remindBackCallback.setEnabled(false);
             }
             if (contextMenuController != null) {
                 contextMenuController.dismissImmediate();
@@ -483,9 +763,22 @@ public class CallsFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (swipeController != null) {
+            swipeController.detach();
+            swipeController = null;
+        }
         if (contextMenuController != null) {
             contextMenuController.release();
             contextMenuController = null;
+        }
+        if (remindBackCallback != null) {
+            remindBackCallback.setEnabled(false);
+            remindBackCallback.remove();
+            remindBackCallback = null;
+        }
+        if (remindMorphHelper != null) {
+            remindMorphHelper.release();
+            remindMorphHelper = null;
         }
         if (popoverBackCallback != null) {
             popoverBackCallback.setEnabled(false);

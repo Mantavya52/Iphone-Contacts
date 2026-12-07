@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -34,6 +35,8 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         void onRowLongClicked(CallLogItem item, View rowView);
         void onCallButtonClicked(CallLogItem item);
         void onDeleteClicked(CallLogItem item);
+        void onSwipeRemindClicked(CallLogItem item, View rowView);
+        void onSwipeDeleteClicked(CallLogItem item);
     }
 
     public interface OnHeaderSearchListener {
@@ -153,6 +156,15 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         notifyDataSetChanged();
     }
 
+    @Nullable
+    public CallLogItem getCallItemAt(int adapterPosition) {
+        int dataPos = showHeader ? adapterPosition - 1 : adapterPosition;
+        if (dataPos < 0 || dataPos >= calls.size()) {
+            return null;
+        }
+        return calls.get(dataPos);
+    }
+
     @Override
     public int getItemViewType(int position) {
         if (showHeader && position == 0) {
@@ -198,9 +210,12 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         CallLogItem item = calls.get(dataPos);
         boolean classicMode = !showFavoritesGrid;
 
+        RecentsSwipeController.resetHolderSwipeState(rh);
         bindRecentRowContent(rh.binding, item, editMode, classicMode);
 
         IosAnimHelper.applySpringTouch(rh.binding.btnRecentCall);
+        IosAnimHelper.applySpringTouch(rh.binding.btnSwipeRemind);
+        IosAnimHelper.applySpringTouch(rh.binding.btnSwipeDelete);
 
         rh.binding.getRoot().setOnClickListener(v -> {
             if (!editMode && callRowListener != null) {
@@ -232,6 +247,24 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 callRowListener.onDeleteClicked(item);
             }
         });
+        rh.binding.btnSwipeRemind.setOnClickListener(v -> {
+            if (!editMode && callRowListener != null) {
+                callRowListener.onSwipeRemindClicked(item, v);
+            }
+        });
+        rh.binding.btnSwipeDelete.setOnClickListener(v -> {
+            if (!editMode && callRowListener != null) {
+                callRowListener.onSwipeDeleteClicked(item);
+            }
+        });
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+        super.onViewRecycled(holder);
+        if (holder instanceof RecentHolder) {
+            RecentsSwipeController.resetHolderSwipeState((RecentHolder) holder);
+        }
     }
 
     /**
