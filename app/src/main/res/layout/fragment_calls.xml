@@ -606,10 +606,11 @@
                 android:paddingHorizontal="16dp">
 
                 <ImageView
+                    android:id="@+id/iv_settings_theme_icon"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:contentDescription="@null"
-                    android:src="@drawable/ic_theme"
+                    android:src="@drawable/ic_theme_sun"
                     app:tint="@color/ios_text_primary" />
 
                 <TextView
@@ -653,6 +654,17 @@
                     android:text="@string/settings_flash_on_call"
                     android:textColor="@color/ios_text_primary"
                     android:textSize="16sp" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_flash_on_call"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/settings_flash_on_call"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    app:thumbTint="@color/switch_flash_thumb_tint"
+                    app:trackTint="@color/switch_flash_track_tint" />
             </LinearLayout>
 
             <!-- 5. LED Light Display -->

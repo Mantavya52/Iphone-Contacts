@@ -205,22 +205,24 @@ public class ContactDetailActivity extends AppCompatActivity {
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
             int horizPad = getResources().getDimensionPixelSize(R.dimen.ios_screen_horizontal_padding);
             int topBarPad = getResources().getDimensionPixelSize(R.dimen.detail_top_bar_vertical_padding);
+            int extraTop = getResources().getDimensionPixelSize(R.dimen.detail_screen_top_offset);
             binding.detailTopBar.setPadding(
                     sys.left + horizPad,
-                    sys.top + topBarPad,
+                    sys.top + topBarPad + extraTop,
                     sys.right + horizPad,
                     topBarPad);
-            int scrollTopPad = sys.top + getResources().getDimensionPixelSize(R.dimen.detail_scroll_top_padding);
+            int scrollTopPad = sys.top + extraTop + getResources().getDimensionPixelSize(R.dimen.detail_scroll_top_padding);
             lastScrollTopPad = scrollTopPad;
             int baseBottom = sys.bottom + getResources().getDimensionPixelSize(R.dimen.ios_list_bottom_clearance);
             int imeBottom = ime.bottom + getResources().getDimensionPixelSize(R.dimen.ios_screen_horizontal_padding);
             int scrollBottomPad = Math.max(baseBottom, imeBottom);
             binding.detailScroll.setPadding(sys.left, scrollTopPad, sys.right, scrollBottomPad);
-            int dockBottomPad = (int) (14 * getResources().getDisplayMetrics().density) + sys.bottom;
+            int dockHorizPad = getResources().getDimensionPixelSize(R.dimen.ios_bottom_dock_horizontal_padding);
+            int dockBottomPad = getResources().getDimensionPixelSize(R.dimen.ios_bottom_dock_bottom_padding) + sys.bottom;
             binding.bottomNavContainer.setPadding(
-                    horizPad + sys.left,
+                    dockHorizPad + sys.left,
                     0,
-                    horizPad + sys.right,
+                    dockHorizPad + sys.right,
                     dockBottomPad);
             binding.bottomNavContainer.setVisibility(ime.bottom > 0 ? View.GONE : View.VISIBLE);
             updatePosterSpacerHeight();
@@ -333,19 +335,20 @@ public class ContactDetailActivity extends AppCompatActivity {
     }
 
     private void loadContactAndHistory() {
-        if (contactId > 0) {
-            contactsRepository.loadContactDetail(contactId, contact -> runOnUiThread(() -> {
-                if (contact == null) {
-                    bindFallbackContact();
-                } else {
-                    loadedContact = contact;
-                    bindContact(contact);
-                    loadCallHistory(contact);
-                }
-            }));
-        } else {
-            bindFallbackContact();
-        }
+        contactsRepository.loadContactDetail(contactId, fallbackPhone, contact -> runOnUiThread(() -> {
+            if (isDestroyed() || isFinishing()) {
+                return;
+            }
+            if (contact == null) {
+                contactId = -1;
+                bindFallbackContact();
+            } else {
+                contactId = contact.id;
+                loadedContact = contact;
+                bindContact(contact);
+                loadCallHistory(contact);
+            }
+        }));
     }
 
     private void bindFallbackContact() {

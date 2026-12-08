@@ -93,12 +93,22 @@ public class ContactsRepository {
     }
 
     public void loadContactDetail(long contactId, ContactDetailCallback callback) {
+        loadContactDetail(contactId, null, callback);
+    }
+
+    public void loadContactDetail(long contactId, String fallbackPhone, ContactDetailCallback callback) {
         executor.execute(() -> {
-            if (!PermissionHelper.hasReadContacts(appContext) || contactId <= 0) {
+            if (!PermissionHelper.hasReadContacts(appContext)) {
                 callback.onLoaded(null);
                 return;
             }
-            Contact contact = querySingleContactSync(contactId);
+            Contact contact = contactId > 0 ? querySingleContactSync(contactId) : null;
+            if (contact == null && !TextUtils.isEmpty(fallbackPhone)) {
+                long resolvedId = findContactIdByPhoneSync(fallbackPhone);
+                if (resolvedId > 0) {
+                    contact = querySingleContactSync(resolvedId);
+                }
+            }
             callback.onLoaded(contact);
         });
     }
@@ -1221,6 +1231,60 @@ public class ContactsRepository {
                 null)) {
             if (c != null && c.moveToFirst()) {
                 return c.getLong(0);
+            }
+        } catch (Exception ignored) {
+        }
+        return -1;
+    }
+
+    private long findContactIdByPhoneSync(String phoneNumber) {
+        if (TextUtils.isEmpty(phoneNumber)) {
+            return -1;
+        }
+        ContentResolver cr = appContext.getContentResolver();
+        Uri lookupUri = Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                Uri.encode(phoneNumber.trim()));
+        try (Cursor c = cr.query(
+                lookupUri,
+                new String[]{ContactsContract.PhoneLookup._ID},
+                null,
+                null,
+                null)) {
+            if (c != null && c.moveToFirst()) {
+                long id = c.getLong(0);
+                if (id > 0) {
+                    return id;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        String targetKey = PhoneFormatUtils.matchKey(phoneNumber);
+        if (TextUtils.isEmpty(targetKey)) {
+            return -1;
+        }
+        try (Cursor pc = cr.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[]{
+                        ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                        ContactsContract.CommonDataKinds.Phone.NUMBER
+                },
+                null,
+                null,
+                null)) {
+            if (pc != null) {
+                int cidIdx = pc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID);
+                int numIdx = pc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER);
+                while (pc.moveToNext()) {
+                    String num = numIdx >= 0 ? pc.getString(numIdx) : null;
+                    if (!TextUtils.isEmpty(num) && targetKey.equals(PhoneFormatUtils.matchKey(num))) {
+                        long cid = cidIdx >= 0 ? pc.getLong(cidIdx) : -1;
+                        if (cid > 0) {
+                            return cid;
+                        }
+                    }
+                }
             }
         } catch (Exception ignored) {
         }

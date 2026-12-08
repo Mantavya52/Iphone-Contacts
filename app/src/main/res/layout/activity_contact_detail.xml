@@ -452,8 +452,8 @@
         android:layout_alignParentBottom="true"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
-        android:paddingBottom="14dp">
+        android:paddingHorizontal="@dimen/ios_bottom_dock_horizontal_padding"
+        android:paddingBottom="@dimen/ios_bottom_dock_bottom_padding">
 
         <RelativeLayout
             android:id="@+id/bottom_pill_bar"

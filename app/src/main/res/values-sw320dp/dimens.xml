@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="ios_screen_horizontal_padding">12dp</dimen>
+    <dimen name="ios_screen_horizontal_padding">16dp</dimen>
+    <dimen name="ios_bottom_dock_horizontal_padding">24dp</dimen>
+    <dimen name="ios_bottom_dock_bottom_padding">20dp</dimen>
+    <dimen name="detail_screen_top_offset">14dp</dimen>
     <dimen name="keypad_key_size">76dp</dimen>
     <dimen name="keypad_key_spacing">18dp</dimen>
     <dimen name="keypad_row_spacing">12dp</dimen>
@@ -14,7 +17,7 @@
     <dimen name="detail_action_size">58dp</dimen>
     <dimen name="detail_action_icon_size">26dp</dimen>
     <dimen name="detail_action_gap">15dp</dimen>
-    <dimen name="detail_scroll_top_padding">106dp</dimen>
+    <dimen name="detail_scroll_top_padding">122dp</dimen>
     <dimen name="detail_card_padding_h">14dp</dimen>
     <dimen name="detail_card_padding_v">11dp</dimen>
     <dimen name="detail_card_spacing">10dp</dimen>

@@ -2,6 +2,7 @@ package com.example.iphonecontacts.ui.main;
 
 import android.app.role.RoleManager;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,6 +21,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.ViewModelProvider;
@@ -37,6 +39,7 @@ import com.example.iphonecontacts.ui.keypad.KeypadFragment;
 import com.example.iphonecontacts.ui.search.SearchFragment;
 import com.example.iphonecontacts.ui.settings.ButtonStyleActivity;
 import com.example.iphonecontacts.ui.settings.WallpaperActivity;
+import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
 
@@ -101,8 +104,16 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Ensure saved theme is applied before super.onCreate/setContentView even if launched directly.
+        ButtonStyleHelper.applySavedTheme(this);
         super.onCreate(savedInstanceState);
         WindowCompat.enableEdgeToEdge(getWindow());
+        boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(!isNight);
+        controller.setAppearanceLightNavigationBars(!isNight);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -203,11 +214,13 @@ public class MainActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             binding.fragmentContainer.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
-            int bottomPad = (int) (14 * getResources().getDisplayMetrics().density) + systemBars.bottom;
+            int dockHorizPad = getResources().getDimensionPixelSize(R.dimen.ios_bottom_dock_horizontal_padding);
+            int bottomPad = getResources().getDimensionPixelSize(R.dimen.ios_bottom_dock_bottom_padding)
+                    + systemBars.bottom;
             binding.bottomNavContainer.setPadding(
-                    binding.bottomNavContainer.getPaddingLeft(),
+                    dockHorizPad + systemBars.left,
                     0,
-                    binding.bottomNavContainer.getPaddingRight(),
+                    dockHorizPad + systemBars.right,
                     bottomPad);
             return insets;
         });

@@ -40,6 +40,8 @@ public final class CallManager {
     private final ExecutorService lookupExecutor = Executors.newSingleThreadExecutor();
 
     @Nullable
+    private Context appContext;
+    @Nullable
     private PhoneInCallService service;
     @Nullable
     private Call currentCall;
@@ -53,6 +55,7 @@ public final class CallManager {
     private boolean muted = false;
     private boolean speakerOn = false;
     private boolean incomingCall = false;
+    private boolean flashStoppedForCurrentCall = false;
 
     private final Call.Callback callCallback = new Call.Callback() {
         @Override
@@ -61,9 +64,13 @@ public final class CallManager {
                 if (state == Call.STATE_RINGING) {
                     incomingCall = true;
                 }
-                if (state != Call.STATE_RINGING && service != null) {
-                    service.cancelIncomingNotification();
+                if (state != Call.STATE_RINGING) {
+                    flashStoppedForCurrentCall = true;
+                    if (service != null) {
+                        service.cancelIncomingNotification();
+                    }
                 }
+                syncFlashForState(state);
                 notifyCallChanged(call, state);
             }
         }
@@ -79,6 +86,7 @@ public final class CallManager {
                         incomingCall = false;
                     }
                 }
+                syncFlashForState(call.getState());
                 if (service != null) {
                     resolveCallerInfo(service.getApplicationContext(), call);
                 }
@@ -96,11 +104,15 @@ public final class CallManager {
 
     public void attachService(@NonNull PhoneInCallService service) {
         this.service = service;
+        this.appContext = service.getApplicationContext();
     }
 
     public void detachService(@NonNull PhoneInCallService service) {
         if (this.service == service) {
             this.service = null;
+            flashStoppedForCurrentCall = true;
+            // Ensure flashlight never remains ON if PhoneInCallService stops unexpectedly.
+            FlashCallController.getInstance().stopFlashing();
         }
     }
 
@@ -115,13 +127,17 @@ public final class CallManager {
     }
 
     public void onCallAdded(@NonNull Context context, @NonNull Call call) {
+        this.appContext = context.getApplicationContext();
         if (currentCall != null && currentCall != call) {
             currentCall.unregisterCallback(callCallback);
+            FlashCallController.getInstance().stopFlashing();
         }
         currentCall = call;
         incomingCall = resolveIsIncoming(call);
+        flashStoppedForCurrentCall = call.getState() != Call.STATE_RINGING;
         call.registerCallback(callCallback);
-        resolveCallerInfo(context.getApplicationContext(), call);
+        syncFlashForState(call.getState());
+        resolveCallerInfo(this.appContext, call);
         notifyCallChanged(call, call.getState());
     }
 
@@ -130,6 +146,8 @@ public final class CallManager {
         if (currentCall == call) {
             currentCall = null;
             incomingCall = false;
+            flashStoppedForCurrentCall = true;
+            FlashCallController.getInstance().stopFlashing();
             notifyCallChanged(null, Call.STATE_DISCONNECTED);
         }
     }
@@ -193,12 +211,16 @@ public final class CallManager {
     }
 
     public void answerCall() {
+        flashStoppedForCurrentCall = true;
+        FlashCallController.getInstance().stopFlashing();
         if (currentCall != null) {
             currentCall.answer(VideoProfile.STATE_AUDIO_ONLY);
         }
     }
 
     public void rejectCall() {
+        flashStoppedForCurrentCall = true;
+        FlashCallController.getInstance().stopFlashing();
         if (currentCall == null) {
             return;
         }
@@ -210,6 +232,8 @@ public final class CallManager {
     }
 
     public void rejectWithMessage(@NonNull String message) {
+        flashStoppedForCurrentCall = true;
+        FlashCallController.getInstance().stopFlashing();
         if (currentCall == null) {
             return;
         }
@@ -221,6 +245,8 @@ public final class CallManager {
     }
 
     public void disconnectCall() {
+        flashStoppedForCurrentCall = true;
+        FlashCallController.getInstance().stopFlashing();
         if (currentCall != null) {
             if (currentCall.getState() == Call.STATE_RINGING) {
                 currentCall.reject(false, null);
@@ -263,6 +289,17 @@ public final class CallManager {
     public void stopDtmf() {
         if (currentCall != null) {
             currentCall.stopDtmfTone();
+        }
+    }
+
+    private void syncFlashForState(int state) {
+        if (state == Call.STATE_RINGING && incomingCall && !flashStoppedForCurrentCall && appContext != null) {
+            FlashCallController.getInstance().startFlashing(appContext);
+        } else {
+            if (state != Call.STATE_RINGING) {
+                flashStoppedForCurrentCall = true;
+            }
+            FlashCallController.getInstance().stopFlashing();
         }
     }
 

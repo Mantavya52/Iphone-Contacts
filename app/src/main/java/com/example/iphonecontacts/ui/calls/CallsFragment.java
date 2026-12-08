@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -32,11 +33,13 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.iphonecontacts.R;
+import com.example.iphonecontacts.call.FlashCallController;
 import com.example.iphonecontacts.data.model.CallLogItem;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.databinding.FragmentCallsBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
+import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.CallReminderHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.IosListItemAnimator;
@@ -62,6 +65,7 @@ public class CallsFragment extends Fragment {
     private boolean isSettingsPopoverVisible = false;
     private boolean isRemindPopoverVisible = false;
     private boolean isAllFavoritesVisible = false;
+    private boolean isSyncingFlashToggle = false;
     private boolean pendingResetHeaderScroll = false;
     private LiquidGlassHelper.GlassButtonTintController filterButtonTintController;
     private LiquidGlassHelper.GlassButtonTintController settingsButtonTintController;
@@ -398,6 +402,25 @@ public class CallsFragment extends Fragment {
                 ((MainActivity) getActivity()).launchWallpaperSettings();
             }
         });
+        // Sync the Theme icon on initial view creation and toggle Light/Dark mode on click.
+        updateThemeIcon(ButtonStyleHelper.isDarkThemeActive(requireContext()));
+        binding.optSettingsTheme.setOnClickListener(v -> toggleThemeSelection());
+        // Restore saved Flash on Call toggle state and persist user changes immediately.
+        syncFlashToggleState();
+        binding.switchFlashOnCall.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isSyncingFlashToggle || !isAdded()) {
+                return;
+            }
+            ButtonStyleHelper.setFlashOnCallEnabled(requireContext(), isChecked);
+            if (!isChecked) {
+                FlashCallController.getInstance().stopFlashing();
+            }
+        });
+        binding.optSettingsFlashOnCall.setOnClickListener(v -> {
+            if (binding != null) {
+                binding.switchFlashOnCall.toggle();
+            }
+        });
         binding.btnCallsFilter.setOnClickListener(v -> togglePopover());
         binding.popoverScrim.setOnClickListener(v -> hidePopover());
         binding.remindPopoverScrim.setOnClickListener(v -> hideRemindPopover());
@@ -698,7 +721,62 @@ public class CallsFragment extends Fragment {
                     getViewLifecycleOwner(), settingsBackCallback);
             settingsBackCallback.setEnabled(true);
         }
+        // Ensure the Theme icon and Flash on Call toggle always reflect saved state before display.
+        updateThemeIcon(ButtonStyleHelper.isDarkThemeActive(requireContext()));
+        syncFlashToggleState();
         settingsMorphHelper.show();
+    }
+
+    /**
+     * Switches the application between Light Mode and Dark Mode when the Settings Theme row is
+     * clicked, persists the selected mode, updates the Sun/Moon icon immediately, and applies
+     * the theme across all screens.
+     */
+    private void toggleThemeSelection() {
+        if (!isAdded() || binding == null) {
+            return;
+        }
+        Context context = requireContext();
+        // Determine currently active theme (saved SharedPreferences value or system fallback).
+        boolean currentlyDark = ButtonStyleHelper.isDarkThemeActive(context);
+        boolean nextIsDark = !currentlyDark;
+        String nextThemeMode = nextIsDark
+                ? ButtonStyleHelper.THEME_MODE_DARK
+                : ButtonStyleHelper.THEME_MODE_LIGHT;
+
+        // Save the selected theme synchronously to existing SharedPreferences.
+        ButtonStyleHelper.saveThemeMode(context, nextThemeMode);
+
+        // Update the theme icon immediately (Light -> Sun, Dark -> Moon).
+        updateThemeIcon(nextIsDark);
+
+        // Close the popover cleanly and apply the selected theme across the entire app.
+        hideSettingsPopover();
+        ButtonStyleHelper.applySavedTheme(context);
+    }
+
+    /**
+     * Updates the Theme option icon beside the Theme label in the Settings popup:
+     * Light Mode displays the Sun icon; Dark Mode displays the Moon icon.
+     */
+    private void updateThemeIcon(boolean isDarkMode) {
+        if (binding == null) {
+            return;
+        }
+        binding.ivSettingsThemeIcon.setImageResource(
+                isDarkMode ? R.drawable.ic_theme_moon : R.drawable.ic_theme_sun);
+    }
+
+    private void syncFlashToggleState() {
+        if (binding == null || !isAdded()) {
+            return;
+        }
+        boolean enabled = ButtonStyleHelper.isFlashOnCallEnabled(requireContext());
+        if (binding.switchFlashOnCall.isChecked() != enabled) {
+            isSyncingFlashToggle = true;
+            binding.switchFlashOnCall.setChecked(enabled);
+            isSyncingFlashToggle = false;
+        }
     }
 
     private void hideSettingsPopover() {

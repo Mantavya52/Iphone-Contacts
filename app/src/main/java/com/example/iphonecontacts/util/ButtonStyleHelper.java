@@ -3,6 +3,7 @@ package com.example.iphonecontacts.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -14,6 +15,7 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
 
@@ -36,6 +38,14 @@ public final class ButtonStyleHelper {
     public static final String KEY_INCOMING_CALL_WALLPAPER = "incoming_call_wallpaper";
     /** Independent preference key storing the outgoing call screen wallpaper identifier. */
     public static final String KEY_OUTGOING_CALL_WALLPAPER = "outgoing_call_wallpaper";
+    /** Preference key storing the user-selected app theme ("light" or "dark"). */
+    public static final String KEY_THEME_MODE = "theme_mode";
+    /** Preference key storing whether Flash on Call is enabled (boolean). */
+    public static final String KEY_FLASH_ON_CALL = "flash_on_call";
+    /** Persisted value representing Light Mode. */
+    public static final String THEME_MODE_LIGHT = "light";
+    /** Persisted value representing Dark Mode. */
+    public static final String THEME_MODE_DARK = "dark";
 
     /**
      * All available button styles: the existing Liquid Glass default plus all 7 reference styles.
@@ -156,6 +166,84 @@ public final class ButtonStyleHelper {
             @NonNull String wallpaperId) {
         String key = incomingCall ? KEY_INCOMING_CALL_WALLPAPER : KEY_OUTGOING_CALL_WALLPAPER;
         savePreference(context, key, wallpaperId);
+    }
+
+    /**
+     * Retrieves the saved theme mode ("light" or "dark") from the existing SharedPreferences
+     * store ({@link #PREFS_NAME}). Returns an empty string when no theme preference has been
+     * saved yet so the app preserves its default follow-system theme behavior.
+     */
+    @NonNull
+    public static String getSavedThemeMode(@NonNull Context context) {
+        return getSavedPreference(context, KEY_THEME_MODE, "");
+    }
+
+    /**
+     * Persists the selected theme mode ("light" or "dark") synchronously into the existing
+     * SharedPreferences store ({@link #PREFS_NAME}) so it survives app closure, removal from
+     * recents, force-stop, and device reboot.
+     */
+    public static void saveThemeMode(@NonNull Context context, @NonNull String themeMode) {
+        savePreference(context, KEY_THEME_MODE, themeMode);
+    }
+
+    /**
+     * Returns whether Dark Mode is currently active, checking the saved SharedPreferences
+     * theme first and falling back to the active system configuration when unset.
+     */
+    public static boolean isDarkThemeActive(@NonNull Context context) {
+        String savedTheme = getSavedThemeMode(context);
+        if (THEME_MODE_DARK.equals(savedTheme)) {
+            return true;
+        }
+        if (THEME_MODE_LIGHT.equals(savedTheme)) {
+            return false;
+        }
+        int nightModeFlags = context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
+        return nightModeFlags == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /**
+     * Retrieves the saved theme from SharedPreferences and applies it globally via
+     * {@link AppCompatDelegate#setDefaultNightMode(int)}. Preserves the default
+     * follow-system behavior when no preference has been stored yet.
+     */
+    public static void applySavedTheme(@NonNull Context context) {
+        String savedTheme = getSavedThemeMode(context);
+        int targetNightMode;
+        if (THEME_MODE_DARK.equals(savedTheme)) {
+            targetNightMode = AppCompatDelegate.MODE_NIGHT_YES;
+        } else if (THEME_MODE_LIGHT.equals(savedTheme)) {
+            targetNightMode = AppCompatDelegate.MODE_NIGHT_NO;
+        } else {
+            targetNightMode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        }
+        if (AppCompatDelegate.getDefaultNightMode() != targetNightMode) {
+            AppCompatDelegate.setDefaultNightMode(targetNightMode);
+        }
+    }
+
+    /**
+     * Retrieves whether Flash on Call is enabled from the existing SharedPreferences store
+     * ({@link #PREFS_NAME}). Preserves the default disabled (OFF) behavior when no preference
+     * has ever been saved without writing to SharedPreferences.
+     */
+    public static boolean isFlashOnCallEnabled(@NonNull Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_FLASH_ON_CALL, false);
+    }
+
+    /**
+     * Persists the Flash on Call ON/OFF state synchronously into the existing SharedPreferences
+     * store ({@link #PREFS_NAME}) so it survives app closure, removal from recents, force-stop,
+     * and device reboot.
+     */
+    public static void setFlashOnCallEnabled(@NonNull Context context, boolean enabled) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().putBoolean(KEY_FLASH_ON_CALL, enabled).commit();
     }
 
     @NonNull

@@ -7,9 +7,11 @@
     <dimen name="glass_radius_search">21dp</dimen>
 
     <dimen name="ios_screen_horizontal_padding">16dp</dimen>
+    <dimen name="ios_bottom_dock_horizontal_padding">26dp</dimen>
+    <dimen name="ios_bottom_dock_bottom_padding">22dp</dimen>
     <dimen name="ios_header_bar_height">60dp</dimen>
     <dimen name="ios_bottom_dock_height">64dp</dimen>
-    <dimen name="ios_list_bottom_clearance">112dp</dimen>
+    <dimen name="ios_list_bottom_clearance">124dp</dimen>
 
     <dimen name="keypad_key_size">88dp</dimen>
     <dimen name="keypad_key_spacing">24dp</dimen>
@@ -26,11 +28,12 @@
     <dimen name="detail_action_gap">12dp</dimen>
     <dimen name="detail_top_bar_min_height">62dp</dimen>
     <dimen name="detail_top_bar_vertical_padding">30dp</dimen>
+    <dimen name="detail_screen_top_offset">14dp</dimen>
     <dimen name="detail_nav_button_size">46dp</dimen>
     <dimen name="detail_nav_icon_size">24dp</dimen>
     <dimen name="detail_edit_pill_height">44dp</dimen>
     <dimen name="detail_edit_pill_min_width">72dp</dimen>
-    <dimen name="detail_scroll_top_padding">116dp</dimen>
+    <dimen name="detail_scroll_top_padding">130dp</dimen>
     <dimen name="detail_scroll_bottom_padding">36dp</dimen>
     <dimen name="detail_card_radius">22dp</dimen>
     <dimen name="detail_card_inner_radius">21dp</dimen>
