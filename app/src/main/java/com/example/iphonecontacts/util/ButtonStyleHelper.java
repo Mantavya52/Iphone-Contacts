@@ -32,6 +32,10 @@ public final class ButtonStyleHelper {
     public static final String PREFS_NAME = "iphone_contacts_prefs";
     /** Preference key storing the persisted {@link ButtonStyle#id}. */
     public static final String KEY_BUTTON_STYLE = "button_style";
+    /** Independent preference key storing the incoming call screen wallpaper identifier. */
+    public static final String KEY_INCOMING_CALL_WALLPAPER = "incoming_call_wallpaper";
+    /** Independent preference key storing the outgoing call screen wallpaper identifier. */
+    public static final String KEY_OUTGOING_CALL_WALLPAPER = "outgoing_call_wallpaper";
 
     /**
      * All available button styles: the existing Liquid Glass default plus all 7 reference styles.
@@ -129,9 +133,49 @@ public final class ButtonStyleHelper {
      * across app closure, swipe-away from recents, force-stop, and device restarts.
      */
     public static void saveSelectedStyle(@NonNull Context context, @NonNull ButtonStyle style) {
+        savePreference(context, KEY_BUTTON_STYLE, style.id);
+    }
+
+    /**
+     * Retrieves the saved incoming or outgoing call wallpaper identifier from the existing
+     * SharedPreferences store ({@link #PREFS_NAME}). Returns empty string if unset.
+     */
+    @NonNull
+    public static String getSavedWallpaperId(@NonNull Context context, boolean incomingCall) {
+        String key = incomingCall ? KEY_INCOMING_CALL_WALLPAPER : KEY_OUTGOING_CALL_WALLPAPER;
+        return getSavedPreference(context, key, "");
+    }
+
+    /**
+     * Persists the selected wallpaper identifier independently for incoming or outgoing calls
+     * into the existing SharedPreferences store ({@link #PREFS_NAME}) using synchronous commit.
+     */
+    public static void saveSelectedWallpaperId(
+            @NonNull Context context,
+            boolean incomingCall,
+            @NonNull String wallpaperId) {
+        String key = incomingCall ? KEY_INCOMING_CALL_WALLPAPER : KEY_OUTGOING_CALL_WALLPAPER;
+        savePreference(context, key, wallpaperId);
+    }
+
+    @NonNull
+    private static String getSavedPreference(
+            @NonNull Context context,
+            @NonNull String key,
+            @NonNull String defaultValue) {
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putString(KEY_BUTTON_STYLE, style.id).commit();
+        String value = prefs.getString(key, defaultValue);
+        return value != null ? value : defaultValue;
+    }
+
+    private static void savePreference(
+            @NonNull Context context,
+            @NonNull String key,
+            @NonNull String value) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().putString(key, value).commit();
     }
 
     /**

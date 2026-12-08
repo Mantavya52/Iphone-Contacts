@@ -392,6 +392,12 @@ public class CallsFragment extends Fragment {
                 ((MainActivity) getActivity()).launchButtonStyleSettings();
             }
         });
+        binding.optSettingsChangeWallpaper.setOnClickListener(v -> {
+            hideSettingsPopover();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).launchWallpaperSettings();
+            }
+        });
         binding.btnCallsFilter.setOnClickListener(v -> togglePopover());
         binding.popoverScrim.setOnClickListener(v -> hidePopover());
         binding.remindPopoverScrim.setOnClickListener(v -> hideRemindPopover());

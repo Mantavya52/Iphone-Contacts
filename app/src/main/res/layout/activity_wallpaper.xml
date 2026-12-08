@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/wallpaper_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ios_bg_primary">
+
+    <!-- Scrollable Grid Gallery of Wallpapers -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_wallpapers"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="196dp"
+        android:paddingBottom="28dp" />
+
+    <!-- Live Blurred Backdrop Behind Floating Top Header + Section Switcher -->
+    <com.example.iphonecontacts.util.GlassHeaderBlurView
+        android:id="@+id/wallpaper_header_blur"
+        android:layout_width="match_parent"
+        android:layout_height="196dp"
+        android:layout_alignParentTop="true" />
+
+    <!-- Subtle Scroll-Activated Translucent Glass Header Scrim -->
+    <View
+        android:id="@+id/wallpaper_header_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="214dp"
+        android:layout_alignParentTop="true"
+        android:alpha="0"
+        android:background="@drawable/bg_glass_header_scrim" />
+
+    <!-- Floating Liquid Glass Top Bar + Incoming/Outgoing Section Switcher -->
+    <LinearLayout
+        android:id="@+id/wallpaper_top_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp">
+
+        <RelativeLayout
+            android:id="@+id/wallpaper_header"
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
+
+            <FrameLayout
+                android:id="@+id/btn_wallpaper_back"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/bg_header_circle"
+                android:clickable="true"
+                android:elevation="6dp"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/cancel"
+                    android:src="@drawable/ic_back"
+                    app:tint="@color/ios_text_primary" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tv_wallpaper_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:letterSpacing="-0.01"
+                android:text="@string/wallpaper_screen_title"
+                android:textColor="@color/ios_text_primary"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+        </RelativeLayout>
+
+        <TextView
+            android:id="@+id/tv_wallpaper_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingHorizontal="20dp"
+            android:text="@string/wallpaper_screen_subtitle"
+            android:textColor="@color/ios_text_secondary"
+            android:textSize="13sp" />
+
+        <!-- Two Independent Call-Direction Sections: Incoming & Outgoing -->
+        <LinearLayout
+            android:id="@+id/wallpaper_sections_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
+
+            <!-- 1. Incoming Call Wallpaper Section -->
+            <LinearLayout
+                android:id="@+id/card_section_incoming"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_style_card_selected"
+                android:clickable="true"
+                android:elevation="4dp"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="10dp">
+
+                <androidx.cardview.widget.CardView
+                    android:layout_width="34dp"
+                    android:layout_height="52dp"
+                    app:cardBackgroundColor="@color/ios_detail_fallback_bottom"
+                    app:cardCornerRadius="8dp"
+                    app:cardElevation="0dp">
+
+                    <ImageView
+                        android:id="@+id/iv_incoming_section_thumb"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop" />
+                </androidx.cardview.widget.CardView>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/wallpaper_section_incoming"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_incoming_section_value"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/ios_blue"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 2. Outgoing Call Wallpaper Section -->
+            <LinearLayout
+                android:id="@+id/card_section_outgoing"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_list_row"
+                android:clickable="true"
+                android:elevation="4dp"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="10dp">
+
+                <androidx.cardview.widget.CardView
+                    android:layout_width="34dp"
+                    android:layout_height="52dp"
+                    app:cardBackgroundColor="@color/ios_detail_fallback_bottom"
+                    app:cardCornerRadius="8dp"
+                    app:cardElevation="0dp">
+
+                    <ImageView
+                        android:id="@+id/iv_outgoing_section_thumb"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop" />
+                </androidx.cardview.widget.CardView>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/wallpaper_section_outgoing"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_outgoing_section_value"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/ios_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+</RelativeLayout>

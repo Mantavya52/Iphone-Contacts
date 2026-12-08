@@ -115,6 +115,16 @@
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
+            android:name=".ui.settings.WallpaperActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IphoneContacts" />
+
+        <activity
+            android:name=".ui.settings.WallpaperPreviewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IphoneContacts" />
+
+        <activity
             android:name=".ui.call.InCallActivity"
             android:excludeFromRecents="true"
             android:exported="false"

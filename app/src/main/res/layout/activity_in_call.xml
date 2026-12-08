@@ -6,6 +6,23 @@
     android:layout_height="match_parent"
     android:background="@color/ios_detail_fallback_top">
 
+    <!-- Custom Incoming / Outgoing Call Wallpaper Backdrop -->
+    <ImageView
+        android:id="@+id/iv_call_wallpaper_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <!-- Subtle Contrast Scrim Keeping Caller Details & Controls Readable -->
+    <View
+        android:id="@+id/view_call_wallpaper_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_call_wallpaper_scrim"
+        android:visibility="gone" />
+
     <!-- Optional Full-Bleed Blurred Caller Photo Backdrop -->
     <ImageView
         android:id="@+id/iv_call_poster_bg"
@@ -41,6 +58,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:letterSpacing="0.02"
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
             android:text="mobile"
             android:textColor="#D9FFFFFF"
             android:textSize="16sp" />
@@ -54,6 +74,9 @@
             android:gravity="center"
             android:letterSpacing="-0.02"
             android:maxLines="2"
+            android:shadowColor="#80000000"
+            android:shadowDy="2"
+            android:shadowRadius="6"
             android:textColor="@color/white"
             android:textSize="32sp"
             android:textStyle="bold" />

@@ -39,6 +39,7 @@ import com.example.iphonecontacts.databinding.ActivityInCallBinding;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
+import com.example.iphonecontacts.util.WallpaperCatalog;
 
 import java.util.Locale;
 
@@ -54,6 +55,8 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
     private final StringBuilder dtmfBuffer = new StringBuilder();
     private boolean isKeypadOpen = false;
     private int currentCallState = Call.STATE_NEW;
+    @Nullable
+    private String appliedWallpaperKey = null;
 
     private final Runnable timerRunnable = new Runnable() {
         @Override
@@ -97,6 +100,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
     protected void onStart() {
         super.onStart();
         applySavedButtonStyle();
+        applySavedCallWallpaper(CallManager.getInstance().isIncomingCall());
         CallManager.getInstance().setListener(this);
     }
 
@@ -126,6 +130,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
                 0xFF1E2230,
                 0xFF141722,
                 0x3058628E);
+        applySavedCallWallpaper(CallManager.getInstance().isIncomingCall());
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -145,6 +150,22 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
                     sys.left + horizPad, 0, sys.right + horizPad, bottomPad);
             return insets;
         });
+    }
+
+    private void applySavedCallWallpaper(boolean isIncoming) {
+        // Retrieve saved incoming_call_wallpaper or outgoing_call_wallpaper from SharedPreferences.
+        WallpaperCatalog.WallpaperOption wallpaper =
+                WallpaperCatalog.getSavedWallpaper(this, isIncoming);
+        String key = (isIncoming ? "in:" : "out:") + wallpaper.id;
+        if (key.equals(appliedWallpaperKey)) {
+            return;
+        }
+        appliedWallpaperKey = key;
+        WallpaperCatalog.applyCallScreenBackdrop(
+                binding.inCallRoot,
+                binding.ivCallWallpaperBg,
+                binding.viewCallWallpaperScrim,
+                wallpaper);
     }
 
     private void applySavedButtonStyle() {
@@ -287,6 +308,10 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
             }, 450L);
             return;
         }
+
+        // Apply the independent incoming or outgoing wallpaper for the active call direction.
+        boolean isIncoming = state == Call.STATE_RINGING || CallManager.getInstance().isIncomingCall();
+        applySavedCallWallpaper(isIncoming);
 
         if (state == Call.STATE_RINGING) {
             isKeypadOpen = false;

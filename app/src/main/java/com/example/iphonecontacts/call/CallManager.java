@@ -3,6 +3,7 @@ package com.example.iphonecontacts.call;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.ContactsContract;
@@ -51,11 +52,15 @@ public final class CallManager {
     private String callerPhotoUri = null;
     private boolean muted = false;
     private boolean speakerOn = false;
+    private boolean incomingCall = false;
 
     private final Call.Callback callCallback = new Call.Callback() {
         @Override
         public void onStateChanged(Call call, int state) {
             if (call == currentCall) {
+                if (state == Call.STATE_RINGING) {
+                    incomingCall = true;
+                }
                 if (state != Call.STATE_RINGING && service != null) {
                     service.cancelIncomingNotification();
                 }
@@ -65,8 +70,18 @@ public final class CallManager {
 
         @Override
         public void onDetailsChanged(Call call, Call.Details details) {
-            if (call == currentCall && service != null) {
-                resolveCallerInfo(service.getApplicationContext(), call);
+            if (call == currentCall) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && details != null) {
+                    int direction = details.getCallDirection();
+                    if (direction == Call.Details.DIRECTION_INCOMING) {
+                        incomingCall = true;
+                    } else if (direction == Call.Details.DIRECTION_OUTGOING) {
+                        incomingCall = false;
+                    }
+                }
+                if (service != null) {
+                    resolveCallerInfo(service.getApplicationContext(), call);
+                }
             }
         }
     };
@@ -104,6 +119,7 @@ public final class CallManager {
             currentCall.unregisterCallback(callCallback);
         }
         currentCall = call;
+        incomingCall = resolveIsIncoming(call);
         call.registerCallback(callCallback);
         resolveCallerInfo(context.getApplicationContext(), call);
         notifyCallChanged(call, call.getState());
@@ -113,8 +129,26 @@ public final class CallManager {
         call.unregisterCallback(callCallback);
         if (currentCall == call) {
             currentCall = null;
+            incomingCall = false;
             notifyCallChanged(null, Call.STATE_DISCONNECTED);
         }
+    }
+
+    public boolean isIncomingCall() {
+        return incomingCall;
+    }
+
+    private boolean resolveIsIncoming(@NonNull Call call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && call.getDetails() != null) {
+            int direction = call.getDetails().getCallDirection();
+            if (direction == Call.Details.DIRECTION_INCOMING) {
+                return true;
+            }
+            if (direction == Call.Details.DIRECTION_OUTGOING) {
+                return false;
+            }
+        }
+        return call.getState() == Call.STATE_RINGING;
     }
 
     public void onCallAudioStateChanged(@Nullable CallAudioState audioState) {
