@@ -1,0 +1,1178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/led_light_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ios_bg_grouped">
+
+    <!-- Main Content Column: Pinned Header + Live Preview/Apply Stage + Scrollable Customization Cards -->
+    <LinearLayout
+        android:id="@+id/led_main_column"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Floating Liquid Glass Header -->
+        <LinearLayout
+            android:id="@+id/led_top_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="6dp">
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
+
+                <FrameLayout
+                    android:id="@+id/btn_led_back"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:background="@drawable/bg_header_circle"
+                    android:clickable="true"
+                    android:elevation="6dp"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/cancel"
+                        android:src="@drawable/ic_back"
+                        app:tint="@color/ios_text_primary" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tv_led_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:letterSpacing="-0.01"
+                    android:text="@string/led_light_title"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+            </RelativeLayout>
+
+            <TextView
+                android:id="@+id/tv_led_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingHorizontal="20dp"
+                android:text="@string/led_light_subtitle"
+                android:textColor="@color/ios_text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Dedicated Live LED Preview Stage + Preview/Apply Action Bar -->
+        <LinearLayout
+            android:id="@+id/led_preview_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_grouped_card"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <!-- Simulated Incoming Call Screen Area with Animated LED Border -->
+            <FrameLayout
+                android:id="@+id/led_preview_stage"
+                android:layout_width="match_parent"
+                android:layout_height="144dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_wallpaper_thumb_default"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="10dp">
+
+                    <TextView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_detail_circle"
+                        android:gravity="center"
+                        android:text="AM"
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/button_style_sample_caller"
+                        android:textColor="@color/white"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="@string/button_style_incoming_call"
+                        android:textColor="#CCFFFFFF"
+                        android:textSize="11sp" />
+
+                    <!-- Miniature Decline & Accept Indicators -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:layout_marginEnd="36dp"
+                            android:background="@drawable/bg_glass_red_circle">
+
+                            <ImageView
+                                android:layout_width="13dp"
+                                android:layout_height="13dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_phone_decline"
+                                app:tint="@color/white" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:background="@drawable/bg_call_green_circle">
+
+                            <ImageView
+                                android:layout_width="13dp"
+                                android:layout_height="13dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_phone"
+                                app:tint="@color/white" />
+                        </FrameLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- LED Off Badge -->
+                <TextView
+                    android:id="@+id/tv_led_preview_off_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="10dp"
+                    android:background="@drawable/bg_detail_pill"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="@string/led_preview_off_badge"
+                    android:textColor="@color/white"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <!-- Actual Animated LED Border around simulated phone area -->
+                <com.example.iphonecontacts.ui.call.LedBorderView
+                    android:id="@+id/led_preview_border"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
+
+            <!-- Preview / Apply Buttons Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_led_full_preview"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_led_rot_card_normal"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/led_preview_btn"
+                    android:textColor="@color/led_accent_orange"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_led_apply"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1.3"
+                    android:background="@drawable/bg_led_apply_pill"
+                    android:clickable="true"
+                    android:elevation="4dp"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/led_apply_btn"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Scrollable Sections: 1. LED Light Color, 2. LED Light Settings, 3. LED Light Rotation -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/led_scroll_view"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:overScrollMode="always"
+            android:paddingHorizontal="14dp"
+            android:paddingBottom="28dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- ========================================================= -->
+                <!-- SECTION 1: LED Light Color (Reference Images 1 & 4)       -->
+                <!-- ========================================================= -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_grouped_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/led_section_color"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <!-- 5 Color Mode Options: 4 Colors, 3 Colors, 2 Colors, 1 Color, Custom -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <!-- 4 Colors -->
+                        <LinearLayout
+                            android:id="@+id/opt_color_mode_4"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/circle_color_mode_4"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_led_circle_normal"
+                                android:gravity="center"
+                                android:text="4"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/label_color_mode_4"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/led_mode_colors"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- 3 Colors -->
+                        <LinearLayout
+                            android:id="@+id/opt_color_mode_3"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/circle_color_mode_3"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_led_circle_normal"
+                                android:gravity="center"
+                                android:text="3"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/label_color_mode_3"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/led_mode_colors"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- 2 Colors -->
+                        <LinearLayout
+                            android:id="@+id/opt_color_mode_2"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/circle_color_mode_2"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_led_circle_normal"
+                                android:gravity="center"
+                                android:text="2"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/label_color_mode_2"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/led_mode_colors"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- 1 Color -->
+                        <LinearLayout
+                            android:id="@+id/opt_color_mode_1"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/circle_color_mode_1"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_led_circle_normal"
+                                android:gravity="center"
+                                android:text="1"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/label_color_mode_1"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/led_mode_color"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- Custom -->
+                        <LinearLayout
+                            android:id="@+id/opt_color_mode_custom"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:id="@+id/circle_color_mode_custom"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_led_circle_normal">
+
+                                <ImageView
+                                    android:id="@+id/iv_color_mode_custom"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@string/led_mode_custom"
+                                    android:src="@drawable/ic_led_palette"
+                                    app:tint="@color/led_chip_inactive_text" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:id="@+id/label_color_mode_custom"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/led_mode_custom"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 3x4 Preset Grid (populated dynamically for 4/3/2/1 Colors) -->
+                    <GridLayout
+                        android:id="@+id/grid_led_presets"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:columnCount="3"
+                        android:useDefaultMargins="false" />
+
+                    <!-- 3 Custom Color Slots (Reference Image 4, shown when Custom is selected) -->
+                    <LinearLayout
+                        android:id="@+id/layout_led_custom_slots"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:layout_marginBottom="10dp"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <FrameLayout
+                            android:id="@+id/slot_custom_1_container"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_led_preset_normal"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="5dp">
+
+                            <View
+                                android:id="@+id/view_custom_slot_1"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:id="@+id/slot_custom_2_container"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_led_preset_normal"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="5dp">
+
+                            <View
+                                android:id="@+id/view_custom_slot_2"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:id="@+id/slot_custom_3_container"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_led_preset_normal"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="5dp">
+
+                            <View
+                                android:id="@+id/view_custom_slot_3"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+                        </FrameLayout>
+                    </LinearLayout>
+
+                    <!-- Master LED Light ON/OFF Toggle Row (Reference Image 1) -->
+                    <LinearLayout
+                        android:id="@+id/row_led_master_toggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="16dp"
+                        android:background="@drawable/bg_glass_list_row"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_led_light"
+                            app:tint="@color/led_accent_orange" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:text="@string/led_master_label"
+                            android:textColor="@color/ios_text_primary"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/tv_led_off_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:text="@string/led_off"
+                            android:textColor="@color/led_chip_inactive_text"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switch_led_master"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:contentDescription="@string/led_master_label"
+                            android:minWidth="0dp"
+                            android:minHeight="0dp"
+                            app:thumbTint="@color/switch_led_thumb_tint"
+                            app:trackTint="@color/switch_led_track_tint" />
+
+                        <TextView
+                            android:id="@+id/tv_led_on_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="@string/led_on"
+                            android:textColor="@color/led_accent_orange"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 2: LED Light Settings (Reference Image 2)         -->
+                <!-- ========================================================= -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_grouped_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:text="@string/led_section_settings"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <!-- 1. Light Speed -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/led_speed_label"
+                            android:textColor="@color/ios_text_primary"
+                            android:textSize="14sp" />
+
+                        <FrameLayout
+                            android:id="@+id/btn_speed_minus"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_led_circle_normal"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/led_speed_label"
+                                android:src="@drawable/ic_led_minus"
+                                app:tint="@color/led_accent_orange" />
+                        </FrameLayout>
+
+                        <com.example.iphonecontacts.ui.settings.LedStepBarView
+                            android:id="@+id/bar_light_speed"
+                            android:layout_width="112dp"
+                            android:layout_height="22dp"
+                            android:layout_marginHorizontal="10dp" />
+
+                        <FrameLayout
+                            android:id="@+id/btn_speed_plus"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_led_circle_normal"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/led_speed_label"
+                                android:src="@drawable/ic_led_plus"
+                                app:tint="@color/led_accent_orange" />
+                        </FrameLayout>
+                    </LinearLayout>
+
+                    <!-- 2. Border Size -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/led_border_size_label"
+                            android:textColor="@color/ios_text_primary"
+                            android:textSize="14sp" />
+
+                        <FrameLayout
+                            android:id="@+id/btn_border_minus"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_led_circle_normal"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/led_border_size_label"
+                                android:src="@drawable/ic_led_minus"
+                                app:tint="@color/led_accent_orange" />
+                        </FrameLayout>
+
+                        <com.example.iphonecontacts.ui.settings.LedStepBarView
+                            android:id="@+id/bar_border_size"
+                            android:layout_width="112dp"
+                            android:layout_height="22dp"
+                            android:layout_marginHorizontal="10dp" />
+
+                        <FrameLayout
+                            android:id="@+id/btn_border_plus"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_led_circle_normal"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/led_border_size_label"
+                                android:src="@drawable/ic_led_plus"
+                                app:tint="@color/led_accent_orange" />
+                        </FrameLayout>
+                    </LinearLayout>
+
+                    <!-- 3. Top Radius -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/led_top_radius_label"
+                            android:textColor="@color/ios_text_primary"
+                            android:textSize="14sp" />
+
+                        <FrameLayout
+                            android:id="@+id/btn_top_radius_minus"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_led_circle_normal"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/led_top_radius_label"
+                                android:src="@drawable/ic_led_minus"
+                                app:tint="@color/led_accent_orange" />
+                        </FrameLayout>
+
+                        <com.example.iphonecontacts.ui.settings.LedStepBarView
+                            android:id="@+id/bar_top_radius"
+                            android:layout_width="112dp"
+                            android:layout_height="22dp"
+                            android:layout_marginHorizontal="10dp" />
+
+                        <FrameLayout
+                            android:id="@+id/btn_top_radius_plus"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_led_circle_normal"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/led_top_radius_label"
+                                android:src="@drawable/ic_led_plus"
+                                app:tint="@color/led_accent_orange" />
+                        </FrameLayout>
+                    </LinearLayout>
+
+                    <!-- 4. Bottom Radius -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/led_bottom_radius_label"
+                            android:textColor="@color/ios_text_primary"
+                            android:textSize="14sp" />
+
+                        <FrameLayout
+                            android:id="@+id/btn_bottom_radius_minus"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_led_circle_normal"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/led_bottom_radius_label"
+                                android:src="@drawable/ic_led_minus"
+                                app:tint="@color/led_accent_orange" />
+                        </FrameLayout>
+
+                        <com.example.iphonecontacts.ui.settings.LedStepBarView
+                            android:id="@+id/bar_bottom_radius"
+                            android:layout_width="112dp"
+                            android:layout_height="22dp"
+                            android:layout_marginHorizontal="10dp" />
+
+                        <FrameLayout
+                            android:id="@+id/btn_bottom_radius_plus"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_led_circle_normal"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/led_bottom_radius_label"
+                                android:src="@drawable/ic_led_plus"
+                                app:tint="@color/led_accent_orange" />
+                        </FrameLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 3: LED Light Rotation (Reference Image 3)         -->
+                <!-- ========================================================= -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_grouped_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:text="@string/led_section_rotation"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <!-- Row 1: Default, Reverse, Top Right -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/card_rot_default"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_led_rot_card_normal"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="8dp">
+
+                            <ImageView
+                                android:id="@+id/iv_rot_default"
+                                android:layout_width="30dp"
+                                android:layout_height="26dp"
+                                android:contentDescription="@string/led_rotation_default"
+                                android:src="@drawable/ic_led_rot_default"
+                                app:tint="@color/led_chip_inactive_text" />
+
+                            <TextView
+                                android:id="@+id/tv_rot_default"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/led_rotation_default"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/card_rot_reverse"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_led_rot_card_normal"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="8dp">
+
+                            <ImageView
+                                android:id="@+id/iv_rot_reverse"
+                                android:layout_width="30dp"
+                                android:layout_height="26dp"
+                                android:contentDescription="@string/led_rotation_reverse"
+                                android:src="@drawable/ic_led_rot_reverse"
+                                app:tint="@color/led_chip_inactive_text" />
+
+                            <TextView
+                                android:id="@+id/tv_rot_reverse"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/led_rotation_reverse"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/card_rot_top_right"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_led_rot_card_normal"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="8dp">
+
+                            <ImageView
+                                android:id="@+id/iv_rot_top_right"
+                                android:layout_width="30dp"
+                                android:layout_height="26dp"
+                                android:contentDescription="@string/led_rotation_top_right"
+                                android:src="@drawable/ic_led_rot_top_right"
+                                app:tint="@color/led_chip_inactive_text" />
+
+                            <TextView
+                                android:id="@+id/tv_rot_top_right"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/led_rotation_top_right"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Row 2: Top Down, Bottom Up, Bottom Left -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/card_rot_top_down"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_led_rot_card_normal"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="8dp">
+
+                            <ImageView
+                                android:id="@+id/iv_rot_top_down"
+                                android:layout_width="30dp"
+                                android:layout_height="26dp"
+                                android:contentDescription="@string/led_rotation_top_down"
+                                android:src="@drawable/ic_led_rot_top_down"
+                                app:tint="@color/led_chip_inactive_text" />
+
+                            <TextView
+                                android:id="@+id/tv_rot_top_down"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/led_rotation_top_down"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/card_rot_bottom_up"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_marginEnd="10dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_led_rot_card_normal"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="8dp">
+
+                            <ImageView
+                                android:id="@+id/iv_rot_bottom_up"
+                                android:layout_width="30dp"
+                                android:layout_height="26dp"
+                                android:contentDescription="@string/led_rotation_bottom_up"
+                                android:src="@drawable/ic_led_rot_bottom_up"
+                                app:tint="@color/led_chip_inactive_text" />
+
+                            <TextView
+                                android:id="@+id/tv_rot_bottom_up"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/led_rotation_bottom_up"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/card_rot_bottom_left"
+                            android:layout_width="0dp"
+                            android:layout_height="88dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_led_rot_card_normal"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="8dp">
+
+                            <ImageView
+                                android:id="@+id/iv_rot_bottom_left"
+                                android:layout_width="30dp"
+                                android:layout_height="26dp"
+                                android:contentDescription="@string/led_rotation_bottom_left"
+                                android:src="@drawable/ic_led_rot_bottom_left"
+                                app:tint="@color/led_chip_inactive_text" />
+
+                            <TextView
+                                android:id="@+id/tv_rot_bottom_left"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/led_rotation_bottom_left"
+                                android:textColor="@color/led_chip_inactive_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+
+    <!-- ========================================================= -->
+    <!-- FULL-SCREEN SIMULATED INCOMING CALL PREVIEW OVERLAY       -->
+    <!-- ========================================================= -->
+    <RelativeLayout
+        android:id="@+id/led_full_preview_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/ios_detail_fallback_top"
+        android:clickable="true"
+        android:elevation="24dp"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/iv_full_preview_wallpaper"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/view_full_preview_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_call_wallpaper_scrim"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp">
+
+            <TextView
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:background="@drawable/bg_detail_circle"
+                android:gravity="center"
+                android:text="AM"
+                android:textColor="@color/white"
+                android:textSize="34sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/button_style_sample_caller"
+                android:textColor="@color/white"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/button_style_incoming_call"
+                android:textColor="#CCFFFFFF"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tv_full_preview_off_notice"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_detail_pill"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="@string/led_preview_off_badge"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Bottom Action Bar inside Full-Screen Preview -->
+        <LinearLayout
+            android:id="@+id/led_full_preview_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="24dp"
+            android:paddingBottom="32dp">
+
+            <TextView
+                android:id="@+id/btn_full_preview_close"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="12dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_detail_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/led_full_preview_close"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btn_full_preview_apply"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1.3"
+                android:background="@drawable/bg_led_apply_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/led_apply_btn"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Full-Screen Animated LED Border matching InCallActivity scale -->
+        <com.example.iphonecontacts.ui.call.LedBorderView
+            android:id="@+id/led_full_preview_border"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </RelativeLayout>
+
+</RelativeLayout>

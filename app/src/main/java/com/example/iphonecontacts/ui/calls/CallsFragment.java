@@ -421,6 +421,12 @@ public class CallsFragment extends Fragment {
                 binding.switchFlashOnCall.toggle();
             }
         });
+        binding.optSettingsLedLightDisplay.setOnClickListener(v -> {
+            hideSettingsPopover();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).launchLedLightSettings();
+            }
+        });
         binding.btnCallsFilter.setOnClickListener(v -> togglePopover());
         binding.popoverScrim.setOnClickListener(v -> hidePopover());
         binding.remindPopoverScrim.setOnClickListener(v -> hideRemindPopover());

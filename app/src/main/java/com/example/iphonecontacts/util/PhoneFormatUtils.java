@@ -1,10 +1,18 @@
 package com.example.iphonecontacts.util;
 
+import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
+import android.telecom.TelecomManager;
+import android.telecom.VideoProfile;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
@@ -141,21 +149,78 @@ public final class PhoneFormatUtils {
         return mins + "m " + rem + "s";
     }
 
-    public static void placeCall(Context context, String phoneNumber) {
+    public static void placeCall(@Nullable Context context, @Nullable String phoneNumber) {
+        placeCall(context, phoneNumber, false);
+    }
+
+    /**
+     * Places an outgoing call directly via {@link TelecomManager#placeCall} when {@code CALL_PHONE}
+     * is granted, avoiding an implicit {@code ACTION_CALL} app chooser, and falls back to
+     * {@code ACTION_CALL}/{@code ACTION_DIAL} intents if Telecom cannot place the call directly.
+     */
+    @SuppressLint("MissingPermission")
+    public static boolean placeCall(
+            @Nullable Context context,
+            @Nullable String phoneNumber,
+            boolean isVideo) {
         if (context == null || TextUtils.isEmpty(phoneNumber)) {
-            return;
+            return false;
         }
-        String action = PermissionHelper.hasCallPhone(context)
-                ? Intent.ACTION_CALL
-                : Intent.ACTION_DIAL;
-        Intent intent = new Intent(action, Uri.parse("tel:" + Uri.encode(phoneNumber.trim())));
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        String trimmed = phoneNumber.trim();
+        if (TextUtils.isEmpty(trimmed)) {
+            return false;
+        }
+
+        Uri telUri = Uri.fromParts("tel", trimmed, null);
+        if (PermissionHelper.hasCallPhone(context)) {
+            TelecomManager telecomManager = context.getSystemService(TelecomManager.class);
+            if (telecomManager != null) {
+                Bundle extras = new Bundle();
+                if (isVideo) {
+                    extras.putInt(
+                            TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE,
+                            VideoProfile.STATE_BIDIRECTIONAL);
+                }
+                try {
+                    telecomManager.placeCall(telUri, extras);
+                    return true;
+                } catch (RuntimeException ignored) {
+                    // Fall back to Activity-based intents if Telecom cannot place the call directly.
+                }
+            }
+
+            Intent callIntent = new Intent(Intent.ACTION_CALL, telUri);
+            if (isVideo) {
+                callIntent.putExtra(
+                        TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE,
+                        VideoProfile.STATE_BIDIRECTIONAL);
+            }
+            if (tryStartActivity(context, callIntent)) {
+                return true;
+            }
+        }
+
+        Intent dialIntent = new Intent(Intent.ACTION_DIAL, telUri);
+        if (isVideo) {
+            dialIntent.putExtra(
+                    TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE,
+                    VideoProfile.STATE_BIDIRECTIONAL);
+        }
+        return tryStartActivity(context, dialIntent);
+    }
+
+    private static boolean tryStartActivity(@NonNull Context context, @NonNull Intent intent) {
+        if (!(context instanceof Activity)) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
         try {
+            if (intent.resolveActivity(context.getPackageManager()) == null) {
+                return false;
+            }
             context.startActivity(intent);
+            return true;
         } catch (Exception ignored) {
-            Intent dialFallback = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(phoneNumber.trim())));
-            dialFallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(dialFallback);
+            return false;
         }
     }
 }

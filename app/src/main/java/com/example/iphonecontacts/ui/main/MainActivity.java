@@ -38,6 +38,7 @@ import com.example.iphonecontacts.ui.favorites.FavoritesFragment;
 import com.example.iphonecontacts.ui.keypad.KeypadFragment;
 import com.example.iphonecontacts.ui.search.SearchFragment;
 import com.example.iphonecontacts.ui.settings.ButtonStyleActivity;
+import com.example.iphonecontacts.ui.settings.LedLightActivity;
 import com.example.iphonecontacts.ui.settings.WallpaperActivity;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
@@ -481,6 +482,12 @@ public class MainActivity extends AppCompatActivity {
 
     public void launchWallpaperSettings() {
         Intent intent = new Intent(this, WallpaperActivity.class);
+        childActivityLauncher.launch(intent);
+        IosAnimHelper.applyOpenTransition(this);
+    }
+
+    public void launchLedLightSettings() {
+        Intent intent = new Intent(this, LedLightActivity.class);
         childActivityLauncher.launch(intent);
         IosAnimHelper.applyOpenTransition(this);
     }

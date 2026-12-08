@@ -38,6 +38,7 @@ import com.example.iphonecontacts.call.CallManager;
 import com.example.iphonecontacts.databinding.ActivityInCallBinding;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.LedLightConfig;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.WallpaperCatalog;
 
@@ -106,9 +107,16 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
 
     @Override
     protected void onStop() {
+        stopIncomingLedBorder();
         CallManager.getInstance().setListener(null);
         timerHandler.removeCallbacks(timerRunnable);
         super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopIncomingLedBorder();
+        super.onDestroy();
     }
 
     @SuppressWarnings("deprecation")
@@ -213,12 +221,23 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         IosAnimHelper.applySpringTouch(binding.btnCallKeypad);
         IosAnimHelper.applySpringTouch(binding.btnKeypadEnd);
 
-        binding.btnIncomingDecline.setOnClickListener(v -> CallManager.getInstance().rejectCall());
-        binding.btnIncomingAccept.setOnClickListener(v -> CallManager.getInstance().answerCall());
-        binding.slideToAnswerView.setOnSlideCompleteListener(
-                () -> CallManager.getInstance().answerCall());
+        binding.btnIncomingDecline.setOnClickListener(v -> {
+            stopIncomingLedBorder();
+            CallManager.getInstance().rejectCall();
+        });
+        binding.btnIncomingAccept.setOnClickListener(v -> {
+            stopIncomingLedBorder();
+            CallManager.getInstance().answerCall();
+        });
+        binding.slideToAnswerView.setOnSlideCompleteListener(() -> {
+            stopIncomingLedBorder();
+            CallManager.getInstance().answerCall();
+        });
         binding.btnIncomingMessage.setOnClickListener(v -> showQuickReplyDialog());
-        binding.btnIncomingVoicemail.setOnClickListener(v -> CallManager.getInstance().rejectCall());
+        binding.btnIncomingVoicemail.setOnClickListener(v -> {
+            stopIncomingLedBorder();
+            CallManager.getInstance().rejectCall();
+        });
 
         binding.btnCallSpeaker.setOnClickListener(v -> CallManager.getInstance().toggleSpeaker());
         binding.btnCallMute.setOnClickListener(v -> CallManager.getInstance().toggleMute());
@@ -237,7 +256,10 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         };
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.in_call_quick_reply_title)
-                .setItems(replies, (d, which) -> CallManager.getInstance().rejectWithMessage(replies[which]))
+                .setItems(replies, (d, which) -> {
+                    stopIncomingLedBorder();
+                    CallManager.getInstance().rejectWithMessage(replies[which]);
+                })
                 .setNegativeButton(R.string.cancel, null)
                 .create();
         LiquidGlassHelper.showGlassDialog(dialog);
@@ -300,6 +322,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         timerHandler.removeCallbacks(timerRunnable);
 
         if (call == null || state == Call.STATE_DISCONNECTED) {
+            stopIncomingLedBorder();
             binding.tvCallStatusOrLabel.setText(R.string.in_call_ended);
             binding.getRoot().postDelayed(() -> {
                 if (!isFinishing()) {
@@ -319,7 +342,9 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
             binding.layoutOngoingControls.setVisibility(View.GONE);
             binding.layoutInCallKeypad.setVisibility(View.GONE);
             binding.tvCallStatusOrLabel.setText(CallManager.getInstance().getCallerLabel());
+            syncIncomingLedBorder();
         } else {
+            stopIncomingLedBorder();
             binding.layoutIncomingControls.setVisibility(View.GONE);
             binding.layoutOngoingControls.setVisibility(isKeypadOpen ? View.GONE : View.VISIBLE);
             binding.layoutInCallKeypad.setVisibility(isKeypadOpen ? View.VISIBLE : View.GONE);
@@ -394,5 +419,32 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         long mins = elapsedSec / 60L;
         long secs = elapsedSec % 60L;
         binding.tvCallStatusOrLabel.setText(String.format(Locale.US, "%02d:%02d", mins, secs));
+    }
+
+    /**
+     * Checks saved LED Light configuration from SharedPreferences and starts the visual
+     * edge-light border animation if enabled while an incoming call is ringing.
+     */
+    private void syncIncomingLedBorder() {
+        if (binding == null) {
+            return;
+        }
+        LedLightConfig config = ButtonStyleHelper.getLedLightConfig(this);
+        if (!config.enabled) {
+            stopIncomingLedBorder();
+            return;
+        }
+        binding.ledBorderView.setPreviewScale(1.0f);
+        binding.ledBorderView.setConfig(config);
+    }
+
+    /**
+     * Stops and hides the incoming call LED border animation immediately when the call
+     * is answered, rejected, ended, dismissed, disabled, or when the Activity stops.
+     */
+    private void stopIncomingLedBorder() {
+        if (binding != null) {
+            binding.ledBorderView.stopAnimation();
+        }
     }
 }

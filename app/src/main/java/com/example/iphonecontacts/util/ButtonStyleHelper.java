@@ -42,6 +42,21 @@ public final class ButtonStyleHelper {
     public static final String KEY_THEME_MODE = "theme_mode";
     /** Preference key storing whether Flash on Call is enabled (boolean). */
     public static final String KEY_FLASH_ON_CALL = "flash_on_call";
+    /** Preference keys storing LED Light Display customization inside the single shared prefs file. */
+    public static final String KEY_LED_ENABLED = "led_light_enabled";
+    public static final String KEY_LED_COLOR_MODE = "led_color_mode";
+    public static final String KEY_LED_PRESET_INDEX_4 = "led_preset_idx_4";
+    public static final String KEY_LED_PRESET_INDEX_3 = "led_preset_idx_3";
+    public static final String KEY_LED_PRESET_INDEX_2 = "led_preset_idx_2";
+    public static final String KEY_LED_PRESET_INDEX_1 = "led_preset_idx_1";
+    public static final String KEY_LED_CUSTOM_COLOR_1 = "led_custom_color_1";
+    public static final String KEY_LED_CUSTOM_COLOR_2 = "led_custom_color_2";
+    public static final String KEY_LED_CUSTOM_COLOR_3 = "led_custom_color_3";
+    public static final String KEY_LED_SPEED = "led_light_speed";
+    public static final String KEY_LED_BORDER_SIZE = "led_border_size";
+    public static final String KEY_LED_TOP_RADIUS = "led_top_radius";
+    public static final String KEY_LED_BOTTOM_RADIUS = "led_bottom_radius";
+    public static final String KEY_LED_ROTATION = "led_light_rotation";
     /** Persisted value representing Light Mode. */
     public static final String THEME_MODE_LIGHT = "light";
     /** Persisted value representing Dark Mode. */
@@ -244,6 +259,83 @@ public final class ButtonStyleHelper {
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         prefs.edit().putBoolean(KEY_FLASH_ON_CALL, enabled).commit();
+    }
+
+    /**
+     * Returns whether LED Light Display is enabled from the existing SharedPreferences store.
+     */
+    public static boolean isLedLightEnabled(@NonNull Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_LED_ENABLED, false);
+    }
+
+    /**
+     * Retrieves the complete {@link LedLightConfig} from the existing SharedPreferences store
+     * ({@link #PREFS_NAME}), falling back to sensible defaults when no values are saved yet.
+     */
+    @NonNull
+    public static LedLightConfig getLedLightConfig(@NonNull Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        boolean enabled = prefs.getBoolean(KEY_LED_ENABLED, false);
+        int colorMode = prefs.getInt(KEY_LED_COLOR_MODE, LedLightConfig.COLOR_MODE_4);
+        int preset4 = prefs.getInt(KEY_LED_PRESET_INDEX_4, LedLightConfig.DEFAULT_PRESET_INDEX_4);
+        int preset3 = prefs.getInt(KEY_LED_PRESET_INDEX_3, LedLightConfig.DEFAULT_PRESET_INDEX_OTHER);
+        int preset2 = prefs.getInt(KEY_LED_PRESET_INDEX_2, LedLightConfig.DEFAULT_PRESET_INDEX_OTHER);
+        int preset1 = prefs.getInt(KEY_LED_PRESET_INDEX_1, LedLightConfig.DEFAULT_PRESET_INDEX_OTHER);
+        int[] customColors = new int[]{
+                prefs.getInt(KEY_LED_CUSTOM_COLOR_1, LedLightConfig.DEFAULT_CUSTOM_COLORS[0]),
+                prefs.getInt(KEY_LED_CUSTOM_COLOR_2, LedLightConfig.DEFAULT_CUSTOM_COLORS[1]),
+                prefs.getInt(KEY_LED_CUSTOM_COLOR_3, LedLightConfig.DEFAULT_CUSTOM_COLORS[2])
+        };
+        int speed = prefs.getInt(KEY_LED_SPEED, LedLightConfig.DEFAULT_SPEED);
+        int borderSize = prefs.getInt(KEY_LED_BORDER_SIZE, LedLightConfig.DEFAULT_BORDER_SIZE);
+        int topRadius = prefs.getInt(KEY_LED_TOP_RADIUS, LedLightConfig.DEFAULT_TOP_RADIUS);
+        int bottomRadius = prefs.getInt(KEY_LED_BOTTOM_RADIUS, LedLightConfig.DEFAULT_BOTTOM_RADIUS);
+        LedLightConfig.RotationMode rotation = LedLightConfig.RotationMode.fromId(
+                prefs.getString(KEY_LED_ROTATION, LedLightConfig.RotationMode.DEFAULT.id));
+
+        return new LedLightConfig(
+                enabled,
+                colorMode,
+                preset4,
+                preset3,
+                preset2,
+                preset1,
+                customColors,
+                speed,
+                borderSize,
+                topRadius,
+                bottomRadius,
+                rotation);
+    }
+
+    /**
+     * Persists all LED Light Display customization settings atomically and synchronously into
+     * the existing SharedPreferences store ({@link #PREFS_NAME}).
+     */
+    public static void saveLedLightConfig(
+            @NonNull Context context,
+            @NonNull LedLightConfig config) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit()
+                .putBoolean(KEY_LED_ENABLED, config.enabled)
+                .putInt(KEY_LED_COLOR_MODE, config.colorMode)
+                .putInt(KEY_LED_PRESET_INDEX_4, config.presetIndex4)
+                .putInt(KEY_LED_PRESET_INDEX_3, config.presetIndex3)
+                .putInt(KEY_LED_PRESET_INDEX_2, config.presetIndex2)
+                .putInt(KEY_LED_PRESET_INDEX_1, config.presetIndex1)
+                .putInt(KEY_LED_CUSTOM_COLOR_1, config.getCustomColor(0))
+                .putInt(KEY_LED_CUSTOM_COLOR_2, config.getCustomColor(1))
+                .putInt(KEY_LED_CUSTOM_COLOR_3, config.getCustomColor(2))
+                .putInt(KEY_LED_SPEED, config.lightSpeed)
+                .putInt(KEY_LED_BORDER_SIZE, config.borderSize)
+                .putInt(KEY_LED_TOP_RADIUS, config.topRadius)
+                .putInt(KEY_LED_BOTTOM_RADIUS, config.bottomRadius)
+                .putString(KEY_LED_ROTATION, config.rotationMode.id)
+                .commit();
     }
 
     @NonNull

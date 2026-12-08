@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/led_accent_orange" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1.5dp"
+        android:left="1.5dp"
+        android:right="1.5dp"
+        android:top="1.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/led_rot_selected_bottom"
+                android:startColor="@color/led_rot_selected_top" />
+            <corners android:radius="14.5dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="40dp"
+        android:left="8dp"
+        android:right="8dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="@color/glass_sheen_bottom"
+                android:startColor="@color/glass_sheen_top" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+</layer-list>

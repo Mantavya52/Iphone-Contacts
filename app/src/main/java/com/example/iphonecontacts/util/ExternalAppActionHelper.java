@@ -53,9 +53,6 @@ public final class ExternalAppActionHelper {
     private static final String MIME_WA_VIDEO = "vnd.android.cursor.item/vnd.com.whatsapp.video.call";
     private static final String MIME_SNAPCHAT_PREFIX = "vnd.android.cursor.item/vnd.com.snapchat.android";
 
-    private static final String EXTRA_VIDEO_STATE = "android.telecom.extra.START_CALL_WITH_VIDEO_STATE";
-    private static final int VIDEO_STATE_BIDIRECTIONAL = 3;
-
     private static final ExecutorService QUERY_EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
@@ -315,26 +312,9 @@ public final class ExternalAppActionHelper {
             return;
         }
 
-        String action = PermissionHelper.hasCallPhone(context)
-                ? Intent.ACTION_CALL
-                : Intent.ACTION_DIAL;
-        Intent telIntent = new Intent(action, Uri.parse("tel:" + Uri.encode(phoneNumber)));
-        if (category == ActionCategory.VIDEO) {
-            telIntent.putExtra(EXTRA_VIDEO_STATE, VIDEO_STATE_BIDIRECTIONAL);
+        if (!PhoneFormatUtils.placeCall(context, phoneNumber, category == ActionCategory.VIDEO)) {
+            showAppNotAvailable(context);
         }
-        if (tryStartActivity(context, telIntent)) {
-            return;
-        }
-        if (Intent.ACTION_CALL.equals(action)) {
-            Intent dialFallback = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(phoneNumber)));
-            if (category == ActionCategory.VIDEO) {
-                dialFallback.putExtra(EXTRA_VIDEO_STATE, VIDEO_STATE_BIDIRECTIONAL);
-            }
-            if (tryStartActivity(context, dialFallback)) {
-                return;
-            }
-        }
-        showAppNotAvailable(context);
     }
 
     private static void launchThirdPartyAction(

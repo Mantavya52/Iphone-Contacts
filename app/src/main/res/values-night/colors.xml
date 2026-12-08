@@ -115,4 +115,18 @@
     <color name="glass_detail_rim_bottom">#1EFFFFFF</color>
     <color name="glass_detail_sheen_top">#29FFFFFF</color>
     <color name="glass_avatar_ring">#66FFFFFF</color>
+
+    <!-- LED Light Display Customization (Dark) -->
+    <color name="led_accent_orange">#FF8216</color>
+    <color name="led_bar_inactive">#2EFFFFFF</color>
+    <color name="led_chip_inactive_text">#8E909A</color>
+    <color name="led_circle_selected_top">#F23A3D48</color>
+    <color name="led_circle_selected_bottom">#E62A2C35</color>
+    <color name="led_circle_selected_stroke">#AAFFFFFF</color>
+    <color name="led_preset_selected_bg">#FF34363F</color>
+    <color name="led_preset_normal_bg">#CC1E2028</color>
+    <color name="led_rot_selected_top">#F23A3C46</color>
+    <color name="led_rot_selected_bottom">#E62B2D36</color>
+    <color name="led_rot_normal_top">#CC24262E</color>
+    <color name="led_rot_normal_bottom">#BF1C1D24</color>
 </resources>

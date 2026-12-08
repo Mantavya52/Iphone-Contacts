@@ -575,4 +575,11 @@
         </RelativeLayout>
     </LinearLayout>
 
+    <!-- Visual Incoming Call LED Border Effect (non-interactive, full-screen edge overlay) -->
+    <com.example.iphonecontacts.ui.call.LedBorderView
+        android:id="@+id/led_border_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
 </RelativeLayout>
