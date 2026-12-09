@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
-import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -33,13 +32,11 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.iphonecontacts.R;
-import com.example.iphonecontacts.call.FlashCallController;
 import com.example.iphonecontacts.data.model.CallLogItem;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.databinding.FragmentCallsBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
-import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.CallReminderHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.IosListItemAnimator;
@@ -62,17 +59,13 @@ public class CallsFragment extends Fragment {
     private LinearLayoutManager callsLm;
     private boolean isEditMode = false;
     private boolean isPopoverVisible = false;
-    private boolean isSettingsPopoverVisible = false;
     private boolean isRemindPopoverVisible = false;
     private boolean isAllFavoritesVisible = false;
-    private boolean isSyncingFlashToggle = false;
     private boolean pendingResetHeaderScroll = false;
     private LiquidGlassHelper.GlassButtonTintController filterButtonTintController;
     private LiquidGlassHelper.GlassButtonTintController settingsButtonTintController;
     private LiquidMorphPopoverHelper popoverMorphHelper;
     private OnBackPressedCallback popoverBackCallback;
-    private LiquidMorphPopoverHelper settingsMorphHelper;
-    private OnBackPressedCallback settingsBackCallback;
     private LiquidMorphPopoverHelper remindMorphHelper;
     private OnBackPressedCallback remindBackCallback;
     private LiquidMorphPopoverHelper allFavsMorphHelper;
@@ -163,37 +156,6 @@ public class CallsFragment extends Fragment {
                 }
                 if (swipeController != null) {
                     swipeController.setEnabled(!isEditMode);
-                }
-            }
-        });
-
-        settingsBackCallback = new OnBackPressedCallback(false) {
-            @Override
-            public void handleOnBackPressed() {
-                if (isVisible() && !isHidden() && isSettingsPopoverVisible) {
-                    hideSettingsPopover();
-                } else {
-                    setEnabled(false);
-                }
-            }
-        };
-
-        settingsMorphHelper = LiquidMorphPopoverHelper.attach(
-                binding.settingsPopoverScrim,
-                binding.settingsPopoverCard,
-                binding.btnCallsSettings);
-        settingsMorphHelper.setBackdropSource(binding.callsContentContainer);
-        settingsMorphHelper.setAnchorTintController(settingsButtonTintController);
-        settingsMorphHelper.setMorphListener(new LiquidMorphPopoverHelper.MorphListener() {
-            @Override
-            public void onCloseEnd() {
-                if (!isSettingsPopoverVisible) {
-                    if (settingsBackCallback != null) {
-                        settingsBackCallback.setEnabled(false);
-                    }
-                    if (swipeController != null) {
-                        swipeController.setEnabled(!isEditMode);
-                    }
                 }
             }
         });
@@ -293,9 +255,6 @@ public class CallsFragment extends Fragment {
                         if (isPopoverVisible) {
                             hidePopover();
                         }
-                        if (isSettingsPopoverVisible) {
-                            hideSettingsPopover();
-                        }
                         if (contextMenuController != null) {
                             contextMenuController.show(
                                     item,
@@ -388,43 +347,21 @@ public class CallsFragment extends Fragment {
             adapter.setEditMode(isEditMode);
         });
 
-        binding.btnCallsSettings.setOnClickListener(v -> toggleSettingsPopover());
-        binding.settingsPopoverScrim.setOnClickListener(v -> hideSettingsPopover());
-        binding.optSettingsButtonStyle.setOnClickListener(v -> {
-            hideSettingsPopover();
+        binding.btnCallsSettings.setOnClickListener(v -> {
+            if (isPopoverVisible) {
+                hidePopover();
+            }
+            if (isRemindPopoverVisible) {
+                hideRemindPopover();
+            }
+            if (isAllFavoritesVisible) {
+                hideAllFavoritesOverlay();
+            }
+            if (contextMenuController != null && contextMenuController.isShowing()) {
+                contextMenuController.dismiss();
+            }
             if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).launchButtonStyleSettings();
-            }
-        });
-        binding.optSettingsChangeWallpaper.setOnClickListener(v -> {
-            hideSettingsPopover();
-            if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).launchWallpaperSettings();
-            }
-        });
-        // Sync the Theme icon on initial view creation and toggle Light/Dark mode on click.
-        updateThemeIcon(ButtonStyleHelper.isDarkThemeActive(requireContext()));
-        binding.optSettingsTheme.setOnClickListener(v -> toggleThemeSelection());
-        // Restore saved Flash on Call toggle state and persist user changes immediately.
-        syncFlashToggleState();
-        binding.switchFlashOnCall.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (isSyncingFlashToggle || !isAdded()) {
-                return;
-            }
-            ButtonStyleHelper.setFlashOnCallEnabled(requireContext(), isChecked);
-            if (!isChecked) {
-                FlashCallController.getInstance().stopFlashing();
-            }
-        });
-        binding.optSettingsFlashOnCall.setOnClickListener(v -> {
-            if (binding != null) {
-                binding.switchFlashOnCall.toggle();
-            }
-        });
-        binding.optSettingsLedLightDisplay.setOnClickListener(v -> {
-            hideSettingsPopover();
-            if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).launchLedLightSettings();
+                ((MainActivity) getActivity()).launchSettings();
             }
         });
         binding.btnCallsFilter.setOnClickListener(v -> togglePopover());
@@ -662,9 +599,6 @@ public class CallsFragment extends Fragment {
         if (binding == null || popoverMorphHelper == null) {
             return;
         }
-        if (isSettingsPopoverVisible) {
-            hideSettingsPopover();
-        }
         isPopoverVisible = true;
         if (swipeController != null) {
             swipeController.closeOpenRow(true);
@@ -686,113 +620,6 @@ public class CallsFragment extends Fragment {
         isPopoverVisible = false;
         if (popoverMorphHelper != null) {
             popoverMorphHelper.dismiss();
-        }
-    }
-
-    private void toggleSettingsPopover() {
-        if (isSettingsPopoverVisible) {
-            hideSettingsPopover();
-        } else {
-            showSettingsPopover();
-        }
-    }
-
-    private void showSettingsPopover() {
-        if (binding == null || settingsMorphHelper == null) {
-            return;
-        }
-        if (isSettingsPopoverVisible || settingsMorphHelper.isShowingOrOpening()) {
-            return;
-        }
-        if (isPopoverVisible) {
-            hidePopover();
-        }
-        if (isRemindPopoverVisible) {
-            hideRemindPopover();
-        }
-        if (isAllFavoritesVisible) {
-            hideAllFavoritesOverlay();
-        }
-        if (contextMenuController != null && contextMenuController.isShowing()) {
-            contextMenuController.dismiss();
-        }
-        isSettingsPopoverVisible = true;
-        if (swipeController != null) {
-            swipeController.closeOpenRow(true);
-            swipeController.setEnabled(false);
-        }
-        if (settingsBackCallback != null) {
-            settingsBackCallback.remove();
-            requireActivity().getOnBackPressedDispatcher().addCallback(
-                    getViewLifecycleOwner(), settingsBackCallback);
-            settingsBackCallback.setEnabled(true);
-        }
-        // Ensure the Theme icon and Flash on Call toggle always reflect saved state before display.
-        updateThemeIcon(ButtonStyleHelper.isDarkThemeActive(requireContext()));
-        syncFlashToggleState();
-        settingsMorphHelper.show();
-    }
-
-    /**
-     * Switches the application between Light Mode and Dark Mode when the Settings Theme row is
-     * clicked, persists the selected mode, updates the Sun/Moon icon immediately, and applies
-     * the theme across all screens.
-     */
-    private void toggleThemeSelection() {
-        if (!isAdded() || binding == null) {
-            return;
-        }
-        Context context = requireContext();
-        // Determine currently active theme (saved SharedPreferences value or system fallback).
-        boolean currentlyDark = ButtonStyleHelper.isDarkThemeActive(context);
-        boolean nextIsDark = !currentlyDark;
-        String nextThemeMode = nextIsDark
-                ? ButtonStyleHelper.THEME_MODE_DARK
-                : ButtonStyleHelper.THEME_MODE_LIGHT;
-
-        // Save the selected theme synchronously to existing SharedPreferences.
-        ButtonStyleHelper.saveThemeMode(context, nextThemeMode);
-
-        // Update the theme icon immediately (Light -> Sun, Dark -> Moon).
-        updateThemeIcon(nextIsDark);
-
-        // Close the popover cleanly and apply the selected theme across the entire app.
-        hideSettingsPopover();
-        ButtonStyleHelper.applySavedTheme(context);
-    }
-
-    /**
-     * Updates the Theme option icon beside the Theme label in the Settings popup:
-     * Light Mode displays the Sun icon; Dark Mode displays the Moon icon.
-     */
-    private void updateThemeIcon(boolean isDarkMode) {
-        if (binding == null) {
-            return;
-        }
-        binding.ivSettingsThemeIcon.setImageResource(
-                isDarkMode ? R.drawable.ic_theme_moon : R.drawable.ic_theme_sun);
-    }
-
-    private void syncFlashToggleState() {
-        if (binding == null || !isAdded()) {
-            return;
-        }
-        boolean enabled = ButtonStyleHelper.isFlashOnCallEnabled(requireContext());
-        if (binding.switchFlashOnCall.isChecked() != enabled) {
-            isSyncingFlashToggle = true;
-            binding.switchFlashOnCall.setChecked(enabled);
-            isSyncingFlashToggle = false;
-        }
-    }
-
-    private void hideSettingsPopover() {
-        if (!isSettingsPopoverVisible
-                && (settingsMorphHelper == null || !settingsMorphHelper.isShowingOrOpening())) {
-            return;
-        }
-        isSettingsPopoverVisible = false;
-        if (settingsMorphHelper != null) {
-            settingsMorphHelper.dismiss();
         }
     }
 
@@ -870,9 +697,6 @@ public class CallsFragment extends Fragment {
         if (isPopoverVisible) {
             hidePopover();
         }
-        if (isSettingsPopoverVisible) {
-            hideSettingsPopover();
-        }
         if (contextMenuController != null && contextMenuController.isShowing()) {
             contextMenuController.dismiss();
         }
@@ -925,9 +749,6 @@ public class CallsFragment extends Fragment {
         }
         if (isPopoverVisible) {
             hidePopover();
-        }
-        if (isSettingsPopoverVisible) {
-            hideSettingsPopover();
         }
         isRemindPopoverVisible = true;
         pendingCompleteReminderCallId = -1L;
@@ -1168,7 +989,6 @@ public class CallsFragment extends Fragment {
         super.onHiddenChanged(hidden);
         if (hidden) {
             isPopoverVisible = false;
-            isSettingsPopoverVisible = false;
             isRemindPopoverVisible = false;
             isAllFavoritesVisible = false;
             if (swipeController != null) {
@@ -1180,12 +1000,6 @@ public class CallsFragment extends Fragment {
             }
             if (popoverBackCallback != null) {
                 popoverBackCallback.setEnabled(false);
-            }
-            if (settingsMorphHelper != null) {
-                settingsMorphHelper.dismissImmediate();
-            }
-            if (settingsBackCallback != null) {
-                settingsBackCallback.setEnabled(false);
             }
             if (remindMorphHelper != null) {
                 remindMorphHelper.dismissImmediate();
@@ -1241,15 +1055,6 @@ public class CallsFragment extends Fragment {
         if (popoverMorphHelper != null) {
             popoverMorphHelper.release();
             popoverMorphHelper = null;
-        }
-        if (settingsBackCallback != null) {
-            settingsBackCallback.setEnabled(false);
-            settingsBackCallback.remove();
-            settingsBackCallback = null;
-        }
-        if (settingsMorphHelper != null) {
-            settingsMorphHelper.release();
-            settingsMorphHelper = null;
         }
         if (filterButtonTintController != null) {
             filterButtonTintController.release();

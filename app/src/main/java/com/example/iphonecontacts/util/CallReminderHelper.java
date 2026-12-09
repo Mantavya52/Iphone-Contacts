@@ -8,6 +8,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.text.TextUtils;
@@ -65,11 +66,7 @@ public final class CallReminderHelper {
     }
 
     public static boolean hasNotificationPermission(@NonNull Context context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return true;
-        }
-        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-                == PackageManager.PERMISSION_GRANTED;
+        return PermissionHelper.hasNotificationPermission(context);
     }
 
     public static void ensureNotificationChannel(@NonNull Context context) {
@@ -171,8 +168,11 @@ public final class CallReminderHelper {
                 reminders.remove(i);
             }
         }
+        long createdAtMillis = Math.max(
+                System.currentTimeMillis(),
+                getAppFirstInstallTimeMillis(appContext));
         reminders.add(CallReminder.fromCallLogItem(
-                item, triggerAtMillis, notificationId, System.currentTimeMillis()));
+                item, triggerAtMillis, notificationId, createdAtMillis));
         saveRemindersRaw(appContext, reminders);
 
         return DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(triggerAtMillis));
@@ -271,18 +271,52 @@ public final class CallReminderHelper {
         if (TextUtils.isEmpty(raw)) {
             return Collections.emptyList();
         }
+        long firstInstallTime = getAppFirstInstallTimeMillis(appContext);
         List<CallReminder> result = new ArrayList<>();
+        boolean needsPrune = false;
         try {
             JSONArray array = new JSONArray(raw);
             for (int i = 0; i < array.length(); i++) {
                 CallReminder reminder = CallReminder.fromJson(array.optJSONObject(i));
-                if (reminder != null) {
-                    result.add(reminder);
+                if (reminder == null) {
+                    needsPrune = true;
+                    continue;
                 }
+                // Discard reminders restored from a previous installation backup.
+                if (firstInstallTime > 0L
+                        && (reminder.createdAtMillis <= 0L || reminder.createdAtMillis < firstInstallTime)) {
+                    needsPrune = true;
+                    continue;
+                }
+                result.add(reminder);
             }
         } catch (JSONException ignored) {
+            needsPrune = true;
+        }
+        if (needsPrune) {
+            if (result.isEmpty()) {
+                prefs.edit().remove(KEY_ACTIVE_REMINDERS).apply();
+            } else {
+                saveRemindersRaw(appContext, result);
+            }
         }
         return result;
+    }
+
+    private static long getAppFirstInstallTimeMillis(@NonNull Context appContext) {
+        try {
+            PackageManager pm = appContext.getPackageManager();
+            String pkg = appContext.getPackageName();
+            PackageInfo info;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                info = pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(0));
+            } else {
+                info = pm.getPackageInfo(pkg, 0);
+            }
+            return info != null ? info.firstInstallTime : 0L;
+        } catch (Exception ignored) {
+            return 0L;
+        }
     }
 
     private static void saveRemindersRaw(@NonNull Context appContext, @NonNull List<CallReminder> reminders) {

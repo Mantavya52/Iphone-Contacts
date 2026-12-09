@@ -47,8 +47,11 @@
     <string name="filter_spam">Spam</string>
     <string name="manage_filtering">Manage Filtering</string>
     <string name="permission_title">Contacts &amp; Call Access</string>
-    <string name="permission_desc">Allow access to your contacts and call history to display lists, recents, and favorites.</string>
+    <string name="permission_desc">Allow access to your contacts, call history, and notifications to display lists, recents, favorites, and call alerts.</string>
     <string name="grant_permission">Allow Access</string>
+    <string name="default_dialer_banner_title">Set as Default Phone App</string>
+    <string name="default_dialer_banner_desc">Required for incoming &amp; outgoing call screens</string>
+    <string name="default_dialer_banner_action">Set Default</string>
     <string name="no_contacts">No Contacts Found</string>
     <string name="no_calls">No Recent Calls</string>
     <string name="search_footer_hint">Type a name or phone number to search contacts and call history.</string>
@@ -93,6 +96,10 @@
     <string name="settings_theme">Theme</string>
     <string name="settings_flash_on_call">Flash on Call</string>
     <string name="settings_led_light_display">LED Light Display</string>
+    <string name="settings_customize_call">Customize Call</string>
+    <string name="settings_call_theme">Call Theme</string>
+    <string name="settings_other">Other</string>
+    <string name="settings_section_placeholder_desc">Settings and options for %1$s will appear here.</string>
     <string name="button_style_title">Button Style</string>
     <string name="button_style_subtitle">Choose an incoming &amp; call button style</string>
     <string name="button_style_preview_title">Style Preview</string>

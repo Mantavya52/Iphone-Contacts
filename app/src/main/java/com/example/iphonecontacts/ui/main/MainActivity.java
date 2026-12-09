@@ -1,5 +1,6 @@
 package com.example.iphonecontacts.ui.main;
 
+import android.Manifest;
 import android.app.role.RoleManager;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -15,6 +16,7 @@ import android.view.animation.OvershootInterpolator;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -39,6 +41,7 @@ import com.example.iphonecontacts.ui.keypad.KeypadFragment;
 import com.example.iphonecontacts.ui.search.SearchFragment;
 import com.example.iphonecontacts.ui.settings.ButtonStyleActivity;
 import com.example.iphonecontacts.ui.settings.LedLightActivity;
+import com.example.iphonecontacts.ui.settings.SettingsActivity;
 import com.example.iphonecontacts.ui.settings.WallpaperActivity;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
@@ -57,6 +60,18 @@ public class MainActivity extends AppCompatActivity {
         KEYPAD
     }
 
+    private static final String PREFS_PERMISSIONS = "startup_permissions_prefs";
+    private static final String KEY_INITIAL_RUNTIME_PERMISSIONS_REQUESTED =
+            "initial_runtime_permissions_requested";
+    private static final String STATE_PENDING_INITIAL_NOTIFICATION_PERM =
+            "state_pending_initial_notification_perm";
+    private static final String STATE_PENDING_INITIAL_RUNTIME_PERMS =
+            "state_pending_initial_runtime_perms";
+    private static final String STATE_DEFAULT_DIALER_IN_FLIGHT = "state_default_dialer_in_flight";
+    private static final String STATE_NOTIFICATION_PERM_IN_FLIGHT =
+            "state_notification_perm_in_flight";
+    private static final String STATE_RUNTIME_PERMS_IN_FLIGHT = "state_runtime_perms_in_flight";
+
     private ActivityMainBinding binding;
     private MainViewModel viewModel;
 
@@ -64,6 +79,14 @@ public class MainActivity extends AppCompatActivity {
     private boolean isSearchOpen = false;
     private boolean isFavoritePickerOpen = false;
     private boolean isClassicMode = true;
+
+    private boolean pendingInitialNotificationPermission = false;
+    private boolean pendingInitialRuntimePermissions = false;
+    private boolean isDefaultDialerPromptInFlight = false;
+    private boolean isNotificationPermissionPromptInFlight = false;
+    private boolean isRuntimePermissionPromptInFlight = false;
+    private boolean isInternalChildActivityInFlight = false;
+    private boolean shouldCheckDefaultDialerOnResume = false;
 
     private FavoritesFragment favoritesFragment;
     private FavoriteContactsPickerFragment favoritePickerFragment;
@@ -74,16 +97,27 @@ public class MainActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String[]> permissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                isRuntimePermissionPromptInFlight = false;
                 updatePermissionUiAndLoad();
+                updateDefaultDialerBanner();
+            });
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                isNotificationPermissionPromptInFlight = false;
+                continueInitialPermissionSequence();
             });
 
     private final ActivityResultLauncher<Intent> defaultDialerLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                requestCorePermissionsIfNeeded();
+                isDefaultDialerPromptInFlight = false;
+                updateDefaultDialerBanner();
+                continueInitialPermissionSequence();
             });
 
     private final ActivityResultLauncher<Intent> childActivityLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                isInternalChildActivityInFlight = false;
                 if (result.getResultCode() == RESULT_OK) {
                     viewModel.refreshAllData();
                     Intent data = result.getData();
@@ -126,15 +160,40 @@ public class MainActivity extends AppCompatActivity {
         setupBackHandler();
         observeLayoutMode();
         updatePermissionUiAndLoad();
+        updateDefaultDialerBanner();
         handleDialIntent(getIntent());
 
         if (savedInstanceState == null) {
+            if (!hasRequestedInitialRuntimePermissions()) {
+                pendingInitialNotificationPermission = true;
+                pendingInitialRuntimePermissions = true;
+            }
             if (!requestDefaultPhoneAppPrompt()) {
-                requestCorePermissionsIfNeeded();
+                continueInitialPermissionSequence();
             }
         } else {
-            requestCorePermissionsIfNeeded();
+            pendingInitialNotificationPermission = savedInstanceState.getBoolean(
+                    STATE_PENDING_INITIAL_NOTIFICATION_PERM, false);
+            pendingInitialRuntimePermissions = savedInstanceState.getBoolean(
+                    STATE_PENDING_INITIAL_RUNTIME_PERMS, false);
+            isDefaultDialerPromptInFlight = savedInstanceState.getBoolean(
+                    STATE_DEFAULT_DIALER_IN_FLIGHT, false);
+            isNotificationPermissionPromptInFlight = savedInstanceState.getBoolean(
+                    STATE_NOTIFICATION_PERM_IN_FLIGHT, false);
+            isRuntimePermissionPromptInFlight = savedInstanceState.getBoolean(
+                    STATE_RUNTIME_PERMS_IN_FLIGHT, false);
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(
+                STATE_PENDING_INITIAL_NOTIFICATION_PERM, pendingInitialNotificationPermission);
+        outState.putBoolean(STATE_PENDING_INITIAL_RUNTIME_PERMS, pendingInitialRuntimePermissions);
+        outState.putBoolean(STATE_DEFAULT_DIALER_IN_FLIGHT, isDefaultDialerPromptInFlight);
+        outState.putBoolean(STATE_NOTIFICATION_PERM_IN_FLIGHT, isNotificationPermissionPromptInFlight);
+        outState.putBoolean(STATE_RUNTIME_PERMS_IN_FLIGHT, isRuntimePermissionPromptInFlight);
     }
 
     @Override
@@ -174,40 +233,109 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean requestDefaultPhoneAppPrompt() {
-        if (isDefaultPhoneApp()) {
+        if (isDefaultPhoneApp() || isDefaultDialerPromptInFlight) {
             return false;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             RoleManager roleManager = getSystemService(RoleManager.class);
             if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
-                defaultDialerLauncher.launch(
-                        roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER));
-                return true;
+                try {
+                    isDefaultDialerPromptInFlight = true;
+                    defaultDialerLauncher.launch(
+                            roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER));
+                    return true;
+                } catch (Exception ignored) {
+                    isDefaultDialerPromptInFlight = false;
+                }
             }
         }
         Intent intent = new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER);
         intent.putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, getPackageName());
         try {
+            isDefaultDialerPromptInFlight = true;
             defaultDialerLauncher.launch(intent);
             return true;
         } catch (Exception ignored) {
+            isDefaultDialerPromptInFlight = false;
             return false;
         }
     }
 
-    private void requestCorePermissionsIfNeeded() {
-        if (!PermissionHelper.hasCorePermissions(this)) {
-            permissionLauncher.launch(PermissionHelper.REQUIRED_PERMISSIONS);
+    private boolean hasRequestedInitialRuntimePermissions() {
+        return getSharedPreferences(PREFS_PERMISSIONS, MODE_PRIVATE)
+                .getBoolean(KEY_INITIAL_RUNTIME_PERMISSIONS_REQUESTED, false);
+    }
+
+    private void markInitialRuntimePermissionsRequested() {
+        getSharedPreferences(PREFS_PERMISSIONS, MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_INITIAL_RUNTIME_PERMISSIONS_REQUESTED, true)
+                .apply();
+    }
+
+    /**
+     * Advances the first-launch permission sequence after Default Phone App:
+     * 1) Notification permission (Android 13+), then 2) Core runtime permissions group.
+     */
+    private void continueInitialPermissionSequence() {
+        if (pendingInitialNotificationPermission) {
+            pendingInitialNotificationPermission = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && !PermissionHelper.hasNotificationPermission(this)
+                    && !isNotificationPermissionPromptInFlight) {
+                isNotificationPermissionPromptInFlight = true;
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+                return;
+            }
+        }
+        if (pendingInitialRuntimePermissions) {
+            pendingInitialRuntimePermissions = false;
+            requestInitialRuntimePermissionsIfNeeded();
+        }
+    }
+
+    private void requestInitialRuntimePermissionsIfNeeded() {
+        markInitialRuntimePermissionsRequested();
+        requestPermissionGroup(PermissionHelper.getMissingCoreRuntimePermissions(this));
+    }
+
+    private void requestMissingRequiredPermissions() {
+        requestPermissionGroup(PermissionHelper.getMissingRequiredPermissions(this));
+    }
+
+    private void requestPermissionGroup(@NonNull String[] missing) {
+        if (isRuntimePermissionPromptInFlight || missing.length == 0) {
+            return;
+        }
+        isRuntimePermissionPromptInFlight = true;
+        permissionLauncher.launch(missing);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()
+                && !isDefaultDialerPromptInFlight
+                && !isNotificationPermissionPromptInFlight
+                && !isRuntimePermissionPromptInFlight
+                && !isInternalChildActivityInFlight) {
+            shouldCheckDefaultDialerOnResume = true;
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (PermissionHelper.hasCorePermissions(this)) {
-            binding.permissionBanner.setVisibility(View.GONE);
-            viewModel.setPermissionsGranted(true);
-            viewModel.refreshAllData();
+        isInternalChildActivityInFlight = false;
+        updatePermissionUiAndLoad();
+        updateDefaultDialerBanner();
+
+        if (shouldCheckDefaultDialerOnResume
+                && !isDefaultDialerPromptInFlight
+                && !isNotificationPermissionPromptInFlight
+                && !isRuntimePermissionPromptInFlight) {
+            shouldCheckDefaultDialerOnResume = false;
+            requestDefaultPhoneAppPrompt();
         }
     }
 
@@ -234,14 +362,15 @@ public class MainActivity extends AppCompatActivity {
         IosAnimHelper.applySpringTouch(binding.tabKeypad);
         IosAnimHelper.applySpringTouch(binding.btnBottomSearch);
         IosAnimHelper.applySpringTouch(binding.btnGrantPermission);
+        IosAnimHelper.applySpringTouch(binding.btnSetDefaultDialer);
 
         binding.tabFavorites.setOnClickListener(v -> selectTab(Tab.FAVORITES));
         binding.tabCalls.setOnClickListener(v -> selectTab(Tab.CALLS));
         binding.tabContacts.setOnClickListener(v -> selectTab(Tab.CONTACTS));
         binding.tabKeypad.setOnClickListener(v -> selectTab(Tab.KEYPAD));
         binding.btnBottomSearch.setOnClickListener(v -> openSearch());
-        binding.btnGrantPermission.setOnClickListener(v ->
-                permissionLauncher.launch(PermissionHelper.REQUIRED_PERMISSIONS));
+        binding.btnGrantPermission.setOnClickListener(v -> requestMissingRequiredPermissions());
+        binding.btnSetDefaultDialer.setOnClickListener(v -> requestDefaultPhoneAppPrompt());
 
         binding.tabsRow.addOnLayoutChangeListener((v, left, top, right, bottom,
                                                    oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -332,6 +461,14 @@ public class MainActivity extends AppCompatActivity {
         viewModel.refreshAllData();
     }
 
+    private void updateDefaultDialerBanner() {
+        boolean show = !isDefaultPhoneApp()
+                && !isSearchOpen
+                && !isFavoritePickerOpen
+                && PermissionHelper.hasCorePermissions(this);
+        binding.defaultDialerBanner.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
     public void selectTab(Tab tab) {
         if (isSearchOpen || isFavoritePickerOpen) {
             closeSearchImmediate();
@@ -372,6 +509,7 @@ public class MainActivity extends AppCompatActivity {
     public void openSearch(boolean startVoice) {
         isSearchOpen = true;
         isFavoritePickerOpen = false;
+        updateDefaultDialerBanner();
         binding.bottomNavContainer.animate()
                 .alpha(0f)
                 .translationY(40f)
@@ -393,6 +531,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void closeSearch() {
         isSearchOpen = false;
+        updateDefaultDialerBanner();
         binding.bottomNavContainer.setVisibility(View.VISIBLE);
         binding.bottomNavContainer.setAlpha(0f);
         binding.bottomNavContainer.setTranslationY(40f);
@@ -407,6 +546,7 @@ public class MainActivity extends AppCompatActivity {
     public void openFavoriteContactPicker() {
         isFavoritePickerOpen = true;
         isSearchOpen = false;
+        updateDefaultDialerBanner();
         binding.bottomNavContainer.animate()
                 .alpha(0f)
                 .translationY(40f)
@@ -428,6 +568,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void closeFavoriteContactPicker() {
         isFavoritePickerOpen = false;
+        updateDefaultDialerBanner();
         binding.bottomNavContainer.setVisibility(View.VISIBLE);
         binding.bottomNavContainer.setAlpha(0f);
         binding.bottomNavContainer.setTranslationY(40f);
@@ -442,9 +583,16 @@ public class MainActivity extends AppCompatActivity {
     private void closeSearchImmediate() {
         isSearchOpen = false;
         isFavoritePickerOpen = false;
+        updateDefaultDialerBanner();
         binding.bottomNavContainer.setVisibility(View.VISIBLE);
         binding.bottomNavContainer.setAlpha(1f);
         binding.bottomNavContainer.setTranslationY(0f);
+    }
+
+    private void launchChildActivity(@NonNull Intent intent) {
+        isInternalChildActivityInFlight = true;
+        childActivityLauncher.launch(intent);
+        IosAnimHelper.applyOpenTransition(this);
     }
 
     public void launchContactDetail(long contactId, String fallbackNumber) {
@@ -452,8 +600,7 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_ID, contactId);
         intent.putExtra(ContactDetailActivity.EXTRA_PHONE_NUMBER, fallbackNumber);
         intent.putExtra(ContactDetailActivity.EXTRA_ACTIVE_TAB, currentTab.name());
-        childActivityLauncher.launch(intent);
-        IosAnimHelper.applyOpenTransition(this);
+        launchChildActivity(intent);
     }
 
     public void launchCreateContact(String prefilledPhone) {
@@ -461,8 +608,7 @@ public class MainActivity extends AppCompatActivity {
         if (prefilledPhone != null) {
             intent.putExtra(CreateEditContactActivity.EXTRA_PREFILLED_PHONE, prefilledPhone);
         }
-        childActivityLauncher.launch(intent);
-        IosAnimHelper.applyOpenTransition(this);
+        launchChildActivity(intent);
     }
 
     public void launchPickExistingContact(String prefilledPhone) {
@@ -470,26 +616,23 @@ public class MainActivity extends AppCompatActivity {
         if (prefilledPhone != null) {
             intent.putExtra(PickExistingContactActivity.EXTRA_PHONE_NUMBER, prefilledPhone);
         }
-        childActivityLauncher.launch(intent);
-        IosAnimHelper.applyOpenTransition(this);
+        launchChildActivity(intent);
+    }
+
+    public void launchSettings() {
+        launchChildActivity(new Intent(this, SettingsActivity.class));
     }
 
     public void launchButtonStyleSettings() {
-        Intent intent = new Intent(this, ButtonStyleActivity.class);
-        childActivityLauncher.launch(intent);
-        IosAnimHelper.applyOpenTransition(this);
+        launchChildActivity(new Intent(this, ButtonStyleActivity.class));
     }
 
     public void launchWallpaperSettings() {
-        Intent intent = new Intent(this, WallpaperActivity.class);
-        childActivityLauncher.launch(intent);
-        IosAnimHelper.applyOpenTransition(this);
+        launchChildActivity(new Intent(this, WallpaperActivity.class));
     }
 
     public void launchLedLightSettings() {
-        Intent intent = new Intent(this, LedLightActivity.class);
-        childActivityLauncher.launch(intent);
-        IosAnimHelper.applyOpenTransition(this);
+        launchChildActivity(new Intent(this, LedLightActivity.class));
     }
 
     private void updateTabIndicator(Tab tab, boolean animate) {

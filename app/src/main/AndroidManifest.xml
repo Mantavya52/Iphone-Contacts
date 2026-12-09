@@ -109,6 +109,16 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.settings.SettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IphoneContacts" />
+
+        <activity
+            android:name=".ui.settings.SettingsSectionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IphoneContacts" />
+
+        <activity
             android:name=".ui.settings.ButtonStyleActivity"
             android:exported="false"
             android:theme="@style/Theme.IphoneContacts" />
