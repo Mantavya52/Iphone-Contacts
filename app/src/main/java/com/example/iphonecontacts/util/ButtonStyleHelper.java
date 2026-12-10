@@ -57,6 +57,16 @@ public final class ButtonStyleHelper {
     public static final String KEY_LED_TOP_RADIUS = "led_top_radius";
     public static final String KEY_LED_BOTTOM_RADIUS = "led_bottom_radius";
     public static final String KEY_LED_ROTATION = "led_light_rotation";
+    /** Preference keys storing Customize Call -> Caller Display Info configuration. */
+    public static final String KEY_CALLER_DISPLAY_STYLE = "caller_display_style";
+    public static final String KEY_CALLER_DISPLAY_SHOW_PHOTO = "caller_display_show_photo";
+    public static final String KEY_CALLER_DISPLAY_SHOW_NUMBER = "caller_display_show_number";
+    public static final String KEY_CALLER_DISPLAY_SHOW_SIM = "caller_display_show_sim";
+    /** Preference keys storing Customize Call -> Caller Buttons configuration. */
+    public static final String KEY_CALLER_BUTTONS_STYLE = "caller_buttons_style";
+    public static final String KEY_CALLER_BUTTONS_LED_BORDER = "caller_buttons_led_border";
+    /** Preference key storing the user-selected Call Theme identifier. */
+    public static final String KEY_CALL_THEME = "call_theme";
     /** Persisted value representing Light Mode. */
     public static final String THEME_MODE_LIGHT = "light";
     /** Persisted value representing Dark Mode. */
@@ -181,6 +191,25 @@ public final class ButtonStyleHelper {
             @NonNull String wallpaperId) {
         String key = incomingCall ? KEY_INCOMING_CALL_WALLPAPER : KEY_OUTGOING_CALL_WALLPAPER;
         savePreference(context, key, wallpaperId);
+    }
+
+    /**
+     * Retrieves the saved Call Theme identifier from the existing SharedPreferences store
+     * ({@link #PREFS_NAME}). Returns empty string if unset (which maps to Default).
+     */
+    @NonNull
+    public static String getSavedCallThemeId(@NonNull Context context) {
+        return getSavedPreference(context, KEY_CALL_THEME, "");
+    }
+
+    /**
+     * Persists the selected Call Theme identifier synchronously into the existing
+     * SharedPreferences store ({@link #PREFS_NAME}).
+     */
+    public static void saveSelectedCallThemeId(
+            @NonNull Context context,
+            @NonNull String callThemeId) {
+        savePreference(context, KEY_CALL_THEME, callThemeId);
     }
 
     /**
@@ -335,6 +364,70 @@ public final class ButtonStyleHelper {
                 .putInt(KEY_LED_TOP_RADIUS, config.topRadius)
                 .putInt(KEY_LED_BOTTOM_RADIUS, config.bottomRadius)
                 .putString(KEY_LED_ROTATION, config.rotationMode.id)
+                .commit();
+    }
+
+    /**
+     * Retrieves the persisted {@link CallerDisplayConfig} from the existing SharedPreferences
+     * store ({@link #PREFS_NAME}), defaulting to {@link CallerDisplayConfig.DisplayStyle#APPLE}
+     * (the app's default UI) when no preference has been saved yet.
+     */
+    @NonNull
+    public static CallerDisplayConfig getCallerDisplayConfig(@NonNull Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        CallerDisplayConfig.DisplayStyle style = CallerDisplayConfig.DisplayStyle.fromId(
+                prefs.getString(KEY_CALLER_DISPLAY_STYLE, CallerDisplayConfig.DisplayStyle.APPLE.id));
+        boolean showPhoto = prefs.getBoolean(KEY_CALLER_DISPLAY_SHOW_PHOTO, style.defaultShowPhoto);
+        boolean showNumber = prefs.getBoolean(KEY_CALLER_DISPLAY_SHOW_NUMBER, style.defaultShowNumber);
+        boolean showSim = prefs.getBoolean(KEY_CALLER_DISPLAY_SHOW_SIM, style.defaultShowSim);
+        return new CallerDisplayConfig(style, showPhoto, showNumber, showSim);
+    }
+
+    /**
+     * Persists the {@link CallerDisplayConfig} atomically and synchronously into the existing
+     * SharedPreferences store ({@link #PREFS_NAME}).
+     */
+    public static void saveCallerDisplayConfig(
+            @NonNull Context context,
+            @NonNull CallerDisplayConfig config) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit()
+                .putString(KEY_CALLER_DISPLAY_STYLE, config.style.id)
+                .putBoolean(KEY_CALLER_DISPLAY_SHOW_PHOTO, config.showPhoto)
+                .putBoolean(KEY_CALLER_DISPLAY_SHOW_NUMBER, config.showNumber)
+                .putBoolean(KEY_CALLER_DISPLAY_SHOW_SIM, config.showSim)
+                .commit();
+    }
+
+    /**
+     * Retrieves the persisted {@link CallerButtonsConfig} from the existing SharedPreferences
+     * store ({@link #PREFS_NAME}), defaulting to {@link CallerButtonsConfig.ButtonLayoutStyle#DEFAULT}
+     * with LED border animation OFF when no preference has been saved yet.
+     */
+    @NonNull
+    public static CallerButtonsConfig getCallerButtonsConfig(@NonNull Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        CallerButtonsConfig.ButtonLayoutStyle style = CallerButtonsConfig.ButtonLayoutStyle.fromId(
+                prefs.getString(KEY_CALLER_BUTTONS_STYLE, CallerButtonsConfig.ButtonLayoutStyle.DEFAULT.id));
+        boolean ledBorder = prefs.getBoolean(KEY_CALLER_BUTTONS_LED_BORDER, false);
+        return new CallerButtonsConfig(style, ledBorder);
+    }
+
+    /**
+     * Persists the {@link CallerButtonsConfig} atomically and synchronously into the existing
+     * SharedPreferences store ({@link #PREFS_NAME}).
+     */
+    public static void saveCallerButtonsConfig(
+            @NonNull Context context,
+            @NonNull CallerButtonsConfig config) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit()
+                .putString(KEY_CALLER_BUTTONS_STYLE, config.style.id)
+                .putBoolean(KEY_CALLER_BUTTONS_LED_BORDER, config.ledBorderEnabled)
                 .commit();
     }
 

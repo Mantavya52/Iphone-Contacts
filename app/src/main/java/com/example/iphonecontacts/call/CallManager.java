@@ -10,6 +10,9 @@ import android.provider.ContactsContract;
 import android.telecom.Call;
 import android.telecom.CallAudioState;
 import android.telecom.InCallService;
+import android.telecom.PhoneAccount;
+import android.telecom.PhoneAccountHandle;
+import android.telecom.TelecomManager;
 import android.telecom.VideoProfile;
 import android.text.TextUtils;
 
@@ -19,6 +22,12 @@ import androidx.annotation.Nullable;
 import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -30,14 +39,36 @@ public final class CallManager {
 
     public interface CallListener {
         void onCallChanged(@Nullable Call call, int state);
-        void onCallerInfoResolved(@NonNull String displayName, @NonNull String label, @Nullable String photoUri);
+        void onCallerInfoResolved(
+                @NonNull String displayName,
+                @NonNull String label,
+                @Nullable String photoUri,
+                @NonNull String phoneNumber,
+                @NonNull String simLabel);
         void onAudioStateChanged(boolean isMuted, boolean isSpeakerOn);
+        default void onMultiCallChanged() {
+        }
     }
 
     private static final CallManager INSTANCE = new CallManager();
 
+    private static final class CachedCaller {
+        final String name;
+        final String label;
+        @Nullable
+        final String photoUri;
+
+        CachedCaller(@NonNull String name, @NonNull String label, @Nullable String photoUri) {
+            this.name = name;
+            this.label = label;
+            this.photoUri = photoUri;
+        }
+    }
+
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService lookupExecutor = Executors.newSingleThreadExecutor();
+    private final Map<String, CachedCaller> callerCache = new ConcurrentHashMap<>();
+    private final List<Call> allCalls = new CopyOnWriteArrayList<>();
 
     @Nullable
     private Context appContext;
@@ -46,12 +77,19 @@ public final class CallManager {
     @Nullable
     private Call currentCall;
     @Nullable
+    private Call resolvedCall;
+    @NonNull
+    private String resolvedRawNumber = "";
+    private boolean hasResolvedLookup = false;
+    @Nullable
     private CallListener listener;
 
     private String callerName = "";
     private String callerLabel = "mobile";
     @Nullable
     private String callerPhotoUri = null;
+    private String callerPhoneNumber = "";
+    private String callerSimLabel = "";
     private boolean muted = false;
     private boolean speakerOn = false;
     private boolean incomingCall = false;
@@ -72,7 +110,16 @@ public final class CallManager {
                 }
                 syncFlashForState(state);
                 notifyCallChanged(call, state);
+            } else if (state == Call.STATE_ACTIVE && currentCall != null
+                    && currentCall.getState() == Call.STATE_HOLDING) {
+                currentCall = call;
+                incomingCall = resolveIsIncoming(call);
+                if (appContext != null) {
+                    resolveCallerInfo(appContext, call);
+                }
+                notifyCallChanged(call, state);
             }
+            notifyMultiCallChanged();
         }
 
         @Override
@@ -91,6 +138,17 @@ public final class CallManager {
                     resolveCallerInfo(service.getApplicationContext(), call);
                 }
             }
+            notifyMultiCallChanged();
+        }
+
+        @Override
+        public void onChildrenChanged(Call call, List<Call> children) {
+            notifyMultiCallChanged();
+        }
+
+        @Override
+        public void onConferenceableCallsChanged(Call call, List<Call> conferenceableCalls) {
+            notifyMultiCallChanged();
         }
     };
 
@@ -121,35 +179,81 @@ public final class CallManager {
         if (listener != null) {
             int state = currentCall != null ? currentCall.getState() : Call.STATE_DISCONNECTED;
             listener.onCallChanged(currentCall, state);
-            listener.onCallerInfoResolved(callerName, callerLabel, callerPhotoUri);
+            listener.onCallerInfoResolved(
+                    callerName,
+                    callerLabel,
+                    callerPhotoUri,
+                    callerPhoneNumber,
+                    callerSimLabel);
             listener.onAudioStateChanged(muted, speakerOn);
         }
     }
 
     public void onCallAdded(@NonNull Context context, @NonNull Call call) {
         this.appContext = context.getApplicationContext();
+        boolean alreadyTracked = allCalls.contains(call);
+        if (!alreadyTracked) {
+            allCalls.add(call);
+            call.registerCallback(callCallback);
+        }
         if (currentCall != null && currentCall != call) {
-            currentCall.unregisterCallback(callCallback);
             FlashCallController.getInstance().stopFlashing();
+        }
+        if (currentCall != call) {
+            resolvedCall = null;
+            resolvedRawNumber = "";
+            hasResolvedLookup = false;
         }
         currentCall = call;
         incomingCall = resolveIsIncoming(call);
         flashStoppedForCurrentCall = call.getState() != Call.STATE_RINGING;
-        call.registerCallback(callCallback);
         syncFlashForState(call.getState());
         resolveCallerInfo(this.appContext, call);
         notifyCallChanged(call, call.getState());
+        notifyMultiCallChanged();
     }
 
     public void onCallRemoved(@NonNull Call call) {
         call.unregisterCallback(callCallback);
-        if (currentCall == call) {
+        allCalls.remove(call);
+        if (allCalls.isEmpty()) {
             currentCall = null;
             incomingCall = false;
             flashStoppedForCurrentCall = true;
             FlashCallController.getInstance().stopFlashing();
             notifyCallChanged(null, Call.STATE_DISCONNECTED);
+            notifyMultiCallChanged();
+            return;
         }
+        if (currentCall == call) {
+            Call next = pickPrimaryRemainingCall();
+            currentCall = next;
+            resolvedCall = null;
+            resolvedRawNumber = "";
+            hasResolvedLookup = false;
+            incomingCall = next != null && resolveIsIncoming(next);
+            flashStoppedForCurrentCall = next == null || next.getState() != Call.STATE_RINGING;
+            if (next != null && appContext != null) {
+                resolveCallerInfo(appContext, next);
+            }
+            notifyCallChanged(next, next != null ? next.getState() : Call.STATE_DISCONNECTED);
+        }
+        notifyMultiCallChanged();
+    }
+
+    @Nullable
+    private Call pickPrimaryRemainingCall() {
+        for (Call candidate : allCalls) {
+            if (candidate.getState() == Call.STATE_RINGING) {
+                return candidate;
+            }
+        }
+        for (Call candidate : allCalls) {
+            if (candidate.getState() == Call.STATE_ACTIVE) {
+                return candidate;
+            }
+        }
+        return allCalls.isEmpty() ? null : allCalls.get(0);
     }
 
     public boolean isIncomingCall() {
@@ -200,6 +304,16 @@ public final class CallManager {
     @Nullable
     public String getCallerPhotoUri() {
         return callerPhotoUri;
+    }
+
+    @NonNull
+    public String getCallerPhoneNumber() {
+        return callerPhoneNumber;
+    }
+
+    @NonNull
+    public String getCallerSimLabel() {
+        return callerSimLabel;
     }
 
     public boolean isMuted() {
@@ -292,6 +406,157 @@ public final class CallManager {
         }
     }
 
+    @NonNull
+    public List<Call> getCalls() {
+        return new ArrayList<>(allCalls);
+    }
+
+    @NonNull
+    public List<Call> getTopLevelCalls() {
+        List<Call> topLevel = new ArrayList<>();
+        for (Call call : allCalls) {
+            if (call.getParent() == null) {
+                topLevel.add(call);
+            }
+        }
+        return topLevel;
+    }
+
+    @NonNull
+    public List<Call> getConferenceChildren(@Nullable Call call) {
+        if (call == null) {
+            return Collections.emptyList();
+        }
+        List<Call> children = call.getChildren();
+        return children != null ? new ArrayList<>(children) : Collections.emptyList();
+    }
+
+    public boolean isConferenceCall(@Nullable Call call) {
+        if (call == null) {
+            return false;
+        }
+        Call.Details details = call.getDetails();
+        boolean hasConfProp = details != null
+                && details.hasProperty(Call.Details.PROPERTY_CONFERENCE);
+        return hasConfProp || !getConferenceChildren(call).isEmpty();
+    }
+
+    public boolean canHoldCurrentCall() {
+        if (currentCall == null) {
+            return false;
+        }
+        Call.Details details = currentCall.getDetails();
+        if (details == null) {
+            return true;
+        }
+        return details.can(Call.Details.CAPABILITY_HOLD)
+                || currentCall.getState() == Call.STATE_HOLDING;
+    }
+
+    public boolean canMergeCalls() {
+        if (currentCall != null) {
+            List<Call> conf = currentCall.getConferenceableCalls();
+            if (conf != null && !conf.isEmpty()) {
+                return true;
+            }
+            Call.Details details = currentCall.getDetails();
+            if (details != null && details.can(Call.Details.CAPABILITY_MERGE_CONFERENCE)) {
+                return true;
+            }
+        }
+        for (Call call : allCalls) {
+            List<Call> conf = call.getConferenceableCalls();
+            if (conf != null && !conf.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean mergeCalls() {
+        if (currentCall != null) {
+            List<Call> conf = currentCall.getConferenceableCalls();
+            if (conf != null && !conf.isEmpty()) {
+                currentCall.conference(conf.get(0));
+                return true;
+            }
+            Call.Details details = currentCall.getDetails();
+            if (details != null && details.can(Call.Details.CAPABILITY_MERGE_CONFERENCE)) {
+                currentCall.mergeConference();
+                return true;
+            }
+        }
+        for (Call call : allCalls) {
+            List<Call> conf = call.getConferenceableCalls();
+            if (conf != null && !conf.isEmpty()) {
+                call.conference(conf.get(0));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void switchToCall(@NonNull Call targetCall) {
+        if (targetCall.getState() == Call.STATE_HOLDING) {
+            targetCall.unhold();
+        }
+        currentCall = targetCall;
+        resolvedCall = null;
+        resolvedRawNumber = "";
+        hasResolvedLookup = false;
+        incomingCall = resolveIsIncoming(targetCall);
+        if (appContext != null) {
+            resolveCallerInfo(appContext, targetCall);
+        }
+        notifyCallChanged(targetCall, targetCall.getState());
+        notifyMultiCallChanged();
+    }
+
+    public boolean canSplitFromConference(@NonNull Call childCall) {
+        Call.Details details = childCall.getDetails();
+        return details != null && details.can(Call.Details.CAPABILITY_SEPARATE_FROM_CONFERENCE);
+    }
+
+    public void splitFromConference(@NonNull Call childCall) {
+        if (canSplitFromConference(childCall)) {
+            childCall.splitFromConference();
+        }
+    }
+
+    public void disconnectSpecificCall(@NonNull Call call) {
+        if (call.getState() == Call.STATE_RINGING) {
+            call.reject(false, null);
+        } else {
+            call.disconnect();
+        }
+    }
+
+    @NonNull
+    public String resolveDisplayTitleForCall(@NonNull Context context, @NonNull Call call) {
+        if (isConferenceCall(call)) {
+            return context.getString(com.example.iphonecontacts.R.string.in_call_state_conference);
+        }
+        Call.Details details = call.getDetails();
+        Uri handle = details != null ? details.getHandle() : null;
+        String rawNumber = handle != null && handle.getSchemeSpecificPart() != null
+                ? handle.getSchemeSpecificPart()
+                : "";
+        if (!TextUtils.isEmpty(rawNumber)) {
+            CachedCaller cached = callerCache.get(rawNumber);
+            if (cached != null && !TextUtils.isEmpty(cached.name)) {
+                return cached.name;
+            }
+        }
+        String cnapName = details != null && details.getCallerDisplayName() != null
+                ? details.getCallerDisplayName()
+                : "";
+        if (!TextUtils.isEmpty(cnapName)) {
+            return cnapName;
+        }
+        String formatted = PhoneFormatUtils.formatPhoneDisplay(rawNumber);
+        return !TextUtils.isEmpty(formatted) ? formatted : "Unknown";
+    }
+
     private void syncFlashForState(int state) {
         if (state == Call.STATE_RINGING && incomingCall && !flashStoppedForCurrentCall && appContext != null) {
             FlashCallController.getInstance().startFlashing(appContext);
@@ -311,27 +576,71 @@ public final class CallManager {
         });
     }
 
+    private void notifyMultiCallChanged() {
+        mainHandler.post(() -> {
+            if (listener != null) {
+                listener.onMultiCallChanged();
+            }
+        });
+    }
+
     private void resolveCallerInfo(@NonNull Context appContext, @NonNull Call call) {
         Call.Details details = call.getDetails();
         Uri handle = details != null ? details.getHandle() : null;
-        String rawNumber = handle != null ? handle.getSchemeSpecificPart() : "";
-        String cnapName = details != null ? details.getCallerDisplayName() : "";
+        String rawNumber = handle != null && handle.getSchemeSpecificPart() != null
+                ? handle.getSchemeSpecificPart()
+                : "";
+        String cnapName = details != null && details.getCallerDisplayName() != null
+                ? details.getCallerDisplayName()
+                : "";
 
         String formatted = PhoneFormatUtils.formatPhoneDisplay(rawNumber);
-        callerName = !TextUtils.isEmpty(cnapName)
-                ? cnapName
-                : (!TextUtils.isEmpty(formatted) ? formatted : "Unknown");
-        callerLabel = "mobile";
-        callerPhotoUri = null;
-        postCallerInfo();
+        String resolvedSim = resolveSimLabel(appContext, details);
+        boolean sameCallAndNumber = (call == resolvedCall) && TextUtils.equals(rawNumber, resolvedRawNumber);
+
+        if (sameCallAndNumber) {
+            if (!TextUtils.isEmpty(resolvedSim)) {
+                callerSimLabel = resolvedSim;
+            }
+            if (!TextUtils.isEmpty(formatted) && TextUtils.isEmpty(callerPhoneNumber)) {
+                callerPhoneNumber = formatted;
+            }
+            if (hasResolvedLookup) {
+                return;
+            }
+        } else {
+            resolvedCall = call;
+            resolvedRawNumber = rawNumber;
+            hasResolvedLookup = false;
+
+            CachedCaller cached = !TextUtils.isEmpty(rawNumber) ? callerCache.get(rawNumber) : null;
+            if (cached != null) {
+                callerName = cached.name;
+                callerLabel = cached.label;
+                callerPhotoUri = cached.photoUri;
+            } else {
+                callerName = !TextUtils.isEmpty(cnapName)
+                        ? cnapName
+                        : (!TextUtils.isEmpty(formatted) ? formatted : "Unknown");
+                callerLabel = "mobile";
+                callerPhotoUri = null;
+            }
+            callerPhoneNumber = !TextUtils.isEmpty(formatted) ? formatted : "";
+            callerSimLabel = resolvedSim;
+            postCallerInfo();
+        }
 
         if (TextUtils.isEmpty(rawNumber) || !PermissionHelper.hasReadContacts(appContext)) {
+            hasResolvedLookup = true;
             return;
         }
 
+        final String fallbackName = !TextUtils.isEmpty(cnapName)
+                ? cnapName
+                : (!TextUtils.isEmpty(formatted) ? formatted : "Unknown");
         lookupExecutor.execute(() -> {
-            String resolvedName = callerName;
-            String resolvedLabel = callerLabel;
+            String resolvedName = fallbackName;
+            String resolvedLabel = "mobile";
             String resolvedPhoto = null;
             Uri lookupUri = Uri.withAppendedPath(
                     ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
@@ -361,6 +670,11 @@ public final class CallManager {
             } catch (Exception ignored) {
             }
 
+            callerCache.put(rawNumber, new CachedCaller(resolvedName, resolvedLabel, resolvedPhoto));
+            if (call != currentCall) {
+                return;
+            }
+            hasResolvedLookup = true;
             callerName = resolvedName;
             callerLabel = resolvedLabel;
             callerPhotoUri = resolvedPhoto;
@@ -368,10 +682,42 @@ public final class CallManager {
         });
     }
 
+    @NonNull
+    private String resolveSimLabel(@NonNull Context context, @Nullable Call.Details details) {
+        if (details == null) {
+            return "";
+        }
+        PhoneAccountHandle accountHandle = details.getAccountHandle();
+        if (accountHandle == null) {
+            return "";
+        }
+        try {
+            TelecomManager tm = context.getSystemService(TelecomManager.class);
+            if (tm != null) {
+                PhoneAccount account = tm.getPhoneAccount(accountHandle);
+                if (account != null) {
+                    if (!TextUtils.isEmpty(account.getLabel())) {
+                        return account.getLabel().toString();
+                    }
+                    if (!TextUtils.isEmpty(account.getShortDescription())) {
+                        return account.getShortDescription().toString();
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
     private void postCallerInfo() {
         mainHandler.post(() -> {
             if (listener != null) {
-                listener.onCallerInfoResolved(callerName, callerLabel, callerPhotoUri);
+                listener.onCallerInfoResolved(
+                        callerName,
+                        callerLabel,
+                        callerPhotoUri,
+                        callerPhoneNumber,
+                        callerSimLabel);
             }
         });
     }

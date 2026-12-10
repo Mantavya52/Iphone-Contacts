@@ -4,7 +4,8 @@
     android:id="@+id/settings_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ios_bg_grouped">
+    android:background="@color/ios_bg_grouped"
+    android:paddingVertical="15dp">
 
     <!-- Scrollable Liquid Glass Settings List -->
     <ScrollView
@@ -301,6 +302,16 @@
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
 
+                    <TextView
+                        android:id="@+id/tv_current_customize_call"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/ios_text_secondary"
+                        android:textSize="14sp" />
+
                     <ImageView
                         android:layout_width="14dp"
                         android:layout_height="14dp"
@@ -344,6 +355,16 @@
                         android:text="@string/settings_call_theme"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/tv_current_call_theme"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/ios_text_secondary"
+                        android:textSize="14sp" />
 
                     <ImageView
                         android:layout_width="14dp"

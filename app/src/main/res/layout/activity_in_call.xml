@@ -33,54 +33,21 @@
         android:scaleType="centerCrop"
         android:visibility="gone" />
 
-    <!-- Top Caller Header (Status/Label + Name + Optional Avatar) -->
-    <LinearLayout
+    <!-- Top Caller Header (Dynamic Caller Display Info Layout) -->
+    <FrameLayout
         android:id="@+id/in_call_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:paddingHorizontal="24dp"
         android:paddingTop="56dp">
 
-        <ImageView
-            android:id="@+id/iv_call_caller_photo"
-            android:layout_width="86dp"
-            android:layout_height="86dp"
-            android:layout_marginBottom="14dp"
-            android:contentDescription="@null"
-            android:scaleType="centerCrop"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/tv_call_status_or_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:letterSpacing="0.02"
-            android:shadowColor="#80000000"
-            android:shadowDy="1"
-            android:shadowRadius="4"
-            android:text="mobile"
-            android:textColor="#D9FFFFFF"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/tv_call_caller_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:letterSpacing="-0.02"
-            android:maxLines="2"
-            android:shadowColor="#80000000"
-            android:shadowDy="2"
-            android:shadowRadius="6"
-            android:textColor="@color/white"
-            android:textSize="32sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        <include
+            android:id="@+id/in_call_display_stage"
+            layout="@layout/view_caller_display_stage" />
+    </FrameLayout>
 
     <!-- INCOMING CALL CONTROLS (Photo 1: 2-Button Style / Photo 2: Slide to Answer) -->
     <LinearLayout
@@ -262,7 +229,7 @@
 
     </LinearLayout>
 
-    <!-- ONGOING / DIALING CALL CONTROLS (Photo 3) -->
+    <!-- ONGOING / DIALING CALL CONTROLS (Customizable Default / Enlarge / Classic / Sleek / Compact + LED Border) -->
     <LinearLayout
         android:id="@+id/layout_ongoing_controls"
         android:layout_width="match_parent"
@@ -276,232 +243,20 @@
         android:paddingBottom="40dp"
         android:visibility="gone">
 
-        <!-- Row 1: Speaker, FaceTime, Mute -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="22dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:id="@+id/btn_call_speaker"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:background="@drawable/bg_detail_circle"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:id="@+id/iv_call_speaker"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/in_call_speaker"
-                        android:src="@drawable/ic_speaker"
-                        app:tint="@color/white" />
-                </FrameLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/in_call_speaker"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:id="@+id/btn_call_facetime"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:alpha="0.55"
-                    android:background="@drawable/bg_detail_circle"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/in_call_facetime"
-                        android:src="@drawable/ic_video"
-                        app:tint="@color/white" />
-                </FrameLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:alpha="0.7"
-                    android:text="@string/in_call_facetime"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:id="@+id/btn_call_mute"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:background="@drawable/bg_detail_circle"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:id="@+id/iv_call_mute"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/in_call_mute"
-                        android:src="@drawable/ic_mute"
-                        app:tint="@color/white" />
-                </FrameLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/in_call_mute"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Row 2: Hold/More, End, Keypad -->
-        <LinearLayout
+        <com.example.iphonecontacts.ui.call.CallerButtonsStageView
+            android:id="@+id/caller_buttons_stage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipChildren="false"
-            android:clipToPadding="false"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:id="@+id/btn_call_hold"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:background="@drawable/bg_detail_circle"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:id="@+id/iv_call_hold"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/in_call_more"
-                        android:src="@drawable/ic_more_dots"
-                        app:tint="@color/white" />
-                </FrameLayout>
-
-                <TextView
-                    android:id="@+id/tv_call_hold_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/in_call_more"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:id="@+id/btn_call_end"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:id="@+id/iv_call_end"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/in_call_end"
-                        android:scaleType="fitCenter" />
-                </FrameLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/in_call_end"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:id="@+id/btn_call_keypad"
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:background="@drawable/bg_detail_circle"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/in_call_keypad"
-                        android:src="@drawable/ic_keypad"
-                        app:tint="@color/white" />
-                </FrameLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/in_call_keypad"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </LinearLayout>
+            android:clipToPadding="false" />
     </LinearLayout>
+
+    <!-- Custom Call Theme Stage (Incoming & Outgoing/Ongoing) -->
+    <com.example.iphonecontacts.ui.call.CallThemeStageView
+        android:id="@+id/call_theme_stage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
 
     <!-- IN-CALL DTMF KEYPAD OVERLAY -->
     <LinearLayout
@@ -509,8 +264,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
+        android:clickable="true"
         android:clipChildren="false"
         android:clipToPadding="false"
+        android:elevation="24dp"
+        android:focusable="true"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingHorizontal="28dp"

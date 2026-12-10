@@ -3,6 +3,12 @@ package com.example.iphonecontacts.ui.call;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.SweepGradient;
+import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -41,6 +47,16 @@ public class SlideToAnswerView extends FrameLayout {
     private boolean isDragging = false;
     private boolean completed = false;
     private int trackPaddingPx;
+    private boolean neonLedBorder = false;
+    private float ledPhase = 0f;
+    @Nullable
+    private SweepGradient ledShader;
+    private int lastLedW = -1;
+    private int lastLedH = -1;
+    private final Matrix ledMatrix = new Matrix();
+    private final Paint ledGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ledStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF ledRect = new RectF();
 
     public SlideToAnswerView(@NonNull Context context) {
         this(context, null);
@@ -93,6 +109,105 @@ public class SlideToAnswerView extends FrameLayout {
         this.slideCompleteListener = listener;
     }
 
+    public void setPastelStyle(boolean pastel) {
+        if (pastel) {
+            setCustomTrackStyle(0x66FFFFFF, 0x88FFFFFF, 0xFFFFFFFF, 0xFF22222A, false);
+            labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        } else {
+            setBackgroundResource(R.drawable.bg_slide_to_answer_track);
+            thumbView.setBackgroundResource(R.drawable.bg_slide_thumb_white);
+            labelView.setText(R.string.slide_to_answer);
+            labelView.setTextColor(0xD9FFFFFF);
+            labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+        }
+    }
+
+    public void setCustomTrackStyle(
+            int trackColor,
+            int strokeColor,
+            int thumbColor,
+            int labelColor,
+            boolean uppercaseLabel) {
+        float density = getResources().getDisplayMetrics().density;
+        GradientDrawable track = new GradientDrawable();
+        track.setShape(GradientDrawable.RECTANGLE);
+        track.setCornerRadius(100f * density);
+        track.setColor(trackColor);
+        if (strokeColor != 0) {
+            track.setStroke(Math.max(1, Math.round(1.2f * density)), strokeColor);
+        }
+        setBackground(track);
+
+        GradientDrawable thumb = new GradientDrawable();
+        thumb.setShape(GradientDrawable.OVAL);
+        thumb.setColor(thumbColor);
+        thumbView.setBackground(thumb);
+
+        String base = getContext().getString(R.string.slide_to_answer);
+        labelView.setText(uppercaseLabel ? base.toUpperCase(java.util.Locale.getDefault()) : base);
+        labelView.setTextColor(labelColor);
+    }
+
+    public void setLabelTextSizeSp(float sp) {
+        labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+    }
+
+    public void setNeonLedBorder(boolean enabled) {
+        if (this.neonLedBorder != enabled) {
+            this.neonLedBorder = enabled;
+            setWillNotDraw(!enabled);
+            invalidate();
+        }
+    }
+
+    public void setLedPhase(float degrees) {
+        this.ledPhase = degrees;
+        if (neonLedBorder) {
+            invalidate();
+        }
+    }
+
+    @Override
+    protected void onDraw(@NonNull Canvas canvas) {
+        super.onDraw(canvas);
+        if (!neonLedBorder) {
+            return;
+        }
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (ledShader == null || w != lastLedW || h != lastLedH) {
+            lastLedW = w;
+            lastLedH = h;
+            ledShader = new SweepGradient(
+                    w * 0.5f, h * 0.5f,
+                    new int[]{0xFF00E5FF, 0xFF7B61FF, 0xFFF725B8, 0xFF00E5FF},
+                    null);
+            ledGlowPaint.setStyle(Paint.Style.STROKE);
+            ledStrokePaint.setStyle(Paint.Style.STROKE);
+        }
+        float density = getResources().getDisplayMetrics().density;
+        float strokePx = Math.max(2f, 2.5f * density);
+        float inset = strokePx * 1.05f;
+        ledRect.set(inset, inset, w - inset, h - inset);
+        float cr = Math.max(1f, (h - inset * 2f) * 0.5f);
+
+        ledMatrix.setRotate(ledPhase, w * 0.5f, h * 0.5f);
+        ledShader.setLocalMatrix(ledMatrix);
+
+        ledGlowPaint.setShader(ledShader);
+        ledGlowPaint.setAlpha(95);
+        ledGlowPaint.setStrokeWidth(strokePx * 2.1f);
+        canvas.drawRoundRect(ledRect, cr, cr, ledGlowPaint);
+
+        ledStrokePaint.setShader(ledShader);
+        ledStrokePaint.setAlpha(255);
+        ledStrokePaint.setStrokeWidth(strokePx);
+        canvas.drawRoundRect(ledRect, cr, cr, ledStrokePaint);
+    }
+
     public void reset() {
         completed = false;
         isDragging = false;
@@ -102,33 +217,45 @@ public class SlideToAnswerView extends FrameLayout {
     }
 
     @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int h = MeasureSpec.getSize(heightMeasureSpec);
+        if (h > 0 && MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            syncChildSizesForHeight(h);
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    }
+
+    @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         if (h > 0) {
-            float density = getResources().getDisplayMetrics().density;
-            int pad = Math.max(Math.round(4f * density), h / 14);
-            trackPaddingPx = pad;
-            int thumbSize = Math.max(1, h - pad * 2);
-            LayoutParams lp = (LayoutParams) thumbView.getLayoutParams();
-            if (lp.width != thumbSize || lp.height != thumbSize || lp.getMarginStart() != pad) {
-                lp.width = thumbSize;
-                lp.height = thumbSize;
-                lp.setMarginStart(pad);
-                thumbView.setLayoutParams(lp);
-            }
-            int iconSize = Math.max(1, Math.round(thumbSize * 0.44f));
-            LayoutParams iconLp = (LayoutParams) thumbIcon.getLayoutParams();
-            if (iconLp.width != iconSize || iconLp.height != iconSize) {
-                iconLp.width = iconSize;
-                iconLp.height = iconSize;
-                thumbIcon.setLayoutParams(iconLp);
-            }
-            LayoutParams labelLp = (LayoutParams) labelView.getLayoutParams();
-            int labelOffset = Math.round(thumbSize * 0.48f);
-            if (labelLp.getMarginStart() != labelOffset) {
-                labelLp.setMarginStart(labelOffset);
-                labelView.setLayoutParams(labelLp);
-            }
+            syncChildSizesForHeight(h);
+        }
+    }
+
+    private void syncChildSizesForHeight(int h) {
+        int pad = Math.max(2, Math.round(h * 0.085f));
+        trackPaddingPx = pad;
+        int thumbSize = Math.max(1, h - pad * 2);
+        LayoutParams lp = (LayoutParams) thumbView.getLayoutParams();
+        if (lp.width != thumbSize || lp.height != thumbSize || lp.getMarginStart() != pad) {
+            lp.width = thumbSize;
+            lp.height = thumbSize;
+            lp.setMarginStart(pad);
+            thumbView.setLayoutParams(lp);
+        }
+        int iconSize = Math.max(1, Math.round(thumbSize * 0.44f));
+        LayoutParams iconLp = (LayoutParams) thumbIcon.getLayoutParams();
+        if (iconLp.width != iconSize || iconLp.height != iconSize) {
+            iconLp.width = iconSize;
+            iconLp.height = iconSize;
+            thumbIcon.setLayoutParams(iconLp);
+        }
+        LayoutParams labelLp = (LayoutParams) labelView.getLayoutParams();
+        int labelOffset = Math.round(thumbSize * 0.48f);
+        if (labelLp.getMarginStart() != labelOffset) {
+            labelLp.setMarginStart(labelOffset);
+            labelView.setLayoutParams(labelLp);
         }
     }
 

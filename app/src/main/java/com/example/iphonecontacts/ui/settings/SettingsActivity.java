@@ -20,6 +20,8 @@ import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.call.FlashCallController;
 import com.example.iphonecontacts.databinding.ActivitySettingsBinding;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
+import com.example.iphonecontacts.util.CallThemeCatalog;
+import com.example.iphonecontacts.util.CallerDisplayConfig;
 import com.example.iphonecontacts.util.IosAnimHelper;
 
 /**
@@ -128,13 +130,17 @@ public class SettingsActivity extends AppCompatActivity {
             IosAnimHelper.applyOpenTransition(this);
         });
 
-        // 6. Customize Call (placeholder page)
-        binding.rowSettingsCustomizeCall.setOnClickListener(v -> openSectionPage(
-                R.string.settings_customize_call, R.drawable.ic_customize_call));
+        // 6. Customize Call
+        binding.rowSettingsCustomizeCall.setOnClickListener(v -> {
+            childSettingsLauncher.launch(new Intent(this, CustomizeCallActivity.class));
+            IosAnimHelper.applyOpenTransition(this);
+        });
 
-        // 7. Call Theme (placeholder page)
-        binding.rowSettingsCallTheme.setOnClickListener(v -> openSectionPage(
-                R.string.settings_call_theme, R.drawable.ic_call_theme));
+        // 7. Call Theme
+        binding.rowSettingsCallTheme.setOnClickListener(v -> {
+            childSettingsLauncher.launch(new Intent(this, CallThemeActivity.class));
+            IosAnimHelper.applyOpenTransition(this);
+        });
 
         // 8. Other (placeholder page)
         binding.rowSettingsOther.setOnClickListener(v -> openSectionPage(
@@ -166,6 +172,10 @@ public class SettingsActivity extends AppCompatActivity {
         }
         ButtonStyleHelper.ButtonStyle savedStyle = ButtonStyleHelper.getSavedStyle(this);
         binding.tvCurrentButtonStyle.setText(savedStyle.titleRes);
+        CallerDisplayConfig displayConfig = ButtonStyleHelper.getCallerDisplayConfig(this);
+        binding.tvCurrentCustomizeCall.setText(displayConfig.style.titleRes);
+        CallThemeCatalog.CallThemeOption callTheme = CallThemeCatalog.getSavedCallTheme(this);
+        binding.tvCurrentCallTheme.setText(callTheme.titleRes);
         updateThemeUi(ButtonStyleHelper.isDarkThemeActive(this));
         syncFlashToggleState();
     }

@@ -194,4 +194,82 @@
     <string name="led_choose">CHOOSE</string>
     <string name="led_preview_off_badge">LED Light Off</string>
     <string name="led_full_preview_close">Close</string>
+
+    <!-- Customize Call -> Caller Display Info -->
+    <string name="customize_call_title">Customize Call</string>
+    <string name="customize_call_subtitle">Personalize caller display info &amp; call layout</string>
+    <string name="caller_display_section_title">Caller Display Info</string>
+    <string name="caller_display_apple">Apple</string>
+    <string name="caller_display_minimal">Minimal</string>
+    <string name="caller_display_horizon">Horizon</string>
+    <string name="caller_display_simple">Simple</string>
+    <string name="caller_display_compact">Compact</string>
+    <string name="caller_display_blueberry">Blueberry</string>
+    <string name="caller_display_sample_name">James Bond</string>
+    <string name="caller_display_sample_number">0123 456 789</string>
+    <string name="caller_display_sample_status">Incoming Call</string>
+    <string name="caller_display_sim_fallback">Sim Card</string>
+    <string name="caller_display_toggle_photo">Show Caller Photo</string>
+    <string name="caller_display_toggle_number">Show Phone Number</string>
+    <string name="caller_display_toggle_sim">Show SIM Label</string>
+    <string name="caller_display_applied_toast">Caller display style applied</string>
+
+    <!-- Customize Call -> Caller Buttons -->
+    <string name="caller_buttons_section_title">Caller Buttons</string>
+    <string name="caller_buttons_default">Default</string>
+    <string name="caller_buttons_enlarge">Enlarge</string>
+    <string name="caller_buttons_classic">Classic</string>
+    <string name="caller_buttons_sleek">Sleek</string>
+    <string name="caller_buttons_compact">Compact</string>
+    <string name="caller_buttons_toggle_led_border">Button LED Border</string>
+    <string name="caller_buttons_toggle_led_border_sub">Animated LED border around call buttons</string>
+    <string name="caller_buttons_applied_toast">Caller buttons style applied</string>
+    <string name="in_call_manage">Manage</string>
+    <string name="in_call_add">Add</string>
+    <string name="in_call_merge">Merge</string>
+    <string name="in_call_add_call_title">Add Call</string>
+    <string name="in_call_add_call_hint">Enter phone number</string>
+    <string name="in_call_add_call_btn">Call</string>
+    <string name="in_call_add_call_contacts">Contacts</string>
+    <string name="in_call_manage_calls_title">Manage Calls</string>
+    <string name="in_call_manage_swap">Switch</string>
+    <string name="in_call_manage_split">Split</string>
+    <string name="in_call_manage_hold">Hold</string>
+    <string name="in_call_manage_resume">Resume</string>
+    <string name="in_call_manage_end">End</string>
+    <string name="in_call_merge_unavailable">No calls available to merge</string>
+    <string name="in_call_state_active">Active</string>
+    <string name="in_call_state_holding">On Hold</string>
+    <string name="in_call_state_dialing">Calling…</string>
+    <string name="in_call_state_conference">Conference</string>
+
+    <!-- Call Theme -->
+    <string name="call_theme_title">Call Theme</string>
+    <string name="call_theme_subtitle">Choose a call theme for incoming &amp; outgoing calls</string>
+    <string name="call_theme_preview_title">Theme Preview</string>
+    <string name="call_theme_tab_incoming">Incoming</string>
+    <string name="call_theme_tab_outgoing">Outgoing</string>
+    <string name="call_theme_apply">Apply Theme</string>
+    <string name="call_theme_applied">Applied</string>
+    <string name="call_theme_applied_toast">Call theme applied</string>
+    <string name="call_theme_dismiss">Dismiss</string>
+    <string name="call_theme_sample_name">Bellamy Black</string>
+    <string name="call_theme_sample_number">+91 98765 43210</string>
+    <string name="call_theme_default">Default</string>
+    <string name="call_theme_crimson_hexagon">Crimson Glow</string>
+    <string name="call_theme_noir_wave">Noir Wave</string>
+    <string name="call_theme_sunny_arc">Sunny Arc</string>
+    <string name="call_theme_prism_mosaic">Prism Mosaic</string>
+    <string name="call_theme_scarlet_ripple">Scarlet Ripple</string>
+    <string name="call_theme_honeycomb_white">Honeycomb</string>
+    <string name="call_theme_pastel_bloom">Pastel Bloom</string>
+    <string name="call_theme_orbital_dark">Neon Orbit</string>
+    <string name="call_theme_frosted_glass">Frosted Glass</string>
+    <string name="call_theme_neumorphic_white">Soft Sculpt</string>
+    <string name="call_theme_midnight_glass">Midnight Glass</string>
+    <string name="call_theme_amber_horizon">Amber Hex</string>
+    <string name="call_theme_white_side_dock">Pure Dock</string>
+    <string name="call_theme_neon_cyber">Cyber Trail</string>
+    <string name="call_theme_rainbow_bloom">Flora Glow</string>
+    <string name="call_theme_amoled_pure">Pitch Dark</string>
 </resources>
