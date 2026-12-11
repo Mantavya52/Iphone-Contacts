@@ -1,6 +1,7 @@
 package com.example.iphonecontacts.ui.settings;
 
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.Toast;
 
@@ -26,6 +27,8 @@ import com.example.iphonecontacts.util.WallpaperCatalog;
 public class WallpaperPreviewActivity extends AppCompatActivity {
 
     public static final String EXTRA_WALLPAPER_ID = "extra_wallpaper_id";
+    public static final String EXTRA_WALLPAPER_TITLE = "extra_wallpaper_title";
+    public static final String EXTRA_WALLPAPER_URL = "extra_wallpaper_url";
     public static final String EXTRA_IS_INCOMING = "extra_is_incoming";
 
     private ActivityWallpaperPreviewBinding binding;
@@ -45,8 +48,17 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
         binding = ActivityWallpaperPreviewBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        previewWallpaper = WallpaperCatalog.WallpaperOption.fromId(
-                getIntent().getStringExtra(EXTRA_WALLPAPER_ID));
+        String wpId = getIntent().getStringExtra(EXTRA_WALLPAPER_ID);
+        String wpTitle = getIntent().getStringExtra(EXTRA_WALLPAPER_TITLE);
+        String wpUrl = getIntent().getStringExtra(EXTRA_WALLPAPER_URL);
+        if (TextUtils.isEmpty(wpId) || WallpaperCatalog.WallpaperOption.DEFAULT_ID.equals(wpId)) {
+            previewWallpaper = WallpaperCatalog.WallpaperOption.DEFAULT;
+        } else {
+            String safeTitle = !TextUtils.isEmpty(wpTitle)
+                    ? wpTitle
+                    : getString(R.string.wallpaper_screen_title);
+            previewWallpaper = new WallpaperCatalog.WallpaperOption(wpId, safeTitle, safeTitle, wpUrl);
+        }
         isIncomingPreview = getIntent().getBooleanExtra(EXTRA_IS_INCOMING, true);
 
         setupInsets();
@@ -89,7 +101,7 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
                 binding.viewWallpaperPreviewScrim,
                 previewWallpaper);
 
-        binding.tvPreviewWallpaperName.setText(previewWallpaper.titleRes);
+        binding.tvPreviewWallpaperName.setText(previewWallpaper.title);
         binding.tvWallpaperPreviewHeaderTitle.setText(
                 isIncomingPreview
                         ? R.string.wallpaper_preview_incoming_title
@@ -134,7 +146,7 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
 
         WallpaperCatalog.WallpaperOption currentlyApplied =
                 WallpaperCatalog.getSavedWallpaper(this, isIncomingPreview);
-        boolean alreadyApplied = currentlyApplied == previewWallpaper;
+        boolean alreadyApplied = currentlyApplied.id.equals(previewWallpaper.id);
         binding.badgeWallpaperPreviewApplied.setVisibility(alreadyApplied ? View.VISIBLE : View.GONE);
         binding.btnApplyWallpaper.setText(
                 alreadyApplied ? R.string.wallpaper_applied : R.string.wallpaper_apply);

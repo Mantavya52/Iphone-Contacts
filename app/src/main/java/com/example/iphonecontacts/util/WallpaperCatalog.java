@@ -1,14 +1,13 @@
 package com.example.iphonecontacts.util;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.ImageView;
 
-import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
@@ -24,52 +23,43 @@ import com.example.iphonecontacts.R;
  */
 public final class WallpaperCatalog {
 
+    private static final String KEY_INCOMING_WALLPAPER_TITLE = "incoming_call_wallpaper_title";
+    private static final String KEY_OUTGOING_WALLPAPER_TITLE = "outgoing_call_wallpaper_title";
+
     /**
-     * Stable wallpaper identifiers mapped to drawable and title resources so persisted
-     * selections remain valid across builds even if Android resource IDs change.
+     * Represents either the built-in Liquid Glass default backdrop or a remote wallpaper
+     * received from the content API.
      */
-    public enum WallpaperOption {
-        DEFAULT("default", R.string.wallpaper_default, 0),
-        WALLPAPER_01("wallpaper_01", R.string.wallpaper_01, R.drawable.wallpaper_01),
-        WALLPAPER_02("wallpaper_02", R.string.wallpaper_02, R.drawable.wallpaper_02),
-        WALLPAPER_03("wallpaper_03", R.string.wallpaper_03, R.drawable.wallpaper_03),
-        WALLPAPER_04("wallpaper_04", R.string.wallpaper_04, R.drawable.wallpaper_04),
-        WALLPAPER_05("wallpaper_05", R.string.wallpaper_05, R.drawable.wallpaper_05),
-        WALLPAPER_06("wallpaper_06", R.string.wallpaper_06, R.drawable.wallpaper_06),
-        WALLPAPER_07("wallpaper_07", R.string.wallpaper_07, R.drawable.wallpaper_07),
-        WALLPAPER_08("wallpaper_08", R.string.wallpaper_08, R.drawable.wallpaper_08),
-        WALLPAPER_09("wallpaper_09", R.string.wallpaper_09, R.drawable.wallpaper_09),
-        WALLPAPER_10("wallpaper_10", R.string.wallpaper_10, R.drawable.wallpaper_10),
-        WALLPAPER_11("wallpaper_11", R.string.wallpaper_11, R.drawable.wallpaper_11),
-        WALLPAPER_12("wallpaper_12", R.string.wallpaper_12, R.drawable.wallpaper_12);
+    public static final class WallpaperOption {
+        public static final String DEFAULT_ID = "default";
+        public static final String CATEGORY_ALL = "All";
+
+        @NonNull
+        public static final WallpaperOption DEFAULT =
+                new WallpaperOption(DEFAULT_ID, "Liquid Glass", CATEGORY_ALL, null);
 
         @NonNull
         public final String id;
-        @StringRes
-        public final int titleRes;
-        @DrawableRes
-        public final int drawableRes;
+        @NonNull
+        public final String title;
+        @NonNull
+        public final String category;
+        @Nullable
+        public final String imageUrl;
 
-        WallpaperOption(
+        public WallpaperOption(
                 @NonNull String id,
-                @StringRes int titleRes,
-                @DrawableRes int drawableRes) {
+                @NonNull String title,
+                @NonNull String category,
+                @Nullable String imageUrl) {
             this.id = id;
-            this.titleRes = titleRes;
-            this.drawableRes = drawableRes;
+            this.title = title;
+            this.category = category;
+            this.imageUrl = imageUrl;
         }
 
-        @NonNull
-        public static WallpaperOption fromId(@Nullable String id) {
-            if (TextUtils.isEmpty(id)) {
-                return DEFAULT;
-            }
-            for (WallpaperOption option : values()) {
-                if (option.id.equals(id)) {
-                    return option;
-                }
-            }
-            return DEFAULT;
+        public boolean isDefault() {
+            return DEFAULT_ID.equals(id) || TextUtils.isEmpty(imageUrl);
         }
     }
 
@@ -78,12 +68,24 @@ public final class WallpaperCatalog {
 
     /**
      * Retrieves the persisted wallpaper for either incoming or outgoing calls.
-     * Falls back to {@link WallpaperOption#DEFAULT} when no wallpaper has been chosen.
+     * Falls back to {@link WallpaperOption#DEFAULT} when no remote wallpaper has been chosen.
      */
     @NonNull
     public static WallpaperOption getSavedWallpaper(@NonNull Context context, boolean incomingCall) {
         String savedId = ButtonStyleHelper.getSavedWallpaperId(context, incomingCall);
-        return WallpaperOption.fromId(savedId);
+        if (TextUtils.isEmpty(savedId)
+                || WallpaperOption.DEFAULT_ID.equals(savedId)
+                || !savedId.startsWith("http")) {
+            return WallpaperOption.DEFAULT;
+        }
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(ButtonStyleHelper.PREFS_NAME, Context.MODE_PRIVATE);
+        String titleKey = incomingCall ? KEY_INCOMING_WALLPAPER_TITLE : KEY_OUTGOING_WALLPAPER_TITLE;
+        String savedTitle = prefs.getString(titleKey, "");
+        if (TextUtils.isEmpty(savedTitle)) {
+            savedTitle = context.getString(R.string.wallpaper_screen_title);
+        }
+        return new WallpaperOption(savedId, savedTitle, savedTitle, savedId);
     }
 
     /**
@@ -94,6 +96,10 @@ public final class WallpaperCatalog {
             boolean incomingCall,
             @NonNull WallpaperOption option) {
         ButtonStyleHelper.saveSelectedWallpaperId(context, incomingCall, option.id);
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(ButtonStyleHelper.PREFS_NAME, Context.MODE_PRIVATE);
+        String titleKey = incomingCall ? KEY_INCOMING_WALLPAPER_TITLE : KEY_OUTGOING_WALLPAPER_TITLE;
+        prefs.edit().putString(titleKey, option.title).commit();
     }
 
     /**
@@ -105,13 +111,15 @@ public final class WallpaperCatalog {
             @NonNull WallpaperOption option,
             int maxWidthPx,
             int maxHeightPx) {
-        if (option == WallpaperOption.DEFAULT || option.drawableRes == 0) {
+        if (option.isDefault()) {
             Glide.with(imageView).clear(imageView);
             imageView.setImageResource(R.drawable.bg_wallpaper_thumb_default);
             return;
         }
         Glide.with(imageView)
-                .load(option.drawableRes)
+                .load(option.imageUrl)
+                .placeholder(R.drawable.bg_wallpaper_thumb_default)
+                .error(R.drawable.bg_wallpaper_thumb_default)
                 .override(maxWidthPx, maxHeightPx)
                 .centerCrop()
                 .transition(DrawableTransitionOptions.withCrossFade(120))
@@ -135,7 +143,7 @@ public final class WallpaperCatalog {
                 0xFF141722,
                 0x3058628E);
 
-        if (option == WallpaperOption.DEFAULT || option.drawableRes == 0) {
+        if (option.isDefault()) {
             Glide.with(wallpaperView).clear(wallpaperView);
             wallpaperView.setImageDrawable(null);
             wallpaperView.setVisibility(View.GONE);
@@ -151,7 +159,7 @@ public final class WallpaperCatalog {
         }
         // Glide downsamples automatically to the ImageView bounds, avoiding OOM on high-res assets.
         Glide.with(wallpaperView)
-                .load(option.drawableRes)
+                .load(option.imageUrl)
                 .centerCrop()
                 .dontAnimate()
                 .into(wallpaperView);

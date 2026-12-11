@@ -12,7 +12,7 @@ import com.example.iphonecontacts.databinding.ItemWallpaperCardBinding;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.WallpaperCatalog;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -25,8 +25,7 @@ public class WallpaperAdapter extends RecyclerView.Adapter<WallpaperAdapter.View
         void onWallpaperClicked(@NonNull WallpaperCatalog.WallpaperOption option);
     }
 
-    private final List<WallpaperCatalog.WallpaperOption> wallpapers =
-            Arrays.asList(WallpaperCatalog.WallpaperOption.values());
+    private final List<WallpaperCatalog.WallpaperOption> wallpapers = new ArrayList<>();
     private final OnWallpaperClickListener listener;
     private WallpaperCatalog.WallpaperOption activeWallpaper;
     private final int thumbWidthPx;
@@ -41,10 +40,17 @@ public class WallpaperAdapter extends RecyclerView.Adapter<WallpaperAdapter.View
         this.thumbWidthPx = thumbWidthPx;
         this.thumbHeightPx = thumbHeightPx;
         this.listener = listener;
+        this.wallpapers.add(WallpaperCatalog.WallpaperOption.DEFAULT);
+    }
+
+    public void setWallpapers(@NonNull List<WallpaperCatalog.WallpaperOption> items) {
+        wallpapers.clear();
+        wallpapers.addAll(items);
+        notifyDataSetChanged();
     }
 
     public void setActiveWallpaper(@NonNull WallpaperCatalog.WallpaperOption activeWallpaper) {
-        if (this.activeWallpaper != activeWallpaper) {
+        if (!this.activeWallpaper.id.equals(activeWallpaper.id)) {
             this.activeWallpaper = activeWallpaper;
             notifyDataSetChanged();
         }
@@ -61,12 +67,11 @@ public class WallpaperAdapter extends RecyclerView.Adapter<WallpaperAdapter.View
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         WallpaperCatalog.WallpaperOption option = wallpapers.get(position);
-        boolean isSelected = option == activeWallpaper;
+        boolean isSelected = option.id.equals(activeWallpaper.id);
 
         holder.binding.cardWallpaper.setBackgroundResource(
                 isSelected ? R.drawable.bg_glass_style_card_selected : R.drawable.bg_glass_list_row);
         holder.binding.badgeWallpaperApplied.setVisibility(isSelected ? View.VISIBLE : View.INVISIBLE);
-        holder.binding.tvWallpaperName.setText(option.titleRes);
 
         WallpaperCatalog.loadThumbnail(
                 holder.binding.ivWallpaperThumb,

@@ -2,7 +2,12 @@ package com.example.iphonecontacts.ui.settings;
 
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -21,21 +26,33 @@ import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.databinding.ActivityWallpaperBinding;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
+import com.example.iphonecontacts.util.WallpaperApiService;
 import com.example.iphonecontacts.util.WallpaperCatalog;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
- * Wallpaper selection screen with two independent sections (Incoming Call & Outgoing Call)
- * and a 2-column RecyclerView portrait gallery. Tapping any card opens
+ * Wallpaper selection screen with two independent sections (Incoming Call & Outgoing Call),
+ * category filter chips, and a 2-column RecyclerView portrait gallery. Tapping any card opens
  * {@link WallpaperPreviewActivity}.
  */
 public class WallpaperActivity extends AppCompatActivity {
 
     private static final String STATE_IS_INCOMING_SECTION = "state_is_incoming_section";
+    private static final String STATE_SELECTED_CATEGORY = "state_selected_category";
 
     private ActivityWallpaperBinding binding;
     private WallpaperAdapter adapter;
     private boolean isIncomingSection = true;
     private boolean wallpaperChangedInSession = false;
+    private String selectedCategory = WallpaperCatalog.WallpaperOption.CATEGORY_ALL;
+
+    private final List<WallpaperCatalog.WallpaperOption> allApiWallpapers = new ArrayList<>();
+    private final List<String> categories = new ArrayList<>();
+    private Insets lastSystemInsets = Insets.NONE;
 
     private final ActivityResultLauncher<Intent> previewLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -51,6 +68,8 @@ public class WallpaperActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
             isIncomingSection = savedInstanceState.getBoolean(STATE_IS_INCOMING_SECTION, true);
+            selectedCategory = savedInstanceState.getString(
+                    STATE_SELECTED_CATEGORY, WallpaperCatalog.WallpaperOption.CATEGORY_ALL);
         }
 
         WindowCompat.enableEdgeToEdge(getWindow());
@@ -64,8 +83,12 @@ public class WallpaperActivity extends AppCompatActivity {
         binding = ActivityWallpaperBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        categories.add(WallpaperCatalog.WallpaperOption.CATEGORY_ALL);
+
         setupInsets();
         setupGalleryAndSections();
+        renderCategoryChips();
+        loadWallpapersFromApi();
 
         IosAnimHelper.applySpringTouch(binding.btnWallpaperBack);
         IosAnimHelper.applySpringTouch(binding.cardSectionIncoming);
@@ -87,6 +110,7 @@ public class WallpaperActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putBoolean(STATE_IS_INCOMING_SECTION, isIncomingSection);
+        outState.putString(STATE_SELECTED_CATEGORY, selectedCategory);
     }
 
     @Override
@@ -97,35 +121,40 @@ public class WallpaperActivity extends AppCompatActivity {
 
     private void setupInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
-            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            lastSystemInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             float density = getResources().getDisplayMetrics().density;
             int topExtra = Math.round(4f * density);
             binding.wallpaperTopContainer.setPadding(
-                    sys.left,
-                    sys.top + topExtra,
-                    sys.right,
+                    lastSystemInsets.left,
+                    lastSystemInsets.top + topExtra,
+                    lastSystemInsets.right,
                     Math.round(8f * density));
 
-            binding.wallpaperTopContainer.post(() -> {
-                if (binding == null) {
-                    return;
-                }
-                int headerH = binding.wallpaperTopContainer.getHeight();
-                if (headerH > 0) {
-                    binding.wallpaperHeaderBlur.getLayoutParams().height = headerH;
-                    binding.wallpaperHeaderBlur.requestLayout();
-                    binding.wallpaperHeaderScrim.getLayoutParams().height =
-                            headerH + Math.round(18f * density);
-                    binding.wallpaperHeaderScrim.requestLayout();
-                    int sidePad = Math.round(12f * density);
-                    binding.rvWallpapers.setPadding(
-                            sys.left + sidePad,
-                            headerH + Math.round(6f * density),
-                            sys.right + sidePad,
-                            sys.bottom + Math.round(28f * density));
-                }
-            });
+            scheduleHeaderMetricsSync();
             return insets;
+        });
+    }
+
+    private void scheduleHeaderMetricsSync() {
+        binding.wallpaperTopContainer.post(() -> {
+            if (binding == null) {
+                return;
+            }
+            float density = getResources().getDisplayMetrics().density;
+            int headerH = binding.wallpaperTopContainer.getHeight();
+            if (headerH > 0) {
+                binding.wallpaperHeaderBlur.getLayoutParams().height = headerH;
+                binding.wallpaperHeaderBlur.requestLayout();
+                binding.wallpaperHeaderScrim.getLayoutParams().height =
+                        headerH + Math.round(18f * density);
+                binding.wallpaperHeaderScrim.requestLayout();
+                int sidePad = Math.round(12f * density);
+                binding.rvWallpapers.setPadding(
+                        lastSystemInsets.left + sidePad,
+                        headerH + Math.round(6f * density),
+                        lastSystemInsets.right + sidePad,
+                        lastSystemInsets.bottom + Math.round(28f * density));
+            }
         });
     }
 
@@ -145,6 +174,110 @@ public class WallpaperActivity extends AppCompatActivity {
         LiquidGlassHelper.attachScrollGlassScrim(binding.rvWallpapers, binding.wallpaperHeaderScrim);
 
         refreshSelections();
+    }
+
+    private void loadWallpapersFromApi() {
+        binding.progressWallpapers.setVisibility(View.VISIBLE);
+        WallpaperApiService.fetchWallpapers(new WallpaperApiService.Callback() {
+            @Override
+            public void onSuccess(@NonNull WallpaperApiService.ApiResult result) {
+                if (binding == null || isFinishing() || isDestroyed()) {
+                    return;
+                }
+                binding.progressWallpapers.setVisibility(View.GONE);
+                allApiWallpapers.clear();
+                allApiWallpapers.addAll(result.wallpapers);
+
+                categories.clear();
+                categories.addAll(result.categories);
+                if (!categories.contains(selectedCategory)) {
+                    selectedCategory = WallpaperCatalog.WallpaperOption.CATEGORY_ALL;
+                }
+
+                renderCategoryChips();
+                applyCategoryFilter();
+                scheduleHeaderMetricsSync();
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+                if (binding == null || isFinishing() || isDestroyed()) {
+                    return;
+                }
+                binding.progressWallpapers.setVisibility(View.GONE);
+                applyCategoryFilter();
+                Toast.makeText(
+                        WallpaperActivity.this,
+                        "Could not load wallpapers: " + message,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void renderCategoryChips() {
+        binding.layoutWallpaperCategories.removeAllViews();
+        float density = getResources().getDisplayMetrics().density;
+        int horizPad = Math.round(14f * density);
+        int vertPad = Math.round(7f * density);
+        int gap = Math.round(8f * density);
+
+        int white = ContextCompat.getColor(this, R.color.white);
+        int textPrimary = ContextCompat.getColor(this, R.color.ios_text_primary);
+
+        for (String category : categories) {
+            boolean isSelected = category.equals(selectedCategory);
+            TextView chip = new TextView(this);
+            chip.setText(category);
+            chip.setTextSize(13f);
+            chip.setPadding(horizPad, vertPad, horizPad, vertPad);
+            chip.setBackgroundResource(isSelected
+                    ? R.drawable.bg_glass_primary_pill
+                    : R.drawable.bg_header_pill);
+            chip.setTextColor(isSelected ? white : textPrimary);
+            chip.setTypeface(null, isSelected ? Typeface.BOLD : Typeface.NORMAL);
+            chip.setClickable(true);
+            chip.setFocusable(true);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(gap);
+            chip.setLayoutParams(lp);
+
+            IosAnimHelper.applySpringTouch(chip);
+            chip.setOnClickListener(v -> {
+                if (!category.equals(selectedCategory)) {
+                    selectedCategory = category;
+                    renderCategoryChips();
+                    applyCategoryFilter();
+                    binding.rvWallpapers.scrollToPosition(0);
+                }
+            });
+
+            binding.layoutWallpaperCategories.addView(chip);
+        }
+    }
+
+    private void applyCategoryFilter() {
+        List<WallpaperCatalog.WallpaperOption> filtered = new ArrayList<>();
+        // Always keep Liquid Glass (Default) as the first card.
+        filtered.add(WallpaperCatalog.WallpaperOption.DEFAULT);
+
+        if (WallpaperCatalog.WallpaperOption.CATEGORY_ALL.equals(selectedCategory)) {
+            Set<String> seenUrls = new HashSet<>();
+            for (WallpaperCatalog.WallpaperOption item : allApiWallpapers) {
+                if (seenUrls.add(item.id)) {
+                    filtered.add(item);
+                }
+            }
+        } else {
+            for (WallpaperCatalog.WallpaperOption item : allApiWallpapers) {
+                if (selectedCategory.equals(item.category)) {
+                    filtered.add(item);
+                }
+            }
+        }
+        adapter.setWallpapers(filtered);
     }
 
     private void switchSection(boolean incoming) {
@@ -169,8 +302,8 @@ public class WallpaperActivity extends AppCompatActivity {
         WallpaperCatalog.loadThumbnail(binding.ivIncomingSectionThumb, incomingSaved, miniW, miniH);
         WallpaperCatalog.loadThumbnail(binding.ivOutgoingSectionThumb, outgoingSaved, miniW, miniH);
 
-        binding.tvIncomingSectionValue.setText(incomingSaved.titleRes);
-        binding.tvOutgoingSectionValue.setText(outgoingSaved.titleRes);
+        binding.tvIncomingSectionValue.setText(incomingSaved.title);
+        binding.tvOutgoingSectionValue.setText(outgoingSaved.title);
 
         int blue = ContextCompat.getColor(this, R.color.ios_blue);
         int secondary = ContextCompat.getColor(this, R.color.ios_text_secondary);
@@ -191,6 +324,8 @@ public class WallpaperActivity extends AppCompatActivity {
     private void openWallpaperPreview(@NonNull WallpaperCatalog.WallpaperOption option) {
         Intent intent = new Intent(this, WallpaperPreviewActivity.class);
         intent.putExtra(WallpaperPreviewActivity.EXTRA_WALLPAPER_ID, option.id);
+        intent.putExtra(WallpaperPreviewActivity.EXTRA_WALLPAPER_TITLE, option.title);
+        intent.putExtra(WallpaperPreviewActivity.EXTRA_WALLPAPER_URL, option.imageUrl);
         intent.putExtra(WallpaperPreviewActivity.EXTRA_IS_INCOMING, isIncomingSection);
         previewLauncher.launch(intent);
         IosAnimHelper.applyOpenTransition(this);
