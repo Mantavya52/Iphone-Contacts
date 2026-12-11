@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/context_menu_scrim"
     android:layout_width="match_parent"
@@ -9,6 +9,17 @@
     android:elevation="14dp"
     android:focusable="true"
     android:visibility="gone">
+
+    <RelativeLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
     <!-- Floating highlighted copy of the long-clicked Recent row -->
     <FrameLayout
@@ -28,10 +39,10 @@
     <!-- iOS 26 Liquid Glass Long-Click Context Menu / Submenu Popover -->
     <LinearLayout
         android:id="@+id/context_menu_card"
-        android:layout_width="244dp"
+        android:layout_width="@dimen/ios_popover_width"
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"
-        android:layout_marginEnd="16dp"
+        android:layout_marginEnd="@dimen/ios_screen_horizontal_padding"
         android:background="@drawable/bg_popover_card"
         android:clickable="true"
         android:clipToOutline="true"
@@ -489,5 +500,6 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+    </RelativeLayout>
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

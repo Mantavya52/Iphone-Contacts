@@ -412,6 +412,18 @@ public class CallThemeStageView extends FrameLayout {
         }
     }
 
+    private int getTabletExtraHorizPad(float density) {
+        if (thumbnailMode) {
+            return 0;
+        }
+        int w = getWidth();
+        if (w <= 0) {
+            return 0;
+        }
+        int maxStageWidth = Math.round(460f * density);
+        return Math.max(0, (w - maxStageWidth) / 2);
+    }
+
     private float computeScale() {
         float density = getResources().getDisplayMetrics().density;
         int w = getWidth();
@@ -516,7 +528,8 @@ public class CallThemeStageView extends FrameLayout {
         setTopMargin(binding.llThemeTopSimRow, Math.round(3f * scale * density));
         setTopMargin(binding.tvThemeMidName, Math.round(2f * scale * density));
 
-        int horizPad = Math.round(18f * scale * density);
+        int extraHorizPad = getTabletExtraHorizPad(density);
+        int horizPad = Math.round(18f * scale * density) + extraHorizPad;
         binding.llThemeTopInfo.setPadding(horizPad, 0, horizPad, 0);
         binding.llThemeMidInfo.setPadding(horizPad, 0, horizPad, 0);
 
@@ -1043,7 +1056,8 @@ public class CallThemeStageView extends FrameLayout {
         ensureIncomingButtonOrder(
                 currentTheme == CallThemeOption.RAINBOW_BLOOM
                         || currentTheme == CallThemeOption.AMOLED_PURE);
-        binding.llThemeIncomingMulti.setPadding(0, 0, 0, bottomPad);
+        int extraHorizPad = getTabletExtraHorizPad(density);
+        binding.llThemeIncomingMulti.setPadding(extraHorizPad, 0, extraHorizPad, bottomPad);
         binding.btnOrbitalAccept.setVisibility(View.GONE);
         binding.llAmberQuickRow.setVisibility(View.GONE);
         binding.llRainbowChevrons.setVisibility(View.GONE);
@@ -1326,7 +1340,8 @@ public class CallThemeStageView extends FrameLayout {
     }
 
     private void styleSlideIncoming(float scale, float density, int bottomPad) {
-        int horizPad = Math.round((currentTheme == CallThemeOption.MIDNIGHT_GLASS ? 42f : 26f) * scale * density);
+        int horizPad = Math.round((currentTheme == CallThemeOption.MIDNIGHT_GLASS ? 42f : 26f) * scale * density)
+                + getTabletExtraHorizPad(density);
         binding.llThemeIncomingPastel.setPadding(horizPad, 0, horizPad, bottomPad);
 
         boolean isNeonCyber = currentTheme == CallThemeOption.NEON_CYBER;
@@ -1422,7 +1437,7 @@ public class CallThemeStageView extends FrameLayout {
             float density,
             int bottomPad,
             int containerHeight) {
-        int horizPad = Math.round(20f * scale * density);
+        int horizPad = Math.round(20f * scale * density) + getTabletExtraHorizPad(density);
         binding.llThemeOngoing.setPadding(horizPad, 0, horizPad, bottomPad);
 
         binding.divOngoingAb.setVisibility(View.GONE);
@@ -1657,7 +1672,8 @@ public class CallThemeStageView extends FrameLayout {
         binding.llWhiteSideDock.setVisibility(View.VISIBLE);
         int topM = Math.round(containerHeight * 0.255f);
         setTopMargin(binding.llWhiteSideDock, topM);
-        setEndMargin(binding.llWhiteSideDock, Math.round(20f * scale * density));
+        setEndMargin(binding.llWhiteSideDock,
+                Math.round(20f * scale * density) + getTabletExtraHorizPad(density));
         int padV = Math.round(14f * scale * density);
         int padH = Math.round(10f * scale * density);
         binding.llWhiteSideDock.setPadding(padH, padV, padH, padV);

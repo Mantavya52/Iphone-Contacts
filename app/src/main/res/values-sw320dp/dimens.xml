@@ -1,23 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="ios_screen_horizontal_padding">16dp</dimen>
-    <dimen name="ios_bottom_dock_horizontal_padding">24dp</dimen>
-    <dimen name="ios_bottom_dock_bottom_padding">20dp</dimen>
-    <dimen name="detail_screen_top_offset">14dp</dimen>
-    <dimen name="keypad_key_size">76dp</dimen>
-    <dimen name="keypad_key_spacing">18dp</dimen>
-    <dimen name="keypad_row_spacing">12dp</dimen>
-    <dimen name="keypad_grid_width">264dp</dimen>
-    <dimen name="keypad_search_card_width">248dp</dimen>
-    <dimen name="detail_avatar_size">210dp</dimen>
-    <dimen name="detail_avatar_top_margin">16dp</dimen>
-    <dimen name="detail_name_top_margin">14dp</dimen>
-    <dimen name="detail_actions_top_margin">14dp</dimen>
-    <dimen name="detail_actions_bottom_margin">18dp</dimen>
+    <dimen name="ios_screen_horizontal_padding">14dp</dimen>
+    <dimen name="ios_bottom_dock_horizontal_padding">18dp</dimen>
+    <dimen name="ios_bottom_dock_bottom_padding">18dp</dimen>
+    <dimen name="ios_bottom_dock_height">60dp</dimen>
+    <dimen name="ios_list_bottom_clearance">114dp</dimen>
+    <dimen name="ios_popover_width">228dp</dimen>
+
+    <dimen name="calls_segment_width">128dp</dimen>
+    <dimen name="calls_header_btn_size">42dp</dimen>
+    <dimen name="calls_header_btn_gap">6dp</dimen>
+    <dimen name="favorite_tile_height">90dp</dimen>
+    <dimen name="favorite_tile_avatar_size">44dp</dimen>
+
+    <dimen name="settings_value_max_width">114dp</dimen>
+    <dimen name="button_style_card_btn_size">46dp</dimen>
+    <dimen name="button_style_card_icon_size">22dp</dimen>
+    <dimen name="led_mode_circle_size">44dp</dimen>
+    <dimen name="led_step_bar_width">88dp</dimen>
+    <dimen name="led_step_bar_margin_h">6dp</dimen>
+    <dimen name="led_color_wheel_size">216dp</dimen>
+
+    <dimen name="detail_screen_top_offset">12dp</dimen>
     <dimen name="detail_action_size">58dp</dimen>
-    <dimen name="detail_action_icon_size">26dp</dimen>
-    <dimen name="detail_action_gap">15dp</dimen>
-    <dimen name="detail_scroll_top_padding">122dp</dimen>
+    <dimen name="detail_action_icon_size">25dp</dimen>
+    <dimen name="detail_action_gap">11dp</dimen>
     <dimen name="detail_card_padding_h">14dp</dimen>
     <dimen name="detail_card_padding_v">11dp</dimen>
     <dimen name="detail_card_spacing">10dp</dimen>

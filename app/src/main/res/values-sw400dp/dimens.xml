@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Large smartphones (400dp - 599dp width) -->
+    <dimen name="ios_screen_horizontal_padding">18dp</dimen>
+    <dimen name="ios_bottom_dock_horizontal_padding">26dp</dimen>
+    <dimen name="ios_bottom_dock_bottom_padding">22dp</dimen>
+    <dimen name="ios_popover_width">244dp</dimen>
+
+    <dimen name="calls_segment_width">154dp</dimen>
+    <dimen name="favorite_tile_height">104dp</dimen>
+    <dimen name="favorite_tile_avatar_size">52dp</dimen>
+
+    <dimen name="settings_value_max_width">154dp</dimen>
+    <dimen name="led_step_bar_width">112dp</dimen>
+    <dimen name="led_color_wheel_size">256dp</dimen>
+
+    <dimen name="detail_top_bar_vertical_padding">30dp</dimen>
+    <dimen name="detail_action_size">66dp</dimen>
+    <dimen name="detail_action_icon_size">28dp</dimen>
+    <dimen name="detail_action_gap">12dp</dimen>
+</resources>

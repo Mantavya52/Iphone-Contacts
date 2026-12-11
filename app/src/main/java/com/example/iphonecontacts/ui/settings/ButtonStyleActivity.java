@@ -84,7 +84,7 @@ public class ButtonStyleActivity extends AppCompatActivity {
                     sys.left,
                     sys.top + topExtra,
                     sys.right,
-                    Math.round(6f * density));
+                    Math.round(10f * density));
 
             binding.buttonStyleTopContainer.post(() -> {
                 if (binding == null) {
@@ -97,12 +97,21 @@ public class ButtonStyleActivity extends AppCompatActivity {
                     binding.buttonStyleHeaderScrim.getLayoutParams().height =
                             headerH + Math.round(18f * density);
                     binding.buttonStyleHeaderScrim.requestLayout();
+
                     int sidePad = Math.round(12f * density);
+                    int newTopPad = headerH + Math.round(14f * density);
+                    int oldTopPad = binding.rvButtonStyles.getPaddingTop();
+                    boolean atTop = !binding.rvButtonStyles.canScrollVertically(-1);
                     binding.rvButtonStyles.setPadding(
                             sys.left + sidePad,
-                            headerH + Math.round(6f * density),
+                            newTopPad,
                             sys.right + sidePad,
                             sys.bottom + Math.round(28f * density));
+                    if (atTop && oldTopPad != newTopPad
+                            && binding.rvButtonStyles.getLayoutManager() instanceof GridLayoutManager) {
+                        ((GridLayoutManager) binding.rvButtonStyles.getLayoutManager())
+                                .scrollToPositionWithOffset(0, newTopPad);
+                    }
                 }
             });
             return insets;

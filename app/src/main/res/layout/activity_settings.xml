@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/settings_root"
     android:layout_width="match_parent"
@@ -10,13 +10,18 @@
     <!-- Scrollable Liquid Glass Settings List -->
     <ScrollView
         android:id="@+id/settings_scroll"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:clipToPadding="false"
         android:overScrollMode="always"
         android:paddingTop="80dp"
         android:paddingBottom="36dp"
-        android:scrollbars="none">
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <LinearLayout
             android:id="@+id/settings_content_column"
@@ -70,9 +75,11 @@
                         android:id="@+id/tv_current_button_style"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
                         android:layout_marginEnd="8dp"
                         android:ellipsize="end"
                         android:maxLines="1"
+                        android:maxWidth="@dimen/settings_value_max_width"
                         android:textColor="@color/ios_text_secondary"
                         android:textSize="14sp" />
 
@@ -306,9 +313,11 @@
                         android:id="@+id/tv_current_customize_call"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
                         android:layout_marginEnd="8dp"
                         android:ellipsize="end"
                         android:maxLines="1"
+                        android:maxWidth="@dimen/settings_value_max_width"
                         android:textColor="@color/ios_text_secondary"
                         android:textSize="14sp" />
 
@@ -360,9 +369,11 @@
                         android:id="@+id/tv_current_call_theme"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
                         android:layout_marginEnd="8dp"
                         android:ellipsize="end"
                         android:maxLines="1"
+                        android:maxWidth="@dimen/settings_value_max_width"
                         android:textColor="@color/ios_text_secondary"
                         android:textSize="14sp" />
 
@@ -435,15 +446,26 @@
     </ScrollView>
 
     <!-- Top Floating Liquid Glass Header Bar -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/bg_glass_header_scrim"
+        app:layout_constraintBottom_toBottomOf="@id/settings_header_bar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <RelativeLayout
         android:id="@+id/settings_header_bar"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="68dp"
-        android:layout_alignParentTop="true"
-        android:background="@drawable/bg_glass_header_scrim"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
+        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <FrameLayout
             android:id="@+id/btn_settings_back"
@@ -477,4 +499,4 @@
             android:textStyle="bold" />
     </RelativeLayout>
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

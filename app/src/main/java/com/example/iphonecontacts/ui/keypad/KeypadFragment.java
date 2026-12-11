@@ -339,12 +339,22 @@ public class KeypadFragment extends Fragment {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.setWindowAnimations(R.style.IosGlassDialogAnimation);
             WindowManager.LayoutParams params = window.getAttributes();
-            int sideMargin = (int) (14 * getResources().getDisplayMetrics().density);
-            int width = getResources().getDisplayMetrics().widthPixels - (sideMargin * 2);
-            params.width = width;
+            float density = getResources().getDisplayMetrics().density;
+            int sideMargin = Math.round(14f * density);
+            int availWidth = getResources().getDisplayMetrics().widthPixels - (sideMargin * 2);
+            int maxWidth = getResources().getDimensionPixelSize(R.dimen.ios_dialog_max_width);
+            params.width = Math.min(availWidth, maxWidth);
             params.height = WindowManager.LayoutParams.WRAP_CONTENT;
             params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-            params.y = (int) (20 * getResources().getDisplayMetrics().density);
+            params.y = Math.round(20f * density);
+            int maxListHeight = Math.min(
+                    Math.round(360f * density),
+                    Math.round(getResources().getDisplayMetrics().heightPixels * 0.52f));
+            ViewGroup.LayoutParams rvLp = sheetBinding.rvMoreResults.getLayoutParams();
+            if (rvLp != null) {
+                rvLp.height = maxListHeight;
+                sheetBinding.rvMoreResults.setLayoutParams(rvLp);
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
                 params.setBlurBehindRadius(44);

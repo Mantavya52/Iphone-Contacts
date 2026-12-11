@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/customize_call_root"
     android:layout_width="match_parent"
@@ -7,9 +7,14 @@
     android:background="@color/ios_bg_grouped">
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <!-- Floating Liquid Glass Header -->
         <LinearLayout
@@ -81,7 +86,8 @@
             android:clipToPadding="false"
             android:overScrollMode="always"
             android:paddingHorizontal="14dp"
-            android:paddingBottom="28dp">
+            android:paddingBottom="28dp"
+            android:scrollbars="none">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -348,23 +354,28 @@
                     </HorizontalScrollView>
 
                     <!-- Live Phone Frame Preview -->
-                    <FrameLayout
+                    <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/customize_phone_preview_container"
                         android:layout_width="match_parent"
-                        android:layout_height="240dp"
+                        android:layout_height="@dimen/preview_phone_frame_height"
                         android:layout_marginTop="16dp"
                         android:background="@drawable/bg_led_rot_card_normal"
                         android:clickable="true"
                         android:focusable="true"
-                        android:paddingHorizontal="28dp"
+                        android:paddingHorizontal="20dp"
                         android:paddingVertical="14dp">
 
                         <FrameLayout
                             android:id="@+id/customize_phone_bezel"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
                             android:background="@drawable/bg_phone_preview_bezel"
-                            android:padding="4dp">
+                            android:padding="4dp"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintWidth_max="@dimen/preview_bezel_max_width">
 
                             <RelativeLayout
                                 android:id="@+id/mini_preview_screen"
@@ -453,7 +464,7 @@
 -->
                             </RelativeLayout>
                         </FrameLayout>
-                    </FrameLayout>
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <!-- Preview / Apply Buttons Row -->
                     <LinearLayout
@@ -825,23 +836,28 @@
                     </HorizontalScrollView>
 
                     <!-- Live Phone Frame Preview for Caller Buttons -->
-                    <FrameLayout
+                    <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/buttons_phone_preview_container"
                         android:layout_width="match_parent"
-                        android:layout_height="290dp"
+                        android:layout_height="@dimen/preview_buttons_frame_height"
                         android:layout_marginTop="16dp"
                         android:background="@drawable/bg_led_rot_card_normal"
                         android:clickable="true"
                         android:focusable="true"
-                        android:paddingHorizontal="28dp"
+                        android:paddingHorizontal="20dp"
                         android:paddingVertical="14dp">
 
                         <FrameLayout
                             android:id="@+id/buttons_phone_bezel"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
                             android:background="@drawable/bg_phone_preview_bezel"
-                            android:padding="4dp">
+                            android:padding="4dp"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintWidth_max="@dimen/preview_bezel_max_width">
 
                             <RelativeLayout
                                 android:id="@+id/buttons_mini_preview_screen"
@@ -889,7 +905,7 @@
                                     android:paddingBottom="18dp" />
                             </RelativeLayout>
                         </FrameLayout>
-                    </FrameLayout>
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <!-- Preview / Apply Buttons Row -->
                     <LinearLayout
@@ -991,39 +1007,54 @@
     <!-- ========================================================= -->
     <!-- FULL-SCREEN CALLER DISPLAY PREVIEW OVERLAY                -->
     <!-- ========================================================= -->
-    <RelativeLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/caller_full_preview_overlay"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:background="@color/ios_detail_fallback_top"
         android:clickable="true"
         android:elevation="24dp"
         android:focusable="true"
-        android:visibility="gone">
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
             android:id="@+id/iv_full_preview_wallpaper"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:contentDescription="@null"
             android:scaleType="centerCrop"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <View
             android:id="@+id/view_full_preview_scrim"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:background="@drawable/bg_call_wallpaper_scrim"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <!-- Full-Scale Caller Display Stage matching InCallActivity header -->
         <FrameLayout
             android:id="@+id/full_preview_header_container"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_alignParentTop="true"
             android:paddingHorizontal="24dp"
-            android:paddingTop="72dp">
+            android:paddingTop="72dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
             <include
                 android:id="@+id/full_display_stage"
@@ -1033,15 +1064,18 @@
         <!-- Simulated Saved Incoming Buttons + Close/Apply Bar -->
         <LinearLayout
             android:id="@+id/caller_full_preview_bottom"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_alignParentBottom="true"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingHorizontal="24dp"
-            android:paddingBottom="32dp">
+            android:paddingBottom="32dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
             <!-- Saved Incoming Button Style Preview -->
             <LinearLayout
@@ -1168,5 +1202,5 @@
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
-    </RelativeLayout>
-</RelativeLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,54 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/ios_bg_primary">
 
     <!-- Keypad Screen Content Container (used as localized blur backdrop behind add-contact popover) -->
-    <RelativeLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/keypad_content_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/ios_bg_primary"
-        android:paddingBottom="125dp">
+        android:background="@color/ios_bg_primary">
 
-        <!-- Top Dialed Number Display + Contact Match Card -->
-        <LinearLayout
-            android:id="@+id/dialed_header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_above="@id/keypad_grid"
-            android:layout_alignParentTop="true"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="22dp">
+        <!-- Scrollable Keypad Body (fills viewport on standard/tall phones & tablets; scrolls smoothly on short/landscape screens) -->
+        <ScrollView
+            android:id="@+id/keypad_scroll"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="ifContentScrolls"
+            android:paddingBottom="@dimen/keypad_bottom_clearance"
+            android:scrollbars="none"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
-            <TextView
-                android:id="@+id/tv_dialed_number"
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:letterSpacing="0.02"
-                android:maxLines="1"
-                android:paddingHorizontal="46dp"
-                android:textColor="@color/ios_text_primary"
-                android:textSize="36sp"
-                app:autoSizeMaxTextSize="36sp"
-                app:autoSizeMinTextSize="20sp"
-                app:autoSizeTextType="uniform" />
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
-            <!-- iOS 26 Keypad Contact Search Card (Top Match + N More Results) -->
-            <LinearLayout
-                android:id="@+id/keypad_search_card"
-                android:layout_width="@dimen/keypad_search_card_width"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_keypad_search_card"
-                android:elevation="4dp"
-                android:orientation="vertical"
-                android:visibility="gone">
+                <!-- Top Dialed Number Display + Contact Match Card -->
+                <LinearLayout
+                    android:id="@+id/dialed_header"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:minHeight="68dp"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="20dp"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="8dp"
+                    app:layout_constraintBottom_toTopOf="@id/keypad_grid"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintVertical_bias="0.55">
+
+                    <TextView
+                        android:id="@+id/tv_dialed_number"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:letterSpacing="0.02"
+                        android:maxLines="1"
+                        android:paddingHorizontal="@dimen/keypad_number_padding_h"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="@dimen/keypad_number_size"
+                        app:autoSizeMaxTextSize="36sp"
+                        app:autoSizeMinTextSize="18sp"
+                        app:autoSizeTextType="uniform" />
+
+                    <!-- iOS 26 Keypad Contact Search Card (Top Match + N More Results) -->
+                    <LinearLayout
+                        android:id="@+id/keypad_search_card"
+                        android:layout_width="@dimen/keypad_search_card_width"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_keypad_search_card"
+                        android:elevation="4dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
                 <LinearLayout
                     android:id="@+id/row_top_match"
@@ -121,50 +147,18 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Top-Right Add Contact Liquid Glass Circle Button -->
-        <RelativeLayout
-            android:id="@+id/header_keypad"
-            android:layout_width="match_parent"
-            android:layout_height="62dp"
-            android:layout_alignParentTop="true"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
-            android:paddingTop="4dp">
-
-            <FrameLayout
-                android:id="@+id/btn_keypad_add_contact"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
-                android:background="@drawable/bg_header_circle"
-                android:clickable="true"
-                android:elevation="6dp"
-                android:focusable="true"
-                android:visibility="invisible">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/add_number"
-                    android:src="@drawable/ic_contact_add_badge"
-                    app:tint="@color/ios_text_primary" />
-            </FrameLayout>
-        </RelativeLayout>
-
     <!-- 3x4 Circular Liquid Glass Dialpad Grid -->
     <LinearLayout
         android:id="@+id/keypad_grid"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_above="@id/call_action_row"
-        android:layout_centerHorizontal="true"
         android:layout_marginBottom="14dp"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        app:layout_constraintBottom_toTopOf="@id/call_action_row"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
 
         <!-- Row 1: 1, 2, 3 -->
         <LinearLayout
@@ -532,11 +526,12 @@
         android:id="@+id/call_action_row"
         android:layout_width="@dimen/keypad_grid_width"
         android:layout_height="@dimen/keypad_key_size"
-        android:layout_alignParentBottom="true"
-        android:layout_centerHorizontal="true"
         android:layout_marginBottom="10dp"
         android:clipChildren="false"
-        android:clipToPadding="false">
+        android:clipToPadding="false"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
 
         <FrameLayout
             android:id="@+id/btn_keypad_call"
@@ -580,10 +575,49 @@
         </FrameLayout>
     </RelativeLayout>
 
-    </RelativeLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </ScrollView>
+
+        <!-- Top-Right Add Contact Liquid Glass Circle Button (pinned above scroll) -->
+        <RelativeLayout
+            android:id="@+id/header_keypad"
+            android:layout_width="0dp"
+            android:layout_height="62dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+            android:paddingTop="4dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/ios_content_max_width">
+
+            <FrameLayout
+                android:id="@+id/btn_keypad_add_contact"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="@drawable/bg_header_circle"
+                android:clickable="true"
+                android:elevation="6dp"
+                android:focusable="true"
+                android:visibility="invisible">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/add_number"
+                    android:src="@drawable/ic_contact_add_badge"
+                    app:tint="@color/ios_text_primary" />
+            </FrameLayout>
+        </RelativeLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Animated Floating Liquid Glass Add Contact Popover -->
-    <RelativeLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/keypad_popover_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -593,14 +627,25 @@
         android:focusable="true"
         android:visibility="gone">
 
+        <RelativeLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/ios_content_max_width">
+
         <LinearLayout
             android:id="@+id/add_contact_popover_card"
-            android:layout_width="236dp"
+            android:layout_width="@dimen/ios_popover_width"
             android:layout_height="wrap_content"
             android:layout_alignParentTop="true"
             android:layout_alignParentEnd="true"
             android:layout_marginTop="12dp"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="@dimen/ios_screen_horizontal_padding"
             android:background="@drawable/bg_popover_card"
             android:clickable="true"
             android:elevation="18dp"
@@ -668,6 +713,7 @@
                     android:textSize="16sp" />
             </LinearLayout>
         </LinearLayout>
-    </RelativeLayout>
+        </RelativeLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

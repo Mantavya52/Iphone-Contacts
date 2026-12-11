@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/search_root"
     android:layout_width="match_parent"
@@ -9,30 +9,39 @@
     <!-- Results List (scrolls cleanly beneath glass top header & bottom search dock) -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_search_results"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_above="@id/search_bar_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:clipToPadding="false"
         android:overScrollMode="always"
         android:paddingTop="58dp"
-        android:paddingBottom="16dp" />
+        android:paddingBottom="16dp"
+        app:layout_constraintBottom_toTopOf="@id/search_bar_container"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width" />
 
     <!-- Subtle Scroll-Activated Glass Header Scrim -->
     <View
         android:id="@+id/search_header_scrim"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="72dp"
-        android:layout_alignParentTop="true"
         android:alpha="0"
-        android:background="@drawable/bg_glass_header_scrim" />
+        android:background="@drawable/bg_glass_header_scrim"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Top Header: Calls / Results + See All -->
     <RelativeLayout
         android:id="@+id/header_search"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="56dp"
-        android:layout_alignParentTop="true"
-        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
+        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <TextView
             android:id="@+id/tv_search_section_title"
@@ -64,18 +73,30 @@
             android:textStyle="bold" />
     </RelativeLayout>
 
+    <!-- Full-bleed gradient behind bottom search bar -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/bg_glass_bottom_scrim"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/search_bar_container" />
+
     <!-- Bottom IME-Anchored Liquid Glass Search Pill + Circular Close Orb -->
     <RelativeLayout
         android:id="@+id/search_bar_container"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:background="@drawable/bg_glass_bottom_scrim"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingHorizontal="14dp"
+        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
         android:paddingTop="10dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="10dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <LinearLayout
             android:id="@+id/search_pill"
@@ -142,4 +163,4 @@
         </FrameLayout>
     </RelativeLayout>
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -410,6 +410,16 @@ public class CallsFragment extends Fragment {
         binding.btnSegMissed.setOnClickListener(v ->
                 viewModel.setCallFilterType(MainViewModel.CallFilterType.MISSED));
 
+        binding.segTabsRow.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                                      oldLeft, oldTop, oldRight, oldBottom) -> {
+            if ((right - left) != (oldRight - oldLeft) && viewModel != null) {
+                MainViewModel.CallFilterType current = viewModel.getCallFilterType().getValue();
+                if (current != null) {
+                    updateSegmentIndicator(current, false);
+                }
+            }
+        });
+
         observeViewModel();
     }
 
@@ -796,7 +806,7 @@ public class CallsFragment extends Fragment {
         float density = getResources().getDisplayMetrics().density;
         int cardWidth = binding.remindPopoverCard.getLayoutParams().width;
         if (cardWidth <= 0) {
-            cardWidth = (int) (236f * density);
+            cardWidth = getResources().getDimensionPixelSize(R.dimen.ios_popover_width);
         }
         binding.remindPopoverCard.measure(
                 View.MeasureSpec.makeMeasureSpec(cardWidth, View.MeasureSpec.EXACTLY),

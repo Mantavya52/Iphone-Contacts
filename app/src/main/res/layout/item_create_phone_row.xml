@@ -32,11 +32,15 @@
 
         <TextView
             android:id="@+id/tv_phone_label"
-            android:layout_width="68dp"
+            android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:clickable="true"
+            android:ellipsize="end"
             android:focusable="true"
             android:gravity="center_vertical"
+            android:maxLines="1"
+            android:minWidth="68dp"
+            android:paddingEnd="8dp"
             android:text="@string/label_mobile"
             android:textColor="@color/ios_blue"
             android:textSize="15sp"

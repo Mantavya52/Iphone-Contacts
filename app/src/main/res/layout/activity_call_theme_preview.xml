@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/call_theme_preview_root"
     android:layout_width="match_parent"
@@ -9,18 +9,27 @@
     <!-- Full-Screen Live Call Theme Stage -->
     <com.example.iphonecontacts.ui.call.CallThemeStageView
         android:id="@+id/preview_call_theme_stage"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Default Theme Fallback Preview (Shown when previewing DEFAULT) -->
     <LinearLayout
         android:id="@+id/preview_default_fallback"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="32dp"
-        android:visibility="gone">
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <FrameLayout
             android:layout_width="112dp"
@@ -71,14 +80,17 @@
     <!-- Floating Top Navigation Bar with Incoming / Outgoing Segmented Toggle -->
     <RelativeLayout
         android:id="@+id/call_theme_preview_top_bar"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:minHeight="@dimen/detail_top_bar_min_height"
         android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
-        android:paddingVertical="12dp">
+        android:paddingVertical="12dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <FrameLayout
             android:id="@+id/btn_call_theme_preview_back"
@@ -144,15 +156,18 @@
     <!-- Bottom Apply Confirmation Pill -->
     <LinearLayout
         android:id="@+id/call_theme_preview_bottom"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:gravity="center"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
-        android:paddingBottom="18dp">
+        android:paddingBottom="18dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <TextView
             android:id="@+id/btn_apply_call_theme"
@@ -170,4 +185,4 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

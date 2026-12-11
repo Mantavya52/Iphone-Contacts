@@ -6,42 +6,93 @@
     <dimen name="glass_radius_popover">28dp</dimen>
     <dimen name="glass_radius_search">21dp</dimen>
 
-    <dimen name="ios_screen_horizontal_padding">16dp</dimen>
-    <dimen name="ios_bottom_dock_horizontal_padding">26dp</dimen>
-    <dimen name="ios_bottom_dock_bottom_padding">22dp</dimen>
-    <dimen name="ios_header_bar_height">60dp</dimen>
-    <dimen name="ios_bottom_dock_height">64dp</dimen>
-    <dimen name="ios_list_bottom_clearance">124dp</dimen>
+    <!-- Width & general spacing defaults (compact / < 360dp baseline) -->
+    <dimen name="ios_screen_horizontal_padding">14dp</dimen>
+    <dimen name="ios_bottom_dock_horizontal_padding">16dp</dimen>
+    <dimen name="ios_bottom_dock_bottom_padding">16dp</dimen>
+    <dimen name="ios_header_bar_height">58dp</dimen>
+    <dimen name="ios_bottom_dock_height">58dp</dimen>
+    <dimen name="ios_list_bottom_clearance">110dp</dimen>
+    <dimen name="ios_content_max_width">540dp</dimen>
+    <dimen name="ios_dock_max_width">460dp</dimen>
+    <dimen name="ios_dialog_max_width">420dp</dimen>
+    <dimen name="ios_popover_width">224dp</dimen>
+    <dimen name="ios_section_spacing">14dp</dimen>
+    <dimen name="ios_card_padding_h">14dp</dimen>
+    <dimen name="ios_card_padding_v">12dp</dimen>
+    <dimen name="ios_list_row_padding_h">14dp</dimen>
+    <dimen name="ios_list_row_divider_start">66dp</dimen>
+    <dimen name="alphabet_index_bottom_margin">96dp</dimen>
 
-    <dimen name="keypad_key_size">88dp</dimen>
-    <dimen name="keypad_key_spacing">24dp</dimen>
-    <dimen name="keypad_row_spacing">14dp</dimen>
-    <dimen name="keypad_grid_width">312dp</dimen>
-    <dimen name="keypad_search_card_width">292dp</dimen>
-    <dimen name="detail_avatar_size">204dp</dimen>
-    <dimen name="detail_avatar_top_margin">18dp</dimen>
-    <dimen name="detail_name_top_margin">18dp</dimen>
-    <dimen name="detail_actions_top_margin">16dp</dimen>
-    <dimen name="detail_actions_bottom_margin">22dp</dimen>
-    <dimen name="detail_action_size">66dp</dimen>
-    <dimen name="detail_action_icon_size">28dp</dimen>
-    <dimen name="detail_action_gap">12dp</dimen>
-    <dimen name="detail_top_bar_min_height">62dp</dimen>
-    <dimen name="detail_top_bar_vertical_padding">30dp</dimen>
-    <dimen name="detail_screen_top_offset">14dp</dimen>
-    <dimen name="detail_nav_button_size">46dp</dimen>
-    <dimen name="detail_nav_icon_size">24dp</dimen>
-    <dimen name="detail_edit_pill_height">44dp</dimen>
-    <dimen name="detail_edit_pill_min_width">72dp</dimen>
-    <dimen name="detail_scroll_top_padding">130dp</dimen>
-    <dimen name="detail_scroll_bottom_padding">36dp</dimen>
+    <!-- Calls / Favorites -->
+    <dimen name="calls_segment_width">124dp</dimen>
+    <dimen name="calls_header_btn_size">40dp</dimen>
+    <dimen name="calls_header_btn_gap">6dp</dimen>
+    <dimen name="favorite_tile_height">86dp</dimen>
+    <dimen name="favorite_tile_avatar_size">42dp</dimen>
+
+    <!-- Settings & Customization -->
+    <dimen name="settings_value_max_width">108dp</dimen>
+    <dimen name="button_style_card_btn_size">46dp</dimen>
+    <dimen name="button_style_card_icon_size">22dp</dimen>
+    <dimen name="led_mode_circle_size">42dp</dimen>
+    <dimen name="led_step_bar_width">84dp</dimen>
+    <dimen name="led_step_bar_margin_h">6dp</dimen>
+    <dimen name="led_color_wheel_size">208dp</dimen>
+    <dimen name="preview_bezel_max_width">290dp</dimen>
+
+    <!-- Height-adaptive defaults (compact height < 640dp) -->
+    <dimen name="keypad_key_size">66dp</dimen>
+    <dimen name="keypad_key_spacing">16dp</dimen>
+    <dimen name="keypad_row_spacing">10dp</dimen>
+    <dimen name="keypad_grid_width">230dp</dimen>
+    <dimen name="keypad_search_card_width">232dp</dimen>
+    <dimen name="keypad_bottom_clearance">96dp</dimen>
+    <dimen name="keypad_number_size">30sp</dimen>
+    <dimen name="keypad_number_padding_h">44dp</dimen>
+
+    <!-- Contact Detail & Call History -->
+    <dimen name="detail_avatar_size">156dp</dimen>
+    <dimen name="detail_avatar_initials_size">60sp</dimen>
+    <dimen name="detail_avatar_top_margin">12dp</dimen>
+    <dimen name="detail_name_top_margin">12dp</dimen>
+    <dimen name="detail_actions_top_margin">12dp</dimen>
+    <dimen name="detail_actions_bottom_margin">16dp</dimen>
+    <dimen name="detail_action_size">54dp</dimen>
+    <dimen name="detail_action_icon_size">24dp</dimen>
+    <dimen name="detail_action_gap">10dp</dimen>
+    <dimen name="detail_top_bar_min_height">58dp</dimen>
+    <dimen name="detail_top_bar_vertical_padding">22dp</dimen>
+    <dimen name="detail_screen_top_offset">10dp</dimen>
+    <dimen name="detail_nav_button_size">42dp</dimen>
+    <dimen name="detail_nav_icon_size">22dp</dimen>
+    <dimen name="detail_edit_pill_height">40dp</dimen>
+    <dimen name="detail_edit_pill_min_width">68dp</dimen>
+    <dimen name="detail_scroll_top_padding">108dp</dimen>
+    <dimen name="detail_scroll_bottom_padding">32dp</dimen>
     <dimen name="detail_card_radius">22dp</dimen>
     <dimen name="detail_card_inner_radius">21dp</dimen>
-    <dimen name="detail_card_padding_h">16dp</dimen>
-    <dimen name="detail_card_padding_v">13dp</dimen>
-    <dimen name="detail_card_spacing">12dp</dimen>
+    <dimen name="detail_card_padding_h">14dp</dimen>
+    <dimen name="detail_card_padding_v">11dp</dimen>
+    <dimen name="detail_card_spacing">10dp</dimen>
     <dimen name="detail_divider_height">0.7dp</dimen>
-    <dimen name="detail_history_scroll_top_padding">92dp</dimen>
-    <dimen name="detail_history_row_padding_h">18dp</dimen>
-    <dimen name="detail_history_row_padding_v">13dp</dimen>
+    <dimen name="detail_history_scroll_top_padding">82dp</dimen>
+    <dimen name="detail_history_row_padding_h">14dp</dimen>
+    <dimen name="detail_history_row_padding_v">11dp</dimen>
+
+    <!-- In-Call & Previews (height-adaptive compact defaults) -->
+    <dimen name="in_call_button_size">68dp</dimen>
+    <dimen name="in_call_button_icon_size">30dp</dimen>
+    <dimen name="in_call_small_action_size">44dp</dimen>
+    <dimen name="in_call_dtmf_key_size">58dp</dimen>
+    <dimen name="in_call_dtmf_key_gap">10dp</dimen>
+    <dimen name="in_call_dtmf_end_row_width">220dp</dimen>
+    <dimen name="preview_avatar_size">96dp</dimen>
+    <dimen name="preview_btn_pair_gap">40dp</dimen>
+    <dimen name="preview_phone_frame_height">210dp</dimen>
+    <dimen name="preview_buttons_frame_height">250dp</dimen>
+    <dimen name="led_preview_stage_height">128dp</dimen>
+    <dimen name="wallpaper_preview_avatar_size">72dp</dimen>
+    <dimen name="wallpaper_preview_outgoing_btn_size">54dp</dimen>
+    <dimen name="wallpaper_preview_caller_name_size">25sp</dimen>
 </resources>

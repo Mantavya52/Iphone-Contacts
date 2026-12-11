@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tall phone heights (720dp - 799dp) -->
+    <dimen name="keypad_key_size">78dp</dimen>
+    <dimen name="keypad_key_spacing">20dp</dimen>
+    <dimen name="keypad_row_spacing">12dp</dimen>
+    <dimen name="keypad_grid_width">274dp</dimen>
+    <dimen name="keypad_search_card_width">268dp</dimen>
+    <dimen name="keypad_bottom_clearance">116dp</dimen>
+    <dimen name="keypad_number_size">34sp</dimen>
+
+    <dimen name="detail_avatar_size">192dp</dimen>
+    <dimen name="detail_avatar_initials_size">74sp</dimen>
+    <dimen name="detail_avatar_top_margin">16dp</dimen>
+    <dimen name="detail_name_top_margin">16dp</dimen>
+    <dimen name="detail_actions_top_margin">15dp</dimen>
+    <dimen name="detail_actions_bottom_margin">20dp</dimen>
+    <dimen name="detail_scroll_top_padding">124dp</dimen>
+    <dimen name="detail_history_scroll_top_padding">90dp</dimen>
+
+    <dimen name="in_call_button_size">78dp</dimen>
+    <dimen name="in_call_button_icon_size">33dp</dimen>
+    <dimen name="in_call_small_action_size">48dp</dimen>
+    <dimen name="in_call_dtmf_key_size">68dp</dimen>
+    <dimen name="in_call_dtmf_key_gap">14dp</dimen>
+    <dimen name="in_call_dtmf_end_row_width">246dp</dimen>
+    <dimen name="preview_avatar_size">122dp</dimen>
+    <dimen name="preview_btn_pair_gap">52dp</dimen>
+    <dimen name="preview_phone_frame_height">236dp</dimen>
+    <dimen name="preview_buttons_frame_height">282dp</dimen>
+    <dimen name="led_preview_stage_height">142dp</dimen>
+    <dimen name="wallpaper_preview_avatar_size">90dp</dimen>
+    <dimen name="wallpaper_preview_outgoing_btn_size">62dp</dimen>
+    <dimen name="wallpaper_preview_caller_name_size">29sp</dimen>
+</resources>

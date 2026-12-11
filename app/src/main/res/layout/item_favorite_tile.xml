@@ -13,7 +13,7 @@
     <androidx.cardview.widget.CardView
         android:id="@+id/card_favorite"
         android:layout_width="match_parent"
-        android:layout_height="104dp"
+        android:layout_height="@dimen/favorite_tile_height"
         app:cardBackgroundColor="@color/ios_surface_favorite"
         app:cardCornerRadius="20dp"
         app:cardElevation="2dp">
@@ -27,8 +27,8 @@
 
             <TextView
                 android:id="@+id/tv_fav_initials"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="@dimen/favorite_tile_avatar_size"
+                android:layout_height="@dimen/favorite_tile_avatar_size"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_avatar_circle"
                 android:gravity="center"
@@ -180,10 +180,10 @@
     </androidx.cardview.widget.CardView>
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="5dp"
-        android:gravity="center_vertical"
+        android:gravity="center"
         android:orientation="horizontal"
         android:paddingHorizontal="2dp">
 

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Standard smartphones (360dp - 399dp width) -->
+    <dimen name="ios_screen_horizontal_padding">16dp</dimen>
+    <dimen name="ios_bottom_dock_horizontal_padding">24dp</dimen>
+    <dimen name="ios_bottom_dock_bottom_padding">20dp</dimen>
+    <dimen name="ios_header_bar_height">60dp</dimen>
+    <dimen name="ios_bottom_dock_height">64dp</dimen>
+    <dimen name="ios_list_bottom_clearance">124dp</dimen>
+    <dimen name="ios_popover_width">236dp</dimen>
+    <dimen name="ios_section_spacing">16dp</dimen>
+    <dimen name="ios_card_padding_h">16dp</dimen>
+    <dimen name="ios_card_padding_v">14dp</dimen>
+    <dimen name="ios_list_row_padding_h">16dp</dimen>
+    <dimen name="ios_list_row_divider_start">70dp</dimen>
+    <dimen name="alphabet_index_bottom_margin">108dp</dimen>
+
+    <dimen name="calls_segment_width">144dp</dimen>
+    <dimen name="calls_header_btn_size">44dp</dimen>
+    <dimen name="calls_header_btn_gap">8dp</dimen>
+    <dimen name="favorite_tile_height">98dp</dimen>
+    <dimen name="favorite_tile_avatar_size">50dp</dimen>
+
+    <dimen name="settings_value_max_width">136dp</dimen>
+    <dimen name="button_style_card_btn_size">52dp</dimen>
+    <dimen name="button_style_card_icon_size">24dp</dimen>
+    <dimen name="led_mode_circle_size">48dp</dimen>
+    <dimen name="led_step_bar_width">108dp</dimen>
+    <dimen name="led_step_bar_margin_h">10dp</dimen>
+    <dimen name="led_color_wheel_size">252dp</dimen>
+
+    <dimen name="detail_top_bar_min_height">62dp</dimen>
+    <dimen name="detail_top_bar_vertical_padding">28dp</dimen>
+    <dimen name="detail_screen_top_offset">14dp</dimen>
+    <dimen name="detail_nav_button_size">46dp</dimen>
+    <dimen name="detail_nav_icon_size">24dp</dimen>
+    <dimen name="detail_edit_pill_height">44dp</dimen>
+    <dimen name="detail_edit_pill_min_width">72dp</dimen>
+    <dimen name="detail_action_size">62dp</dimen>
+    <dimen name="detail_action_icon_size">27dp</dimen>
+    <dimen name="detail_action_gap">12dp</dimen>
+    <dimen name="detail_card_padding_h">16dp</dimen>
+    <dimen name="detail_card_padding_v">13dp</dimen>
+    <dimen name="detail_card_spacing">12dp</dimen>
+    <dimen name="detail_history_row_padding_h">18dp</dimen>
+    <dimen name="detail_history_row_padding_v">13dp</dimen>
+</resources>

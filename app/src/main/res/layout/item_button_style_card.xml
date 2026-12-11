@@ -53,7 +53,7 @@
     <LinearLayout
         android:id="@+id/preview_card_pair_container"
         android:layout_width="wrap_content"
-        android:layout_height="52dp"
+        android:layout_height="@dimen/button_style_card_btn_size"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="12dp"
         android:clipChildren="false"
@@ -63,14 +63,14 @@
 
         <FrameLayout
             android:id="@+id/preview_card_decline_container"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:layout_marginEnd="12dp">
+            android:layout_width="@dimen/button_style_card_btn_size"
+            android:layout_height="@dimen/button_style_card_btn_size"
+            android:layout_marginEnd="10dp">
 
             <ImageView
                 android:id="@+id/iv_preview_card_decline"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="@dimen/button_style_card_icon_size"
+                android:layout_height="@dimen/button_style_card_icon_size"
                 android:layout_gravity="center"
                 android:contentDescription="@string/button_style_decline"
                 android:scaleType="fitCenter" />
@@ -78,13 +78,13 @@
 
         <FrameLayout
             android:id="@+id/preview_card_accept_container"
-            android:layout_width="52dp"
-            android:layout_height="52dp">
+            android:layout_width="@dimen/button_style_card_btn_size"
+            android:layout_height="@dimen/button_style_card_btn_size">
 
             <ImageView
                 android:id="@+id/iv_preview_card_accept"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="@dimen/button_style_card_icon_size"
+                android:layout_height="@dimen/button_style_card_icon_size"
                 android:layout_gravity="center"
                 android:contentDescription="@string/button_style_accept"
                 android:scaleType="fitCenter" />

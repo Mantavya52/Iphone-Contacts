@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 7-inch tablets (600dp - 719dp smallest width, phone-style centered layout) -->
+    <dimen name="ios_screen_horizontal_padding">20dp</dimen>
+    <dimen name="ios_bottom_dock_horizontal_padding">24dp</dimen>
+    <dimen name="ios_bottom_dock_bottom_padding">24dp</dimen>
+    <dimen name="ios_list_bottom_clearance">132dp</dimen>
+    <dimen name="ios_content_max_width">540dp</dimen>
+    <dimen name="ios_dock_max_width">460dp</dimen>
+    <dimen name="ios_dialog_max_width">440dp</dimen>
+    <dimen name="ios_popover_width">256dp</dimen>
+    <dimen name="ios_section_spacing">18dp</dimen>
+    <dimen name="ios_card_padding_h">18dp</dimen>
+    <dimen name="ios_card_padding_v">16dp</dimen>
+
+    <dimen name="calls_segment_width">164dp</dimen>
+    <dimen name="favorite_tile_height">112dp</dimen>
+    <dimen name="favorite_tile_avatar_size">56dp</dimen>
+
+    <dimen name="settings_value_max_width">180dp</dimen>
+    <dimen name="led_step_bar_width">132dp</dimen>
+    <dimen name="led_color_wheel_size">272dp</dimen>
+    <dimen name="preview_bezel_max_width">300dp</dimen>
+
+    <dimen name="detail_action_size">68dp</dimen>
+    <dimen name="detail_action_icon_size">28dp</dimen>
+    <dimen name="detail_action_gap">16dp</dimen>
+    <dimen name="detail_card_padding_h">18dp</dimen>
+    <dimen name="detail_card_padding_v">14dp</dimen>
+</resources>

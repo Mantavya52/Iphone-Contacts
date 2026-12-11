@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/call_history_root"
     android:layout_width="match_parent"
@@ -9,30 +9,44 @@
     <!-- Optional Blurred Poster Backdrop when Contact has a Photo -->
     <ImageView
         android:id="@+id/iv_history_poster_backdrop"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:alpha="0.55"
         android:contentDescription="@null"
         android:scaleType="centerCrop"
-        android:visibility="gone" />
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <View
         android:id="@+id/history_poster_scrim"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:background="#40000000"
-        android:visibility="gone" />
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Scrollable Call History Glass Card -->
     <ScrollView
         android:id="@+id/history_scroll"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:clipToPadding="false"
         android:overScrollMode="always"
         android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
         android:paddingTop="@dimen/detail_history_scroll_top_padding"
-        android:paddingBottom="@dimen/detail_scroll_bottom_padding">
+        android:paddingBottom="@dimen/detail_scroll_bottom_padding"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <LinearLayout
             android:id="@+id/history_card_container"
@@ -44,27 +58,31 @@
     </ScrollView>
 
     <!-- Floating Top Navigation Bar -->
-    <RelativeLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/history_top_bar"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:minHeight="@dimen/detail_top_bar_min_height"
         android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
-        android:paddingVertical="@dimen/detail_top_bar_vertical_padding">
+        android:paddingVertical="@dimen/detail_top_bar_vertical_padding"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <FrameLayout
             android:id="@+id/btn_history_back"
             android:layout_width="@dimen/detail_nav_button_size"
             android:layout_height="@dimen/detail_nav_button_size"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
             android:background="@drawable/bg_detail_circle"
             android:clickable="true"
             android:elevation="6dp"
-            android:focusable="true">
+            android:focusable="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
             <ImageView
                 android:layout_width="@dimen/detail_nav_icon_size"
@@ -76,18 +94,21 @@
         </FrameLayout>
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
+            android:layout_marginHorizontal="56dp"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
             <TextView
                 android:id="@+id/tv_history_contact_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxWidth="220dp"
                 android:singleLine="true"
                 android:textColor="@color/white"
                 android:textSize="16sp"
@@ -102,6 +123,6 @@
                 android:textColor="#D9FFFFFF"
                 android:textSize="13sp" />
         </LinearLayout>
-    </RelativeLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

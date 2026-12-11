@@ -58,6 +58,8 @@
                 android:id="@+id/tv_my_card_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/my_card"
                 android:textColor="@color/ios_text_primary"
                 android:textSize="18sp"

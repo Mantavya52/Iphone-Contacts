@@ -404,9 +404,8 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
 
     private void buildDtmfKeypad() {
         char[] digits = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'};
-        float density = getResources().getDisplayMetrics().density;
-        int sizePx = Math.round(70f * density);
-        int gapPx = Math.round(14f * density);
+        int sizePx = getResources().getDimensionPixelSize(R.dimen.in_call_dtmf_key_size);
+        int gapPx = getResources().getDimensionPixelSize(R.dimen.in_call_dtmf_key_gap);
 
         binding.dtmfGrid.removeAllViews();
         for (int i = 0; i < digits.length; i++) {
@@ -625,14 +624,18 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         root.addView(contactsLabel);
 
         ScrollView scrollView = new ScrollView(this);
+        scrollView.setVerticalScrollBarEnabled(false);
         LinearLayout listContainer = new LinearLayout(this);
         listContainer.setOrientation(LinearLayout.VERTICAL);
         scrollView.addView(listContainer, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
+        int maxListH = Math.min(
+                Math.round(220f * density),
+                Math.round(getResources().getDisplayMetrics().heightPixels * 0.35f));
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                Math.round(220f * density));
+                maxListH);
         root.addView(scrollView, scrollLp);
 
         AlertDialog dialog = new AlertDialog.Builder(this)

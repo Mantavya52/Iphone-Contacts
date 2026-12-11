@@ -46,7 +46,10 @@ public final class LedColorPickerDialog {
                 attrs.setBlurBehindRadius(44);
                 window.setAttributes(attrs);
             }
-            int widthPx = Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.86f);
+            int maxDialogWidth = context.getResources().getDimensionPixelSize(R.dimen.ios_dialog_max_width);
+            int widthPx = Math.min(
+                    maxDialogWidth,
+                    Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.88f));
             window.setLayout(widthPx, WindowManager.LayoutParams.WRAP_CONTENT);
         }
 

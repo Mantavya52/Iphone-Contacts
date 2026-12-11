@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
@@ -8,29 +8,40 @@
 
     <FrameLayout
         android:id="@+id/fragment_container"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Subtle Ambient Glass Fade Behind Floating Bottom Dock -->
     <View
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="110dp"
-        android:layout_alignParentBottom="true"
-        android:background="@drawable/bg_glass_bottom_scrim" />
+        android:background="@drawable/bg_glass_bottom_scrim"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
     <!-- Graceful Liquid Glass Permission Empty-State Overlay -->
     <LinearLayout
         android:id="@+id/permission_banner"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:layout_marginHorizontal="28dp"
+        android:layout_marginHorizontal="24dp"
         android:background="@drawable/bg_grouped_card"
         android:elevation="12dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="28dp"
-        android:visibility="gone">
+        android:padding="@dimen/ios_card_padding_h"
+        android:visibility="gone"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_dialog_max_width">
 
         <FrameLayout
             android:layout_width="68dp"
@@ -87,10 +98,9 @@
     <!-- Non-blocking Default Phone App Prompt Banner -->
     <LinearLayout
         android:id="@+id/default_dialer_banner"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_above="@id/bottom_nav_container"
-        android:layout_marginHorizontal="16dp"
+        android:layout_marginHorizontal="@dimen/ios_screen_horizontal_padding"
         android:layout_marginBottom="10dp"
         android:background="@drawable/bg_grouped_card"
         android:elevation="10dp"
@@ -98,7 +108,12 @@
         android:orientation="horizontal"
         android:paddingHorizontal="14dp"
         android:paddingVertical="10dp"
-        android:visibility="gone">
+        android:visibility="gone"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toTopOf="@id/bottom_nav_container"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <FrameLayout
             android:layout_width="36dp"
@@ -136,7 +151,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="@string/default_dialer_banner_desc"
                 android:textColor="@color/ios_text_secondary"
                 android:textSize="11sp" />
@@ -160,13 +175,17 @@
     <!-- Floating iOS 26 Liquid Glass Bottom Navigation Capsule + Detached Search Orb -->
     <RelativeLayout
         android:id="@+id/bottom_nav_container"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:paddingHorizontal="@dimen/ios_bottom_dock_horizontal_padding"
-        android:paddingBottom="@dimen/ios_bottom_dock_bottom_padding">
+        android:paddingBottom="@dimen/ios_bottom_dock_bottom_padding"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_dock_max_width">
 
         <RelativeLayout
             android:id="@+id/bottom_pill_bar"
@@ -217,6 +236,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
+                        android:paddingHorizontal="2dp"
                         android:text="@string/tab_favourites"
                         android:textColor="@color/ios_nav_unselected"
                         android:textSize="11sp"
@@ -247,6 +267,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingHorizontal="2dp"
                         android:text="@string/tab_recents"
                         android:textColor="@color/ios_blue"
                         android:textSize="11sp"
@@ -277,6 +300,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingHorizontal="2dp"
                         android:text="@string/tab_contacts"
                         android:textColor="@color/ios_nav_unselected"
                         android:textSize="11sp"
@@ -307,6 +333,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingHorizontal="2dp"
                         android:text="@string/tab_keypad"
                         android:textColor="@color/ios_nav_unselected"
                         android:textSize="11sp"
@@ -336,4 +365,4 @@
         </FrameLayout>
     </RelativeLayout>
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

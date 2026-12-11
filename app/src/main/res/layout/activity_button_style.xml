@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/button_style_root"
     android:layout_width="match_parent"
@@ -9,41 +9,53 @@
     <!-- Scrollable Grid of All Selectable Button Style Preview Cards -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_button_styles"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
         android:clipToPadding="false"
         android:overScrollMode="always"
         android:paddingHorizontal="12dp"
-        android:paddingTop="96dp"
-        android:paddingBottom="28dp" />
+        android:paddingTop="112dp"
+        android:paddingBottom="28dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width" />
 
     <!-- Live Blurred Backdrop Behind Floating Top Header -->
     <com.example.iphonecontacts.util.GlassHeaderBlurView
         android:id="@+id/button_style_header_blur"
-        android:layout_width="match_parent"
-        android:layout_height="96dp"
-        android:layout_alignParentTop="true" />
+        android:layout_width="0dp"
+        android:layout_height="104dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Subtle Scroll-Activated Translucent Glass Header Scrim -->
     <View
         android:id="@+id/button_style_header_scrim"
-        android:layout_width="match_parent"
-        android:layout_height="112dp"
-        android:layout_alignParentTop="true"
+        android:layout_width="0dp"
+        android:layout_height="122dp"
         android:alpha="0"
-        android:background="@drawable/bg_glass_header_scrim" />
+        android:background="@drawable/bg_glass_header_scrim"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Floating Liquid Glass Top Bar -->
     <LinearLayout
         android:id="@+id/button_style_top_container"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="vertical"
         android:paddingTop="4dp"
-        android:paddingBottom="6dp">
+        android:paddingBottom="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <RelativeLayout
             android:id="@+id/button_style_header"
@@ -96,4 +108,4 @@
             android:textSize="13sp" />
     </LinearLayout>
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
