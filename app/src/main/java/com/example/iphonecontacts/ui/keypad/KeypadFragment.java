@@ -28,6 +28,7 @@ import com.example.iphonecontacts.databinding.DialogKeypadMoreResultsBinding;
 import com.example.iphonecontacts.databinding.FragmentKeypadBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
+import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
@@ -324,7 +325,16 @@ public class KeypadFragment extends Fragment {
                     @Override
                     public void onResultCallClicked(MainViewModel.KeypadMatch match) {
                         dialog.dismiss();
-                        PhoneFormatUtils.placeCall(requireContext(), match.matchedPhone);
+                        ContactActionHelper.callContact(
+                                requireContext(),
+                                match.contact,
+                                match.matchedPhone,
+                                false,
+                                () -> {
+                                    if (viewModel != null) {
+                                        viewModel.refreshAllData();
+                                    }
+                                });
                     }
                 });
         adapter.submitResults(currentMatches, dialed.toString());

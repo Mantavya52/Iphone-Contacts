@@ -272,4 +272,18 @@
     <string name="call_theme_neon_cyber">Cyber Trail</string>
     <string name="call_theme_rainbow_bloom">Flora Glow</string>
     <string name="call_theme_amoled_pure">Pitch Dark</string>
+
+    <!-- Default & Multi-number Calling -->
+    <string name="set_default_number_title">Set Default Number</string>
+    <string name="set_default_number_message">Choose a default number for calls &amp; messages, or ask every time.</string>
+    <string name="ask_every_time">Ask Every Time</string>
+    <string name="choose_number_to_call">Which number do you want to call?</string>
+    <string name="choose_number_to_message">Which number do you want to message?</string>
+    <string name="remember_default_number">Set as default number</string>
+    <string name="default_badge">DEFAULT</string>
+    <string name="set_as_default">Set as Default</string>
+    <string name="clear_default">Clear Default (Ask Every Time)</string>
+    <string name="default_number_updated">Default number updated</string>
+    <string name="default_number_cleared">Default cleared — will ask every time</string>
+    <string name="set_default_phone_desc">Set as default number</string>
 </resources>

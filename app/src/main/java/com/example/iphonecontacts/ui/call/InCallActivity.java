@@ -46,6 +46,7 @@ import com.example.iphonecontacts.util.CallThemeCatalog;
 import com.example.iphonecontacts.util.CallerButtonsConfig;
 import com.example.iphonecontacts.util.CallerDisplayConfig;
 import com.example.iphonecontacts.util.CallerDisplayRenderer;
+import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LedLightConfig;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
@@ -729,7 +730,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
 
             row.setOnClickListener(v -> {
                 dialog.dismiss();
-                PhoneFormatUtils.placeCall(this, phone, false);
+                ContactActionHelper.callContact(this, contact, phone, false, null);
             });
 
             container.addView(row);

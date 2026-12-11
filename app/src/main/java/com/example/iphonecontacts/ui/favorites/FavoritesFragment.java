@@ -19,6 +19,7 @@ import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.databinding.FragmentFavoritesBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
+import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
@@ -54,10 +55,12 @@ public class FavoritesFragment extends Fragment {
         adapter = new FavoritesListAdapter(new FavoritesListAdapter.OnFavoriteRowListener() {
             @Override
             public void onFavoriteCall(Contact contact) {
-                String phone = contact.getPrimaryPhone();
-                if (!TextUtils.isEmpty(phone)) {
-                    PhoneFormatUtils.placeCall(requireContext(), phone);
-                }
+                ContactActionHelper.callContact(
+                        requireContext(),
+                        contact,
+                        null,
+                        false,
+                        () -> viewModel.refreshAllData());
             }
 
             @Override

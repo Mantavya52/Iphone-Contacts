@@ -33,6 +33,7 @@ import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.databinding.FragmentSearchBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
+import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
@@ -115,8 +116,34 @@ public class SearchFragment extends Fragment {
             }
 
             @Override
-            public void onCallNumber(String number) {
-                PhoneFormatUtils.placeCall(requireContext(), number);
+            public void onCallItemCallClicked(CallLogItem item) {
+                Contact contact = viewModel != null
+                        ? viewModel.findContactByIdOrPhone(item.contactId, item.number)
+                        : null;
+                ContactActionHelper.callContact(
+                        requireContext(),
+                        contact,
+                        item.number,
+                        false,
+                        () -> {
+                            if (viewModel != null) {
+                                viewModel.refreshAllData();
+                            }
+                        });
+            }
+
+            @Override
+            public void onContactCallClicked(Contact contact) {
+                ContactActionHelper.callContact(
+                        requireContext(),
+                        contact,
+                        null,
+                        false,
+                        () -> {
+                            if (viewModel != null) {
+                                viewModel.refreshAllData();
+                            }
+                        });
             }
         });
 

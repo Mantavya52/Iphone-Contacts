@@ -58,5 +58,16 @@
             android:textColor="@color/ios_text_primary"
             android:textColorHint="@color/ios_text_secondary"
             android:textSize="16sp" />
+
+        <RadioButton
+            android:id="@+id/rb_default_phone"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:buttonTint="@color/ios_blue"
+            android:contentDescription="@string/set_default_phone_desc"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

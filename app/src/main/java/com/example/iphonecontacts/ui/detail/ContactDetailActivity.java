@@ -1,6 +1,7 @@
 package com.example.iphonecontacts.ui.detail;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -53,6 +54,7 @@ import com.example.iphonecontacts.data.repository.ContactsRepository;
 import com.example.iphonecontacts.databinding.ActivityContactDetailBinding;
 import com.example.iphonecontacts.databinding.ItemDetailPhoneCardBinding;
 import com.example.iphonecontacts.ui.create.CreateEditContactActivity;
+import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.ContactPhotoUtils;
 import com.example.iphonecontacts.util.ExternalAppActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
@@ -273,21 +275,20 @@ public class ContactDetailActivity extends AppCompatActivity {
         binding.tvDetailAddPhoto.setOnClickListener(v -> launchDetailPhotoPicker());
 
         binding.btnActionCall.setOnClickListener(v -> {
-            String num = getActivePhone();
-            if (!TextUtils.isEmpty(num)) {
-                PhoneFormatUtils.placeCall(this, num);
+            if (loadedContact != null) {
+                ContactActionHelper.callContact(
+                        this, loadedContact, fallbackPhone, false, this::reloadAfterDefaultChange);
+            } else if (!TextUtils.isEmpty(fallbackPhone)) {
+                PhoneFormatUtils.placeCall(this, fallbackPhone);
             }
         });
 
         binding.btnActionMessage.setOnClickListener(v -> {
-            String num = getActivePhone();
-            if (!TextUtils.isEmpty(num)) {
-                Intent sms = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(num)));
-                try {
-                    startActivity(sms);
-                } catch (Exception e) {
-                    Toast.makeText(this, "No messaging app found.", Toast.LENGTH_SHORT).show();
-                }
+            if (loadedContact != null) {
+                ContactActionHelper.messageContact(
+                        this, loadedContact, fallbackPhone, this::reloadAfterDefaultChange);
+            } else if (!TextUtils.isEmpty(fallbackPhone)) {
+                ContactActionHelper.launchSms(this, fallbackPhone);
             }
         });
 
@@ -622,6 +623,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         binding.phoneCardsContainer.removeAllViews();
         LayoutInflater inflater = LayoutInflater.from(this);
         int cardBgRes = hasContactPhoto ? R.drawable.bg_detail_card_photo : R.drawable.bg_detail_card;
+        boolean hasMultiple = c.hasMultiplePhones();
         for (int i = 0; i < c.phones.size(); i++) {
             Contact.PhoneEntry entry = c.phones.get(i);
             ItemDetailPhoneCardBinding card = ItemDetailPhoneCardBinding.inflate(
@@ -629,13 +631,67 @@ public class ContactDetailActivity extends AppCompatActivity {
             setCardBackgroundPreservingPadding(card.getRoot(), cardBgRes);
             card.tvPhoneLabel.setText(entry.label);
             card.tvPhoneNumber.setText(PhoneFormatUtils.formatPhoneDisplay(entry.number));
-            boolean showBadge = i == 0;
+            boolean showBadge = entry.isDefault;
             card.ivRecentStar.setVisibility(showBadge ? View.VISIBLE : View.GONE);
+            card.tvRecentBadge.setText(R.string.default_badge);
             card.tvRecentBadge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
             IosAnimHelper.applySpringTouch(card.getRoot());
-            card.getRoot().setOnClickListener(v -> PhoneFormatUtils.placeCall(this, entry.number));
+            card.getRoot().setOnClickListener(v -> {
+                if (hasMultiple && !c.hasExplicitDefaultPhone()) {
+                    ContactActionHelper.callContact(
+                            this, c, entry.number, false, this::reloadAfterDefaultChange);
+                } else {
+                    PhoneFormatUtils.placeCall(this, entry.number);
+                }
+            });
+            if (hasMultiple && c.id > 0) {
+                card.getRoot().setOnLongClickListener(v -> {
+                    showPhoneDefaultOptionsDialog(c, entry);
+                    return true;
+                });
+            }
             binding.phoneCardsContainer.addView(card.getRoot());
         }
+    }
+
+    private void showPhoneDefaultOptionsDialog(Contact c, Contact.PhoneEntry entry) {
+        String formatted = PhoneFormatUtils.formatPhoneDisplay(entry.number);
+        String title = TextUtils.isEmpty(formatted) ? entry.number : formatted;
+        boolean currentlyDefault = entry.isDefault;
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(currentlyDefault
+                        ? "This number is currently your default for this contact."
+                        : "Use this number as the default when calling or messaging this contact?")
+                .setPositiveButton(currentlyDefault ? R.string.clear_default : R.string.set_as_default, (d, w) -> {
+                    if (!PermissionHelper.hasWriteContacts(this)) {
+                        Toast.makeText(this, "Contacts write permission is required.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String target = currentlyDefault ? null : entry.number;
+                    contactsRepository.setDefaultPhone(c.id, target, (success, cid, err) -> runOnUiThread(() -> {
+                        if (success) {
+                            Toast.makeText(this,
+                                    currentlyDefault ? R.string.default_number_cleared : R.string.default_number_updated,
+                                    Toast.LENGTH_SHORT).show();
+                            reloadAfterDefaultChange();
+                        } else {
+                            Toast.makeText(this,
+                                    err != null ? err : "Could not update default number.",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }));
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        LiquidGlassHelper.showGlassDialog(dialog);
+    }
+
+    private void reloadAfterDefaultChange() {
+        dataChanged = true;
+        setResult(RESULT_OK);
+        loadContactAndHistory();
     }
 
     private void renderEmailCards(Contact c) {
@@ -1093,8 +1149,18 @@ public class ContactDetailActivity extends AppCompatActivity {
     }
 
     private void launchWhatsAppAction(ExternalAppActionHelper.ActionCategory category) {
-        String num = getActivePhone();
-        ExternalAppActionHelper.performWhatsAppCallAction(this, category, contactId, num);
+        if (loadedContact != null) {
+            ContactActionHelper.resolveNumber(
+                    this,
+                    loadedContact,
+                    fallbackPhone,
+                    R.string.choose_number_to_call,
+                    this::reloadAfterDefaultChange,
+                    chosen -> ExternalAppActionHelper.performWhatsAppCallAction(this, category, contactId, chosen));
+        } else {
+            String num = getActivePhone();
+            ExternalAppActionHelper.performWhatsAppCallAction(this, category, contactId, num);
+        }
     }
 
     @Override

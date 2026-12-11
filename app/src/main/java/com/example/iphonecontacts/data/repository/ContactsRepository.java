@@ -276,6 +276,33 @@ public class ContactsRepository {
         });
     }
 
+    public void setDefaultPhone(long contactId, String defaultNumber, MutationCallback callback) {
+        executor.execute(() -> {
+            if (!PermissionHelper.hasWriteContacts(appContext)) {
+                if (callback != null) {
+                    callback.onComplete(false, contactId, "WRITE_CONTACTS permission is required.");
+                }
+                return;
+            }
+            if (contactId <= 0) {
+                if (callback != null) {
+                    callback.onComplete(false, contactId, "Invalid contact.");
+                }
+                return;
+            }
+            try {
+                setDefaultPhoneSync(contactId, defaultNumber);
+                if (callback != null) {
+                    callback.onComplete(true, contactId, null);
+                }
+            } catch (Exception e) {
+                if (callback != null) {
+                    callback.onComplete(false, contactId, e.getMessage());
+                }
+            }
+        });
+    }
+
     public void setContactStarred(long contactId, boolean starred, Runnable onDone) {
         executor.execute(() -> {
             if (PermissionHelper.hasWriteContacts(appContext) && contactId > 0) {
@@ -430,7 +457,8 @@ public class ContactsRepository {
                 ContactsContract.CommonDataKinds.Phone.NUMBER,
                 ContactsContract.CommonDataKinds.Phone.TYPE,
                 ContactsContract.CommonDataKinds.Phone.LABEL,
-                ContactsContract.CommonDataKinds.Phone.IS_PRIMARY
+                ContactsContract.CommonDataKinds.Phone.IS_PRIMARY,
+                ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY
         };
         try (Cursor pc = cr.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, phoneProj, null, null, null)) {
             if (pc != null) {
@@ -439,6 +467,7 @@ public class ContactsRepository {
                 int typeIdx = pc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.TYPE);
                 int lblIdx = pc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.LABEL);
                 int primIdx = pc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY);
+                int superPrimIdx = pc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY);
                 while (pc.moveToNext()) {
                     long cid = pc.getLong(cidIdx);
                     Contact contact = byId.get(cid);
@@ -454,9 +483,8 @@ public class ContactsRepository {
                     String label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(
                             appContext.getResources(), type, customLbl).toString().toLowerCase();
                     boolean isPrimary = primIdx >= 0 && pc.getInt(primIdx) > 0;
-                    if (!containsNumber(contact.phones, num)) {
-                        contact.phones.add(new Contact.PhoneEntry(num, label, isPrimary));
-                    }
+                    boolean isDefault = superPrimIdx >= 0 && pc.getInt(superPrimIdx) > 0;
+                    addOrMergePhoneEntry(contact.phones, num, label, isPrimary, isDefault);
                     String key = PhoneFormatUtils.matchKey(num);
                     if (!TextUtils.isEmpty(key) && !phoneLookup.containsKey(key)) {
                         phoneLookup.put(key, contact);
@@ -708,14 +736,16 @@ public class ContactsRepository {
                         int tIdx = dc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.TYPE);
                         int lIdx = dc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.LABEL);
                         int pIdx = dc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY);
+                        int spIdx = dc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY);
                         String num = nIdx >= 0 ? dc.getString(nIdx) : "";
-                        if (!TextUtils.isEmpty(num) && !containsNumber(contact.phones, num)) {
+                        if (!TextUtils.isEmpty(num)) {
                             int type = tIdx >= 0 ? dc.getInt(tIdx) : ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE;
                             String customLbl = lIdx >= 0 ? dc.getString(lIdx) : null;
                             String label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(
                                     appContext.getResources(), type, customLbl).toString().toLowerCase();
                             boolean isPrim = pIdx >= 0 && dc.getInt(pIdx) > 0;
-                            contact.phones.add(new Contact.PhoneEntry(num, label, isPrim));
+                            boolean isDef = spIdx >= 0 && dc.getInt(spIdx) > 0;
+                            addOrMergePhoneEntry(contact.phones, num, label, isPrim, isDef);
                         }
                     } else if (ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE.equals(mime)) {
                         int eIdx = dc.getColumnIndex(ContactsContract.CommonDataKinds.Email.ADDRESS);
@@ -801,10 +831,15 @@ public class ContactsRepository {
         }
 
         if (phones != null) {
+            boolean defaultAssigned = false;
             for (int i = 0; i < phones.size(); i++) {
                 Contact.PhoneEntry entry = phones.get(i);
                 if (entry == null || TextUtils.isEmpty(entry.number)) {
                     continue;
+                }
+                boolean markDefault = entry.isDefault && !defaultAssigned;
+                if (markDefault) {
+                    defaultAssigned = true;
                 }
                 ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
                         .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
@@ -812,7 +847,8 @@ public class ContactsRepository {
                                 ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
                         .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, entry.number.trim())
                         .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, mapPhoneLabelToType(entry.label))
-                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY, i == 0 ? 1 : 0)
+                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY, markDefault ? 1 : 0)
+                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY, markDefault ? 1 : 0)
                         .build());
             }
         }
@@ -863,7 +899,14 @@ public class ContactsRepository {
             long anchorRawId = findAnchorRawContactIdOrThrow(contactId);
             long newRawId = insertLocalRawContactAndAggregate(
                     anchorRawId, firstName, lastName, company, phones, email, notes, photoBytes);
-            return resolveUpdatedContactId(contactId, newRawId);
+            long resolvedId = resolveUpdatedContactId(contactId, newRawId);
+            if (resolvedId > 0) {
+                try {
+                    setDefaultPhoneSync(resolvedId, findSelectedDefaultNumber(phones));
+                } catch (Exception ignored) {
+                }
+            }
+            return resolvedId;
         }
 
         ContentResolver cr = appContext.getContentResolver();
@@ -892,11 +935,16 @@ public class ContactsRepository {
                         new String[]{String.valueOf(rawContactId),
                                 ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE})
                 .build());
+        String selectedDefaultNumber = findSelectedDefaultNumber(phones);
         if (phones != null) {
-            boolean firstSet = false;
+            boolean defaultAssigned = false;
             for (Contact.PhoneEntry entry : phones) {
                 if (entry == null || TextUtils.isEmpty(entry.number)) {
                     continue;
+                }
+                boolean markDefault = entry.isDefault && !defaultAssigned;
+                if (markDefault) {
+                    defaultAssigned = true;
                 }
                 ops.add(ContentProviderOperation.newInsert(dataUri)
                         .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
@@ -904,9 +952,9 @@ public class ContactsRepository {
                                 ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
                         .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, entry.number.trim())
                         .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, mapPhoneLabelToType(entry.label))
-                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY, !firstSet ? 1 : 0)
+                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY, markDefault ? 1 : 0)
+                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY, markDefault ? 1 : 0)
                         .build());
-                firstSet = true;
             }
         }
 
@@ -927,7 +975,14 @@ public class ContactsRepository {
         if (!ops.isEmpty()) {
             cr.applyBatch(ContactsContract.AUTHORITY, ops);
         }
-        return resolveUpdatedContactId(contactId, rawContactId);
+        long resolvedContactId = resolveUpdatedContactId(contactId, rawContactId);
+        if (resolvedContactId > 0) {
+            try {
+                setDefaultPhoneSync(resolvedContactId, selectedDefaultNumber);
+            } catch (Exception ignored) {
+            }
+        }
+        return resolvedContactId;
     }
 
     private void appendReplacePhotoOps(
@@ -1289,6 +1344,112 @@ public class ContactsRepository {
         } catch (Exception ignored) {
         }
         return -1;
+    }
+
+    private void setDefaultPhoneSync(long contactId, String defaultNumber) throws Exception {
+        ContentResolver cr = appContext.getContentResolver();
+        boolean isProfile = ContactsContract.isProfileId(contactId);
+        Uri dataUri = isProfile
+                ? Uri.withAppendedPath(ContactsContract.Profile.CONTENT_URI,
+                        ContactsContract.Contacts.Data.CONTENT_DIRECTORY)
+                : ContactsContract.Data.CONTENT_URI;
+        String sel = isProfile
+                ? (ContactsContract.Data.MIMETYPE + "=?")
+                : (ContactsContract.Data.CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?");
+        String[] args = isProfile
+                ? new String[]{ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE}
+                : new String[]{String.valueOf(contactId), ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE};
+
+        String targetKey = TextUtils.isEmpty(defaultNumber) ? "" : PhoneFormatUtils.matchKey(defaultNumber);
+        ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+        boolean matchedOne = false;
+
+        try (Cursor c = cr.query(
+                dataUri,
+                new String[]{
+                        ContactsContract.Data._ID,
+                        ContactsContract.CommonDataKinds.Phone.NUMBER
+                },
+                sel,
+                args,
+                null)) {
+            if (c != null) {
+                while (c.moveToNext()) {
+                    long dataId = c.getLong(0);
+                    String rowNum = c.getString(1);
+                    String rowKey = TextUtils.isEmpty(rowNum) ? "" : PhoneFormatUtils.matchKey(rowNum);
+                    boolean isTarget = !matchedOne
+                            && !TextUtils.isEmpty(targetKey)
+                            && targetKey.equals(rowKey);
+                    if (isTarget) {
+                        matchedOne = true;
+                    }
+                    ops.add(ContentProviderOperation.newUpdate(dataUri)
+                            .withSelection(ContactsContract.Data._ID + "=?",
+                                    new String[]{String.valueOf(dataId)})
+                            .withValue(ContactsContract.Data.IS_PRIMARY, isTarget ? 1 : 0)
+                            .withValue(ContactsContract.Data.IS_SUPER_PRIMARY, isTarget ? 1 : 0)
+                            .build());
+                }
+            }
+        }
+
+        if (ops.isEmpty()) {
+            return;
+        }
+
+        try {
+            cr.applyBatch(ContactsContract.AUTHORITY, ops);
+        } catch (Exception batchError) {
+            // Fall back per-row if a linked read-only raw contact rejects batch update.
+            boolean anyUpdated = false;
+            for (ContentProviderOperation op : ops) {
+                ArrayList<ContentProviderOperation> single = new ArrayList<>(1);
+                single.add(op);
+                try {
+                    cr.applyBatch(ContactsContract.AUTHORITY, single);
+                    anyUpdated = true;
+                } catch (Exception ignored) {
+                }
+            }
+            if (!anyUpdated) {
+                throw batchError;
+            }
+        }
+    }
+
+    private String findSelectedDefaultNumber(List<Contact.PhoneEntry> phones) {
+        if (phones == null) {
+            return null;
+        }
+        for (Contact.PhoneEntry entry : phones) {
+            if (entry != null && entry.isDefault && !TextUtils.isEmpty(entry.number)) {
+                return entry.number.trim();
+            }
+        }
+        return null;
+    }
+
+    private void addOrMergePhoneEntry(
+            List<Contact.PhoneEntry> entries,
+            String number,
+            String label,
+            boolean isPrimary,
+            boolean isDefault) {
+        String target = PhoneFormatUtils.matchKey(number);
+        for (int i = 0; i < entries.size(); i++) {
+            Contact.PhoneEntry existing = entries.get(i);
+            if (!TextUtils.isEmpty(target) && PhoneFormatUtils.matchKey(existing.number).equals(target)) {
+                boolean mergedPrimary = existing.isPrimary || isPrimary;
+                boolean mergedDefault = existing.isDefault || isDefault;
+                if (mergedPrimary != existing.isPrimary || mergedDefault != existing.isDefault) {
+                    entries.set(i, new Contact.PhoneEntry(
+                            existing.number, existing.label, mergedPrimary, mergedDefault));
+                }
+                return;
+            }
+        }
+        entries.add(new Contact.PhoneEntry(number, label, isPrimary, isDefault));
     }
 
     private boolean containsNumber(List<Contact.PhoneEntry> entries, String number) {

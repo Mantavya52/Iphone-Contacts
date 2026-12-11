@@ -315,6 +315,20 @@ public class MainViewModel extends AndroidViewModel {
         return phoneLookupCache.get(PhoneFormatUtils.matchKey(phone));
     }
 
+    public Contact findContactByIdOrPhone(long contactId, String phone) {
+        if (contactId > 0) {
+            List<Contact> all = allContactsLive.getValue();
+            if (all != null) {
+                for (Contact c : all) {
+                    if (c.id == contactId) {
+                        return c;
+                    }
+                }
+            }
+        }
+        return findContactByPhone(phone);
+    }
+
     public List<CallLogItem> searchCalls(String query) {
         if (allCallsCache == null) {
             return Collections.emptyList();

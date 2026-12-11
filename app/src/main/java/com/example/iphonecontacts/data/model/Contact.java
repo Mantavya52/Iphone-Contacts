@@ -1,7 +1,5 @@
 package com.example.iphonecontacts.data.model;
 
-import android.text.TextUtils;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,11 +12,17 @@ public class Contact {
         public final String number;
         public final String label;
         public final boolean isPrimary;
+        public final boolean isDefault;
 
         public PhoneEntry(String number, String label, boolean isPrimary) {
+            this(number, label, isPrimary, false);
+        }
+
+        public PhoneEntry(String number, String label, boolean isPrimary, boolean isDefault) {
             this.number = number == null ? "" : number;
-            this.label = TextUtils.isEmpty(label) ? "mobile" : label;
+            this.label = isEmpty(label) ? "mobile" : label;
             this.isPrimary = isPrimary;
+            this.isDefault = isDefault;
         }
     }
 
@@ -28,8 +32,12 @@ public class Contact {
 
         public EmailEntry(String address, String label) {
             this.address = address == null ? "" : address;
-            this.label = TextUtils.isEmpty(label) ? "home" : label;
+            this.label = isEmpty(label) ? "home" : label;
         }
+    }
+
+    private static boolean isEmpty(String value) {
+        return value == null || value.isEmpty();
     }
 
     public long id;
@@ -53,12 +61,43 @@ public class Contact {
         this.displayName = displayName == null ? "" : displayName;
     }
 
+    public List<PhoneEntry> getValidPhones() {
+        List<PhoneEntry> valid = new ArrayList<>();
+        for (PhoneEntry entry : phones) {
+            if (entry != null && !isEmpty(entry.number) && !isEmpty(entry.number.trim())) {
+                valid.add(entry);
+            }
+        }
+        return valid;
+    }
+
+    public boolean hasMultiplePhones() {
+        return getValidPhones().size() >= 2;
+    }
+
+    public String getDefaultPhone() {
+        for (PhoneEntry entry : phones) {
+            if (entry != null && entry.isDefault && !isEmpty(entry.number)) {
+                return entry.number;
+            }
+        }
+        return "";
+    }
+
+    public boolean hasExplicitDefaultPhone() {
+        return !isEmpty(getDefaultPhone());
+    }
+
     public String getPrimaryPhone() {
         if (phones.isEmpty()) {
             return "";
         }
+        String defaultPhone = getDefaultPhone();
+        if (!isEmpty(defaultPhone)) {
+            return defaultPhone;
+        }
         for (PhoneEntry entry : phones) {
-            if (entry.isPrimary && !TextUtils.isEmpty(entry.number)) {
+            if (entry.isPrimary && !isEmpty(entry.number)) {
                 return entry.number;
             }
         }
@@ -70,7 +109,7 @@ public class Contact {
     }
 
     public String getInitials() {
-        String source = !TextUtils.isEmpty(displayName) ? displayName.trim() : "";
+        String source = !isEmpty(displayName) ? displayName.trim() : "";
         if (source.isEmpty()) {
             return "#";
         }
@@ -97,7 +136,7 @@ public class Contact {
     }
 
     public String getSectionLetter() {
-        if (TextUtils.isEmpty(displayName)) {
+        if (isEmpty(displayName)) {
             return "#";
         }
         String trimmed = displayName.trim();
@@ -114,7 +153,7 @@ public class Contact {
     }
 
     public String getSubtitle() {
-        if (!TextUtils.isEmpty(company)) {
+        if (!isEmpty(company)) {
             return company;
         }
         return "";

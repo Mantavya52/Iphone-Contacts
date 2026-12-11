@@ -20,9 +20,11 @@ import androidx.lifecycle.LifecycleOwner;
 
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.CallLogItem;
+import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.databinding.FragmentCallsBinding;
 import com.example.iphonecontacts.databinding.LayoutRecentContextMenuBinding;
 import com.example.iphonecontacts.util.CallReminderHelper;
+import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.ExternalAppActionHelper;
 import com.example.iphonecontacts.util.ExternalAppActionHelper.ActionCategory;
 import com.example.iphonecontacts.util.ExternalAppActionHelper.AppTarget;
@@ -43,11 +45,20 @@ public final class RecentContextMenuController {
         void onReminderOptionSelected(@NonNull CallLogItem item, long triggerAtMillis);
     }
 
+    public interface ContactResolver {
+        @Nullable
+        Contact resolveContact(@NonNull CallLogItem item);
+    }
+
     private final FragmentCallsBinding callsBinding;
     private final LayoutRecentContextMenuBinding menuBinding;
     private final OnDeleteRequestedListener deleteListener;
     @Nullable
     private final OnReminderOptionSelectedListener reminderListener;
+    @Nullable
+    private final ContactResolver contactResolver;
+    @Nullable
+    private final Runnable onDefaultUpdated;
     private final OnBackPressedCallback backCallback;
 
     @Nullable
@@ -66,17 +77,28 @@ public final class RecentContextMenuController {
     public RecentContextMenuController(
             @NonNull FragmentCallsBinding callsBinding,
             @NonNull OnDeleteRequestedListener deleteListener) {
-        this(callsBinding, deleteListener, null);
+        this(callsBinding, deleteListener, null, null, null);
     }
 
     public RecentContextMenuController(
             @NonNull FragmentCallsBinding callsBinding,
             @NonNull OnDeleteRequestedListener deleteListener,
             @Nullable OnReminderOptionSelectedListener reminderListener) {
+        this(callsBinding, deleteListener, reminderListener, null, null);
+    }
+
+    public RecentContextMenuController(
+            @NonNull FragmentCallsBinding callsBinding,
+            @NonNull OnDeleteRequestedListener deleteListener,
+            @Nullable OnReminderOptionSelectedListener reminderListener,
+            @Nullable ContactResolver contactResolver,
+            @Nullable Runnable onDefaultUpdated) {
         this.callsBinding = callsBinding;
         this.menuBinding = callsBinding.recentContextMenu;
         this.deleteListener = deleteListener;
         this.reminderListener = reminderListener;
+        this.contactResolver = contactResolver;
+        this.onDefaultUpdated = onDefaultUpdated;
 
         this.backCallback = new OnBackPressedCallback(false) {
             @Override
@@ -382,7 +404,18 @@ public final class RecentContextMenuController {
             return;
         }
         Context context = callsBinding.getRoot().getContext();
+        Contact contact = contactResolver != null ? contactResolver.resolveContact(item) : null;
         dismiss();
+        if (target == AppTarget.NATIVE) {
+            if (category == ActionCategory.CALL) {
+                ContactActionHelper.callContact(context, contact, item.number, false, onDefaultUpdated);
+                return;
+            }
+            if (category == ActionCategory.MESSAGE) {
+                ContactActionHelper.messageContact(context, contact, item.number, onDefaultUpdated);
+                return;
+            }
+        }
         ExternalAppActionHelper.performAction(context, category, target, item.contactId, item.number);
     }
 

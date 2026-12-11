@@ -38,6 +38,7 @@ import com.example.iphonecontacts.databinding.FragmentCallsBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.CallReminderHelper;
+import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.IosListItemAnimator;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
@@ -211,7 +212,13 @@ public class CallsFragment extends Fragment {
         contextMenuController = new RecentContextMenuController(
                 binding,
                 this::handleDeleteCallItem,
-                this::handleReminderSelected);
+                this::handleReminderSelected,
+                item -> viewModel != null ? viewModel.findContactByIdOrPhone(item.contactId, item.number) : null,
+                () -> {
+                    if (viewModel != null) {
+                        viewModel.refreshAllData();
+                    }
+                });
 
         setupAllFavoritesOverlay();
 
@@ -220,7 +227,12 @@ public class CallsFragment extends Fragment {
                 new FavoritesGridAdapter.OnFavoriteClickListener() {
                     @Override
                     public void onFavoriteCall(Contact contact) {
-                        PhoneFormatUtils.placeCall(requireContext(), contact.getPrimaryPhone());
+                        ContactActionHelper.callContact(
+                                requireContext(),
+                                contact,
+                                null,
+                                false,
+                                () -> viewModel.refreshAllData());
                     }
 
                     @Override
@@ -269,7 +281,19 @@ public class CallsFragment extends Fragment {
                         if (swipeController != null && swipeController.closeIfOpen()) {
                             return;
                         }
-                        PhoneFormatUtils.placeCall(requireContext(), item.number);
+                        Contact contact = viewModel != null
+                                ? viewModel.findContactByIdOrPhone(item.contactId, item.number)
+                                : null;
+                        ContactActionHelper.callContact(
+                                requireContext(),
+                                contact,
+                                item.number,
+                                false,
+                                () -> {
+                                    if (viewModel != null) {
+                                        viewModel.refreshAllData();
+                                    }
+                                });
                     }
 
                     @Override
@@ -669,7 +693,12 @@ public class CallsFragment extends Fragment {
                     @Override
                     public void onFavoriteCall(@NonNull Contact contact) {
                         hideAllFavoritesOverlay();
-                        PhoneFormatUtils.placeCall(requireContext(), contact.getPrimaryPhone());
+                        ContactActionHelper.callContact(
+                                requireContext(),
+                                contact,
+                                null,
+                                false,
+                                () -> viewModel.refreshAllData());
                     }
 
                     @Override

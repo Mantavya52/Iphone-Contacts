@@ -30,7 +30,8 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<RecyclerView.View
     public interface OnSearchResultListener {
         void onCallItemClicked(CallLogItem item);
         void onContactItemClicked(Contact contact);
-        void onCallNumber(String number);
+        void onCallItemCallClicked(CallLogItem item);
+        void onContactCallClicked(Contact contact);
     }
 
     private static final int VIEW_CALL = 0;
@@ -145,7 +146,7 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<RecyclerView.View
                 if (listener != null) listener.onCallItemClicked(item);
             });
             rh.binding.btnRecentCall.setOnClickListener(v -> {
-                if (listener != null) listener.onCallNumber(item.number);
+                if (listener != null) listener.onCallItemCallClicked(item);
             });
         } else if (row.type == VIEW_CONTACT && row.contact != null) {
             Contact c = row.contact;
@@ -169,7 +170,7 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<RecyclerView.View
                 if (listener != null) listener.onContactItemClicked(c);
             });
             rh.binding.btnRecentCall.setOnClickListener(v -> {
-                if (listener != null) listener.onCallNumber(c.getPrimaryPhone());
+                if (listener != null) listener.onContactCallClicked(c);
             });
         }
     }

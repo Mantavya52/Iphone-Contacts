@@ -14,7 +14,7 @@
         android:clipToPadding="false"
         android:overScrollMode="always"
         android:paddingHorizontal="12dp"
-        android:paddingTop="96dp"
+        android:paddingTop="112dp"
         android:paddingBottom="28dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
