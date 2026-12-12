@@ -151,6 +151,11 @@
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
+            android:name=".ui.settings.SpeedDialSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IphoneContacts" />
+
+        <activity
             android:name=".ui.settings.CallThemeActivity"
             android:exported="false"
             android:theme="@style/Theme.IphoneContacts" />

@@ -101,6 +101,20 @@
     <string name="settings_customize_call">Customize Call</string>
     <string name="settings_call_theme">Call Theme</string>
     <string name="settings_other">Other</string>
+    <string name="settings_manage_speed_dial">Manage speed dial</string>
+
+    <!-- Speed Dial -->
+    <string name="speed_dial_title">Speed Dial</string>
+    <string name="speed_dial_set_message">Set speed dial number</string>
+    <string name="speed_dial_set">Set</string>
+    <string name="speed_dial_edit">Edit</string>
+    <string name="speed_dial_call">Call</string>
+    <string name="speed_dial_for_number">Speed dial for %1$s</string>
+    <string name="speed_dial_for_contact">Speed dial for %1$s\n%2$s</string>
+    <string name="speed_dial_contact_no_number">This contact has no phone number</string>
+    <string name="speed_dial_manage_hint">Click on number to add speed dial</string>
+    <string name="speed_dial_manage_footer">After setting speed dial, Long click on number to use speed dial in dialer keypad screen</string>
+    <string name="speed_dial_zero_reserved">0 is reserved for the + sign</string>
     <string name="settings_section_placeholder_desc">Settings and options for %1$s will appear here.</string>
     <string name="button_style_title">Button Style</string>
     <string name="button_style_subtitle">Choose an incoming &amp; call button style</string>

@@ -716,4 +716,9 @@
         </RelativeLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <!-- Speed Dial glass popup (morphs out of the long-pressed key) -->
+    <include
+        android:id="@+id/speed_dial_popup"
+        layout="@layout/layout_speed_dial_popup" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

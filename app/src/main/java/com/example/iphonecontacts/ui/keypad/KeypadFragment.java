@@ -1,6 +1,8 @@
 package com.example.iphonecontacts.ui.keypad;
 
+import android.app.Activity;
 import android.app.Dialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.media.AudioManager;
@@ -17,6 +19,8 @@ import android.view.Window;
 import android.view.WindowManager;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -26,6 +30,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.databinding.DialogKeypadMoreResultsBinding;
 import com.example.iphonecontacts.databinding.FragmentKeypadBinding;
+import com.example.iphonecontacts.ui.create.PickExistingContactActivity;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.ContactActionHelper;
@@ -33,6 +38,8 @@ import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
+import com.example.iphonecontacts.util.SpeedDialPopupController;
+import com.example.iphonecontacts.util.SpeedDialStore;
 
 import java.util.Collections;
 import java.util.List;
@@ -54,6 +61,21 @@ public class KeypadFragment extends Fragment {
     private LiquidMorphPopoverHelper popoverMorphHelper;
     private OnBackPressedCallback popoverBackCallback;
     private Dialog moreResultsDialog;
+    private SpeedDialPopupController speedDialPopup;
+    private String pendingSpeedDialKey;
+
+    private final ActivityResultLauncher<Intent> speedDialPickLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null
+                        || pendingSpeedDialKey == null || getContext() == null) {
+                    return;
+                }
+                String number = result.getData().getStringExtra(PickExistingContactActivity.EXTRA_RESULT_NUMBER);
+                String name = result.getData().getStringExtra(PickExistingContactActivity.EXTRA_RESULT_NAME);
+                if (!TextUtils.isEmpty(number)) {
+                    SpeedDialStore.set(requireContext(), pendingSpeedDialKey, number, name);
+                }
+            });
 
     @Nullable
     @Override
@@ -75,6 +97,7 @@ public class KeypadFragment extends Fragment {
         }
 
         setupAddContactPopover();
+        setupSpeedDial();
         setupKeypadKeys();
         setupActions();
 
@@ -218,6 +241,44 @@ public class KeypadFragment extends Fragment {
             dialed.append(digit);
             updateDialedUi();
         });
+        if (digit != '0') {
+            keyView.setOnLongClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                if (dialed.length() == 0 && speedDialPopup != null) {
+                    speedDialPopup.show(v, String.valueOf(digit));
+                } else {
+                    // Number already being typed: behave like a normal key press.
+                    dialed.append(digit);
+                    updateDialedUi();
+                }
+                return true;
+            });
+        }
+    }
+
+    private void setupSpeedDial() {
+        speedDialPopup = new SpeedDialPopupController(
+                binding.speedDialPopup.getRoot(),
+                binding.speedDialPopup.speedDialCard,
+                binding.key1,
+                binding.keypadContentContainer,
+                requireActivity().getOnBackPressedDispatcher(),
+                getViewLifecycleOwner(),
+                new SpeedDialPopupController.Listener() {
+                    @Override
+                    public void onPickContact(@NonNull String key) {
+                        pendingSpeedDialKey = key;
+                        Intent intent = new Intent(requireContext(), PickExistingContactActivity.class);
+                        intent.putExtra(PickExistingContactActivity.EXTRA_PICK_FOR_RESULT, true);
+                        speedDialPickLauncher.launch(intent);
+                        IosAnimHelper.applyOpenTransition(requireActivity());
+                    }
+
+                    @Override
+                    public void onCall(@NonNull String number) {
+                        PhoneFormatUtils.placeCall(requireContext(), number);
+                    }
+                });
     }
 
     public void prefillDialedNumber(String number) {
@@ -420,6 +481,9 @@ public class KeypadFragment extends Fragment {
             if (popoverBackCallback != null) {
                 popoverBackCallback.setEnabled(false);
             }
+            if (speedDialPopup != null) {
+                speedDialPopup.dismissImmediate();
+            }
             if (moreResultsDialog != null && moreResultsDialog.isShowing()) {
                 moreResultsDialog.dismiss();
             }
@@ -428,6 +492,10 @@ public class KeypadFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (speedDialPopup != null) {
+            speedDialPopup.release();
+            speedDialPopup = null;
+        }
         if (moreResultsDialog != null) {
             if (moreResultsDialog.isShowing()) {
                 moreResultsDialog.dismiss();

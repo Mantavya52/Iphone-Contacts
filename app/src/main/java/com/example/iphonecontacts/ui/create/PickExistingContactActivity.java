@@ -7,6 +7,7 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -18,10 +19,12 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
 import com.example.iphonecontacts.databinding.ActivityPickExistingContactBinding;
 import com.example.iphonecontacts.ui.contacts.AlphabetIndexView;
+import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
@@ -37,6 +40,10 @@ import java.util.List;
 public class PickExistingContactActivity extends AppCompatActivity {
 
     public static final String EXTRA_PHONE_NUMBER = "extra_phone_number";
+    /** When true the picker returns the chosen contact's number instead of opening Edit Contact. */
+    public static final String EXTRA_PICK_FOR_RESULT = "extra_pick_for_result";
+    public static final String EXTRA_RESULT_NUMBER = "extra_result_number";
+    public static final String EXTRA_RESULT_NAME = "extra_result_name";
 
     private ActivityPickExistingContactBinding binding;
     private ContactsRepository contactsRepository;
@@ -135,6 +142,10 @@ public class PickExistingContactActivity extends AppCompatActivity {
                 IosAnimHelper.animateSearchFocus(binding.pickSearchPill, hasFocus));
 
         adapter = new PickContactAdapter(contact -> {
+            if (getIntent().getBooleanExtra(EXTRA_PICK_FOR_RESULT, false)) {
+                pickNumberForResult(contact);
+                return;
+            }
             Intent intent = new Intent(this, CreateEditContactActivity.class);
             intent.putExtra(CreateEditContactActivity.EXTRA_CONTACT_ID, contact.id);
             if (!TextUtils.isEmpty(phoneToAdd)) {
@@ -217,6 +228,26 @@ public class PickExistingContactActivity extends AppCompatActivity {
         }
         adapter.submitData(filtered);
         binding.tvPickEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void pickNumberForResult(Contact contact) {
+        if (contact.getValidPhones().isEmpty()) {
+            Toast.makeText(this, R.string.speed_dial_contact_no_number, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ContactActionHelper.resolveNumber(
+                this,
+                contact,
+                null,
+                R.string.choose_number_to_call,
+                null,
+                number -> {
+                    Intent data = new Intent();
+                    data.putExtra(EXTRA_RESULT_NUMBER, number);
+                    data.putExtra(EXTRA_RESULT_NAME, contact.displayName);
+                    setResult(RESULT_OK, data);
+                    finishWithSlide();
+                });
     }
 
     private void finishWithSlide() {

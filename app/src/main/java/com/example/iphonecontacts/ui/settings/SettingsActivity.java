@@ -152,6 +152,12 @@ public class SettingsActivity extends AppCompatActivity {
             IosAnimHelper.applyOpenTransition(this);
         });
 
+        // 8. Manage speed dial
+        binding.rowSettingsSpeedDial.setOnClickListener(v -> {
+            startActivity(new Intent(this, SpeedDialSettingsActivity.class));
+            IosAnimHelper.applyOpenTransition(this);
+        });
+
         // 9. Other (placeholder page)
         binding.rowSettingsOther.setOnClickListener(v -> openSectionPage(
                 R.string.settings_other, R.drawable.ic_other_settings));
