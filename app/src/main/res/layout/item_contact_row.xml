@@ -69,6 +69,15 @@
                 android:textSize="13.5sp"
                 android:visibility="gone" />
         </LinearLayout>
+
+        <ImageView
+            android:id="@+id/iv_contact_blocked"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="8dp"
+            android:contentDescription="@string/blocked_badge_desc"
+            android:src="@drawable/ic_block_badge"
+            android:visibility="gone" />
     </LinearLayout>
 
     <View

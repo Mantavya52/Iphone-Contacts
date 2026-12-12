@@ -290,6 +290,10 @@ public final class RecentsSwipeController {
                 }
 
                 RecentsAdapter.RecentHolder rh = (RecentsAdapter.RecentHolder) vh;
+                if (e.getY() > rh.itemView.getTop() + rh.binding.recentRowBody.getBottom()) {
+                    closeOpenRow(true);
+                    return false;
+                }
                 int pos = rh.getBindingAdapterPosition();
                 CallLogItem item = adapter.getCallItemAt(pos);
                 if (item == null) {

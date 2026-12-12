@@ -17,11 +17,14 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.ContactsContract;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
@@ -49,6 +52,7 @@ import com.bumptech.glide.signature.ObjectKey;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.CallLogItem;
 import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.data.repository.CallLogRepository;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
 import com.example.iphonecontacts.databinding.ActivityContactDetailBinding;
@@ -88,6 +92,7 @@ public class ContactDetailActivity extends AppCompatActivity {
     private ActivityContactDetailBinding binding;
     private ContactsRepository contactsRepository;
     private CallLogRepository callLogRepository;
+    private BlockedNumbersRepository blockedNumbersRepository;
 
     private long contactId = -1;
     private String fallbackPhone = "";
@@ -107,6 +112,9 @@ public class ContactDetailActivity extends AppCompatActivity {
     private PosterScrimDrawable posterScrimDrawable;
     private ViewTreeObserver.OnScrollChangedListener posterScrollListener;
     private LiquidMorphPopoverHelper whatsappPopoverHelper;
+    private LiquidMorphPopoverHelper unblockPopoverHelper;
+    private boolean isContactBlocked = false;
+    private boolean isBlockConfirmVisible = false;
     private long photoLoadVersion = 1L;
     private boolean pendingEditLaunchAfterPerm = false;
     private boolean pendingPhotoPickAfterPerm = false;
@@ -167,6 +175,7 @@ public class ContactDetailActivity extends AppCompatActivity {
 
         contactsRepository = new ContactsRepository(this);
         callLogRepository = new CallLogRepository(this);
+        blockedNumbersRepository = BlockedNumbersRepository.getInstance(this);
 
         contactId = getIntent().getLongExtra(EXTRA_CONTACT_ID, -1);
         fallbackPhone = getIntent().getStringExtra(EXTRA_PHONE_NUMBER);
@@ -182,6 +191,8 @@ public class ContactDetailActivity extends AppCompatActivity {
         setupInsets();
         setupBottomBar();
         setupWhatsappPopover();
+        setupUnblockPopover();
+        setupBlockConfirmDialog();
         setupPosterScrollObserver();
         setupListeners();
         applyDefaultGradient();
@@ -190,7 +201,11 @@ public class ContactDetailActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (whatsappPopoverHelper != null && whatsappPopoverHelper.isShowingOrOpening()) {
+                if (isBlockConfirmVisible) {
+                    dismissBlockConfirmDialog();
+                } else if (unblockPopoverHelper != null && unblockPopoverHelper.isShowingOrOpening()) {
+                    unblockPopoverHelper.dismiss();
+                } else if (whatsappPopoverHelper != null && whatsappPopoverHelper.isShowingOrOpening()) {
                     whatsappPopoverHelper.dismiss();
                 } else if (isEditingNotes) {
                     finishNotesEditing();
@@ -248,6 +263,10 @@ public class ContactDetailActivity extends AppCompatActivity {
         IosAnimHelper.applySpringTouch(binding.cardCallHistory);
         IosAnimHelper.applySpringTouch(binding.btnToggleFavorite);
         IosAnimHelper.applySpringTouch(binding.btnShareContact);
+        IosAnimHelper.applySpringTouch(binding.btnBlockContact);
+        IosAnimHelper.applySpringTouch(binding.btnDetailBlockedBadge);
+
+        binding.btnDetailBlockedBadge.setOnClickListener(v -> showUnblockPopover());
 
         binding.btnDetailBack.setOnClickListener(v -> {
             if (isEditingNotes) {
@@ -331,6 +350,14 @@ public class ContactDetailActivity extends AppCompatActivity {
         binding.btnShareContact.setOnClickListener(v -> {
             if (loadedContact != null) {
                 VCardHelper.shareContact(this, loadedContact);
+            }
+        });
+
+        binding.btnBlockContact.setOnClickListener(v -> {
+            if (isContactBlocked) {
+                unblockCurrentContact();
+            } else {
+                showBlockConfirmDialog();
             }
         });
     }
@@ -437,6 +464,7 @@ public class ContactDetailActivity extends AppCompatActivity {
 
         binding.btnToggleFavorite.setVisibility(c.id > 0 ? View.VISIBLE : View.GONE);
         updateFavoriteButton();
+        updateBlockedUiState();
 
         if (!hasPlayedEntrance) {
             hasPlayedEntrance = true;
@@ -861,6 +889,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         setCardBackgroundPreservingPadding(binding.cardNotes, cardBgRes);
         setCardBackgroundPreservingPadding(binding.btnToggleFavorite, cardBgRes);
         setCardBackgroundPreservingPadding(binding.btnShareContact, cardBgRes);
+        setCardBackgroundPreservingPadding(binding.btnBlockContact, cardBgRes);
     }
 
     private void setCardBackgroundPreservingPadding(View view, int bgRes) {
@@ -1163,6 +1192,184 @@ public class ContactDetailActivity extends AppCompatActivity {
         }
     }
 
+    private void setupUnblockPopover() {
+        unblockPopoverHelper = LiquidMorphPopoverHelper.attach(
+                binding.unblockPopoverScrim,
+                binding.unblockPopoverCard,
+                binding.btnDetailBlockedBadge);
+        unblockPopoverHelper.setCardCornerRadiusDp(26f);
+        unblockPopoverHelper.setSpringParams(2800f, 0.90f, 3200f, 0.95f);
+        unblockPopoverHelper.setCustomAnchorColors(
+                ContextCompat.getColor(this, R.color.glass_red_top),
+                ContextCompat.getColor(this, R.color.glass_red_bottom),
+                ContextCompat.getColor(this, R.color.glass_red_rim),
+                ContextCompat.getColor(this, R.color.glass_rim_mid),
+                ContextCompat.getColor(this, R.color.glass_red_rim));
+
+        binding.unblockPopoverScrim.setOnClickListener(v -> dismissUnblockPopover());
+        IosAnimHelper.applySpringTouch(binding.unblockPopoverCard);
+        binding.unblockPopoverCard.setOnClickListener(v -> {
+            dismissUnblockPopover();
+            unblockCurrentContact();
+        });
+    }
+
+    private void showUnblockPopover() {
+        if (unblockPopoverHelper == null || binding.btnDetailBlockedBadge.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int[] rootLoc = new int[2];
+        int[] anchorLoc = new int[2];
+        binding.getRoot().getLocationInWindow(rootLoc);
+        binding.btnDetailBlockedBadge.getLocationInWindow(anchorLoc);
+
+        int scrimWidth = binding.getRoot().getWidth();
+        if (scrimWidth <= 0) {
+            scrimWidth = getResources().getDisplayMetrics().widthPixels;
+        }
+        int scrimHeight = binding.getRoot().getHeight();
+        if (scrimHeight <= 0) {
+            scrimHeight = getResources().getDisplayMetrics().heightPixels;
+        }
+
+        binding.unblockPopoverCard.measure(
+                View.MeasureSpec.makeMeasureSpec(scrimWidth, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(scrimHeight, View.MeasureSpec.AT_MOST));
+        int cardWidth = Math.max(binding.unblockPopoverCard.getMeasuredWidth(), Math.round(206 * density));
+        int cardHeight = Math.max(binding.unblockPopoverCard.getMeasuredHeight(), Math.round(52 * density));
+
+        int horizMargin = getResources().getDimensionPixelSize(R.dimen.ios_screen_horizontal_padding);
+        int anchorCenterX = (anchorLoc[0] - rootLoc[0]) + binding.btnDetailBlockedBadge.getWidth() / 2;
+        int anchorBottom = (anchorLoc[1] - rootLoc[1]) + binding.btnDetailBlockedBadge.getHeight();
+        int leftMargin = Math.max(horizMargin, Math.min(scrimWidth - horizMargin - cardWidth, anchorCenterX - cardWidth / 2));
+        int topMargin = Math.max(horizMargin, Math.min(scrimHeight - horizMargin - cardHeight, anchorBottom + Math.round(8 * density)));
+
+        RelativeLayout.LayoutParams lp =
+                (RelativeLayout.LayoutParams) binding.unblockPopoverCard.getLayoutParams();
+        lp.leftMargin = leftMargin;
+        lp.topMargin = topMargin;
+        binding.unblockPopoverCard.setLayoutParams(lp);
+
+        unblockPopoverHelper.show();
+    }
+
+    private void dismissUnblockPopover() {
+        if (unblockPopoverHelper != null && unblockPopoverHelper.isShowingOrOpening()) {
+            unblockPopoverHelper.dismiss();
+        }
+    }
+
+    private void setupBlockConfirmDialog() {
+        IosAnimHelper.applySpringTouch(binding.btnBlockConfirmCancel);
+        IosAnimHelper.applySpringTouch(binding.btnBlockConfirmOk);
+        binding.blockConfirmScrim.setOnClickListener(v -> dismissBlockConfirmDialog());
+        binding.blockConfirmCard.setOnClickListener(v -> {
+            // Consume clicks inside dialog card so scrim does not dismiss it.
+        });
+        binding.btnBlockConfirmCancel.setOnClickListener(v -> dismissBlockConfirmDialog());
+        binding.btnBlockConfirmOk.setOnClickListener(v -> {
+            dismissBlockConfirmDialog();
+            blockCurrentContact();
+        });
+    }
+
+    private void showBlockConfirmDialog() {
+        if (binding == null || isBlockConfirmVisible) {
+            return;
+        }
+        isBlockConfirmVisible = true;
+        binding.blockConfirmScrim.animate().cancel();
+        binding.blockConfirmCard.animate().cancel();
+        binding.blockConfirmScrim.setVisibility(View.VISIBLE);
+        binding.blockConfirmScrim.setAlpha(0f);
+        binding.blockConfirmCard.setAlpha(0f);
+        binding.blockConfirmCard.setScaleX(0.90f);
+        binding.blockConfirmCard.setScaleY(0.90f);
+
+        binding.blockConfirmScrim.animate()
+                .alpha(1f)
+                .setDuration(180)
+                .setInterpolator(new DecelerateInterpolator(1.4f))
+                .start();
+        binding.blockConfirmCard.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(240)
+                .setInterpolator(new OvershootInterpolator(1.1f))
+                .start();
+    }
+
+    private void dismissBlockConfirmDialog() {
+        if (binding == null || !isBlockConfirmVisible) {
+            return;
+        }
+        isBlockConfirmVisible = false;
+        binding.blockConfirmScrim.animate().cancel();
+        binding.blockConfirmCard.animate().cancel();
+        binding.blockConfirmScrim.animate()
+                .alpha(0f)
+                .setDuration(150)
+                .withEndAction(() -> {
+                    if (binding != null && !isBlockConfirmVisible) {
+                        binding.blockConfirmScrim.setVisibility(View.GONE);
+                    }
+                })
+                .start();
+        binding.blockConfirmCard.animate()
+                .alpha(0f)
+                .scaleX(0.92f)
+                .scaleY(0.92f)
+                .setDuration(150)
+                .setInterpolator(new DecelerateInterpolator(1.4f))
+                .start();
+    }
+
+    private void updateBlockedUiState() {
+        if (binding == null) {
+            return;
+        }
+        boolean isProfile = loadedContact != null && ContactsContract.isProfileId(loadedContact.id);
+        boolean canBlock = !isProfile
+                && ((loadedContact != null && loadedContact.id > 0) || !TextUtils.isEmpty(getActivePhone()));
+        binding.btnBlockContact.setVisibility(canBlock ? View.VISIBLE : View.GONE);
+
+        isContactBlocked = canBlock && blockedNumbersRepository.isContactBlocked(loadedContact, fallbackPhone);
+        binding.btnDetailBlockedBadge.setVisibility(isContactBlocked ? View.VISIBLE : View.GONE);
+        binding.btnBlockContact.setText(isContactBlocked ? R.string.unblock_contact : R.string.block_contact);
+
+        ViewGroup.MarginLayoutParams nameLp =
+                (ViewGroup.MarginLayoutParams) binding.tvDetailName.getLayoutParams();
+        int desiredTop = isContactBlocked
+                ? Math.round(8 * getResources().getDisplayMetrics().density)
+                : getResources().getDimensionPixelSize(R.dimen.detail_name_top_margin);
+        if (nameLp.topMargin != desiredTop) {
+            nameLp.topMargin = desiredTop;
+            binding.tvDetailName.setLayoutParams(nameLp);
+        }
+    }
+
+    private void blockCurrentContact() {
+        if (blockedNumbersRepository == null) {
+            return;
+        }
+        blockedNumbersRepository.blockContact(loadedContact, fallbackPhone);
+        dataChanged = true;
+        updateBlockedUiState();
+        Toast.makeText(this, R.string.contact_blocked_toast, Toast.LENGTH_SHORT).show();
+    }
+
+    private void unblockCurrentContact() {
+        if (blockedNumbersRepository == null) {
+            return;
+        }
+        blockedNumbersRepository.unblockContact(loadedContact, fallbackPhone);
+        dataChanged = true;
+        updateBlockedUiState();
+        Toast.makeText(this, R.string.contact_unblocked_toast, Toast.LENGTH_SHORT).show();
+    }
+
     @Override
     protected void onDestroy() {
         photoExecutor.shutdownNow();
@@ -1174,6 +1381,10 @@ public class ContactDetailActivity extends AppCompatActivity {
         if (whatsappPopoverHelper != null) {
             whatsappPopoverHelper.release();
             whatsappPopoverHelper = null;
+        }
+        if (unblockPopoverHelper != null) {
+            unblockPopoverHelper.release();
+            unblockPopoverHelper = null;
         }
         super.onDestroy();
     }

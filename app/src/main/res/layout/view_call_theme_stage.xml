@@ -225,7 +225,7 @@
                 android:layout_height="20dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/in_call_more"
-                android:src="@drawable/ic_hold_pause" />
+                android:src="@drawable/ic_more_dots" />
         </FrameLayout>
     </LinearLayout>
 

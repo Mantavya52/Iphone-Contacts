@@ -20,6 +20,7 @@ import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.CallLogItem;
 import com.example.iphonecontacts.data.model.CallReminder;
 import com.example.iphonecontacts.data.model.FavoriteContact;
+import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.databinding.ItemCallRecentBinding;
 import com.example.iphonecontacts.databinding.ItemCallsHeaderBinding;
 import com.example.iphonecontacts.databinding.ItemCallsSectionHeaderBinding;
@@ -28,9 +29,12 @@ import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Adapter for the Calls screen: optional Favorites 2x4 header, Unified Reminders section,
@@ -116,6 +120,9 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private boolean hasLoadedInitialCalls = false;
     private String remindersSectionTitle = "Reminders";
     private String recentsSectionTitle = "Recents";
+    private Set<String> blockedMatchKeys = Collections.emptySet();
+    private Set<Long> blockedContactIds = Collections.emptySet();
+    private boolean hasBlockedState = false;
 
     public RecentsAdapter(
             boolean showHeader,
@@ -182,6 +189,24 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public void setEditMode(boolean editMode) {
         this.editMode = editMode;
         notifyDataSetChanged();
+    }
+
+    public void setBlockedState(Set<String> matchKeys, Set<Long> contactIds) {
+        this.blockedMatchKeys = matchKeys != null ? new HashSet<>(matchKeys) : Collections.emptySet();
+        this.blockedContactIds = contactIds != null ? new HashSet<>(contactIds) : Collections.emptySet();
+        this.hasBlockedState = true;
+        notifyDataSetChanged();
+    }
+
+    private boolean isItemEffectivelyBlocked(@NonNull CallLogItem item) {
+        if (item.isSyntheticBlockedEntry) {
+            return true;
+        }
+        if (hasBlockedState) {
+            return BlockedNumbersRepository.isNumberOrContactInBlockedSets(
+                    item.contactId, item.number, blockedMatchKeys, blockedContactIds);
+        }
+        return item.isBlocked;
     }
 
     @Nullable
@@ -276,7 +301,13 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         boolean classicMode = !showFavoritesGrid;
 
         RecentsSwipeController.resetHolderSwipeState(rh);
-        bindRecentRowContent(rh.binding, item, editMode, classicMode);
+        boolean effectivelyBlocked = isItemEffectivelyBlocked(item);
+        if (item.isBlocked != effectivelyBlocked) {
+            item = new CallLogItem(item);
+            item.isBlocked = effectivelyBlocked;
+        }
+        final CallLogItem boundItem = item;
+        bindRecentRowContent(rh.binding, boundItem, editMode, classicMode);
         rh.binding.ivSwipeRemindIcon.setImageResource(
                 row.hasReminder ? R.drawable.ic_clock_reminder_checked : R.drawable.ic_clock_reminder);
         if (row.kind == AdapterRow.KIND_REMINDER) {
@@ -291,15 +322,15 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         rh.binding.getRoot().setOnClickListener(v -> {
             if (!editMode && callRowListener != null) {
                 if (classicMode) {
-                    callRowListener.onCallButtonClicked(item);
+                    callRowListener.onCallButtonClicked(boundItem);
                 } else {
-                    callRowListener.onRowClicked(item);
+                    callRowListener.onRowClicked(boundItem);
                 }
             }
         });
         rh.binding.getRoot().setOnLongClickListener(v -> {
             if (!editMode && callRowListener != null) {
-                callRowListener.onRowLongClicked(item, v);
+                callRowListener.onRowLongClicked(boundItem, v);
                 return true;
             }
             return false;
@@ -307,25 +338,25 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         rh.binding.btnRecentCall.setOnClickListener(v -> {
             if (!editMode && callRowListener != null) {
                 if (classicMode) {
-                    callRowListener.onRowClicked(item);
+                    callRowListener.onRowClicked(boundItem);
                 } else {
-                    callRowListener.onCallButtonClicked(item);
+                    callRowListener.onCallButtonClicked(boundItem);
                 }
             }
         });
         rh.binding.btnRecentDelete.setOnClickListener(v -> {
             if (callRowListener != null) {
-                callRowListener.onDeleteClicked(item);
+                callRowListener.onDeleteClicked(boundItem);
             }
         });
         rh.binding.btnSwipeRemind.setOnClickListener(v -> {
             if (!editMode && callRowListener != null) {
-                callRowListener.onSwipeRemindClicked(item, v);
+                callRowListener.onSwipeRemindClicked(boundItem, v);
             }
         });
         rh.binding.btnSwipeDelete.setOnClickListener(v -> {
             if (!editMode && callRowListener != null) {
-                callRowListener.onSwipeDeleteClicked(item);
+                callRowListener.onSwipeDeleteClicked(boundItem);
             }
         });
     }
@@ -365,16 +396,32 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
         rowBinding.tvRecentTitle.setText(title);
 
-        int titleColor = (item.isMissed() || item.isSpam)
+        int titleColor = (item.isMissed() || item.isSpam || item.isBlocked)
                 ? ContextCompat.getColor(rowBinding.getRoot().getContext(), R.color.ios_red)
                 : ContextCompat.getColor(rowBinding.getRoot().getContext(), R.color.ios_text_primary);
         rowBinding.tvRecentTitle.setTextColor(titleColor);
 
-        rowBinding.ivCallDirection.setImageResource(
-                item.isOutgoing() ? R.drawable.ic_call_outgoing : R.drawable.ic_call_incoming);
-        rowBinding.ivSpamStop.setVisibility(item.isSpam ? View.VISIBLE : View.GONE);
-        rowBinding.tvRecentSubtitle.setText(item.label);
-        rowBinding.tvRecentTime.setText(PhoneFormatUtils.formatRecentsTime(item.dateMillis));
+        rowBinding.ivRecentBlocked.setVisibility(item.isBlocked ? View.VISIBLE : View.GONE);
+        if (item.isSyntheticBlockedEntry) {
+            rowBinding.ivCallDirection.setVisibility(View.GONE);
+            rowBinding.ivSpamStop.setVisibility(View.GONE);
+            String formattedNum = PhoneFormatUtils.formatPhoneDisplay(item.number);
+            rowBinding.tvRecentSubtitle.setText(
+                    !TextUtils.isEmpty(formattedNum) && !TextUtils.equals(title, formattedNum)
+                            ? formattedNum
+                            : rowBinding.getRoot().getContext().getString(R.string.blocked_subtitle));
+            rowBinding.tvRecentTime.setVisibility(item.dateMillis > 0 ? View.VISIBLE : View.GONE);
+            rowBinding.tvRecentTime.setText(
+                    item.dateMillis > 0 ? PhoneFormatUtils.formatRecentsTime(item.dateMillis) : "");
+        } else {
+            rowBinding.ivCallDirection.setVisibility(View.VISIBLE);
+            rowBinding.ivCallDirection.setImageResource(
+                    item.isOutgoing() ? R.drawable.ic_call_outgoing : R.drawable.ic_call_incoming);
+            rowBinding.ivSpamStop.setVisibility(item.isSpam ? View.VISIBLE : View.GONE);
+            rowBinding.tvRecentSubtitle.setText(item.label);
+            rowBinding.tvRecentTime.setVisibility(View.VISIBLE);
+            rowBinding.tvRecentTime.setText(PhoneFormatUtils.formatRecentsTime(item.dateMillis));
+        }
 
         if (!TextUtils.isEmpty(item.photoUri)) {
             rowBinding.ivRecentPhoto.setVisibility(View.VISIBLE);
@@ -500,6 +547,8 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                         && oldItem.dateMillis == newItem.dateMillis
                         && oldItem.groupCount == newItem.groupCount
                         && oldItem.isSpam == newItem.isSpam
+                        && oldItem.isBlocked == newItem.isBlocked
+                        && oldItem.isSyntheticBlockedEntry == newItem.isSyntheticBlockedEntry
                         && TextUtils.equals(oldItem.getTitleText(), newItem.getTitleText())
                         && TextUtils.equals(oldItem.label, newItem.label)
                         && TextUtils.equals(oldItem.photoUri, newItem.photoUri);
@@ -525,6 +574,8 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                                 && oldItem.dateMillis == newItem.dateMillis
                                 && oldItem.groupCount == newItem.groupCount
                                 && oldItem.isSpam == newItem.isSpam
+                                && oldItem.isBlocked == newItem.isBlocked
+                                && oldItem.isSyntheticBlockedEntry == newItem.isSyntheticBlockedEntry
                                 && TextUtils.equals(oldItem.getTitleText(), newItem.getTitleText())
                                 && TextUtils.equals(oldItem.label, newItem.label)
                                 && TextUtils.equals(oldItem.photoUri, newItem.photoUri);

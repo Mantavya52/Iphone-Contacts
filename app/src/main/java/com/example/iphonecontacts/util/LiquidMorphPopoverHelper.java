@@ -87,6 +87,11 @@ public final class LiquidMorphPopoverHelper {
     private float sourceOffsetX = 0f;
     private float sourceOffsetY = 0f;
 
+    private float openStiffness = OPEN_STIFFNESS;
+    private float openDampingRatio = OPEN_DAMPING_RATIO;
+    private float closeStiffness = CLOSE_STIFFNESS;
+    private float closeDampingRatio = CLOSE_DAMPING_RATIO;
+
     private TimeAnimator springAnimator;
     private ViewTreeObserver.OnPreDrawListener pendingPreDrawListener;
 
@@ -154,6 +159,17 @@ public final class LiquidMorphPopoverHelper {
 
     public void setCardCornerRadiusDp(float cornerRadiusDp) {
         overlayView.setCardCornerRadiusDp(cornerRadiusDp);
+    }
+
+    public void setSpringParams(
+            float openStiffness,
+            float openDampingRatio,
+            float closeStiffness,
+            float closeDampingRatio) {
+        this.openStiffness = openStiffness;
+        this.openDampingRatio = openDampingRatio;
+        this.closeStiffness = closeStiffness;
+        this.closeDampingRatio = closeDampingRatio;
     }
 
     /**
@@ -361,8 +377,8 @@ public final class LiquidMorphPopoverHelper {
         }
         float dt = Math.min(Math.max(deltaTimeMs, 1L), 32L) / 1000f;
         boolean opening = targetProgress > 0.5f;
-        float stiffness = opening ? OPEN_STIFFNESS : CLOSE_STIFFNESS;
-        float dampingRatio = opening ? OPEN_DAMPING_RATIO : CLOSE_DAMPING_RATIO;
+        float stiffness = opening ? openStiffness : closeStiffness;
+        float dampingRatio = opening ? openDampingRatio : closeDampingRatio;
         float damping = (float) (2.0 * dampingRatio * Math.sqrt(stiffness));
 
         int subSteps = dt > 0.006f ? 4 : 2;

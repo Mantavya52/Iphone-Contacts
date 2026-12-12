@@ -391,7 +391,7 @@
                     android:layout_marginStart="52dp"
                     android:background="@color/ios_divider" />
 
-                <!-- 8. Other -->
+                <!-- 9. Other -->
                 <LinearLayout
                     android:id="@+id/row_settings_other"
                     android:layout_width="match_parent"

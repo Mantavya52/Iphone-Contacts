@@ -22,8 +22,12 @@ public class CallLogItem {
     public long durationSeconds;
     public String label;
     public boolean isSpam;
+    public boolean isBlocked;
+    public boolean isSyntheticBlockedEntry;
     public int groupCount = 1;
     public final List<Long> groupedIds = new ArrayList<>();
+    public final List<Long> groupedDates = new ArrayList<>();
+    public final List<Long> groupedDurations = new ArrayList<>();
 
     public CallLogItem(long id, String number, String cachedName, int callType, long dateMillis, long durationSeconds) {
         this.id = id;
@@ -33,6 +37,28 @@ public class CallLogItem {
         this.dateMillis = dateMillis;
         this.durationSeconds = durationSeconds;
         this.groupedIds.add(id);
+        this.groupedDates.add(dateMillis);
+        this.groupedDurations.add(durationSeconds);
+    }
+
+    public CallLogItem(CallLogItem other) {
+        this.id = other.id;
+        this.number = other.number;
+        this.cachedName = other.cachedName;
+        this.displayName = other.displayName;
+        this.contactId = other.contactId;
+        this.photoUri = other.photoUri;
+        this.callType = other.callType;
+        this.dateMillis = other.dateMillis;
+        this.durationSeconds = other.durationSeconds;
+        this.label = other.label;
+        this.isSpam = other.isSpam;
+        this.isBlocked = other.isBlocked;
+        this.isSyntheticBlockedEntry = other.isSyntheticBlockedEntry;
+        this.groupCount = other.groupCount;
+        this.groupedIds.addAll(other.groupedIds);
+        this.groupedDates.addAll(other.groupedDates);
+        this.groupedDurations.addAll(other.groupedDurations);
     }
 
     public boolean isMissed() {

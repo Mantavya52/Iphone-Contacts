@@ -127,6 +127,17 @@
                 android:textSize="13sp"
                 android:visibility="gone" />
 
+            <ImageView
+                android:id="@+id/btn_detail_blocked_badge"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:contentDescription="@string/blocked_badge_desc"
+                android:focusable="true"
+                android:src="@drawable/ic_block_badge"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/tv_detail_name"
                 android:layout_width="match_parent"
@@ -311,14 +322,22 @@
                         android:textSize="14sp" />
                 </RelativeLayout>
 
-                <TextView
-                    android:id="@+id/tv_history_duration"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:textColor="#B0FFFFFF"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_history_duration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="#B0FFFFFF"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Phone Card(s) Container -->
@@ -405,6 +424,22 @@
                 android:gravity="center_vertical"
                 android:paddingHorizontal="@dimen/detail_card_padding_h"
                 android:text="@string/share_contact"
+                android:textColor="@color/white"
+                android:textSize="15sp" />
+
+            <!-- Block / Unblock Contact Liquid Glass Card -->
+            <TextView
+                android:id="@+id/btn_block_contact"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="@dimen/detail_card_spacing"
+                android:background="@drawable/bg_detail_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="@dimen/detail_card_padding_h"
+                android:text="@string/block_contact"
                 android:textColor="@color/white"
                 android:textSize="15sp" />
 
@@ -812,5 +847,130 @@
             </LinearLayout>
         </LinearLayout>
     </RelativeLayout>
+
+    <!-- Floating iOS 26 Liquid Glass Unblock Popover (Reference Image 3) -->
+    <RelativeLayout
+        android:id="@+id/unblock_popover_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/ios_scrim"
+        android:clickable="true"
+        android:elevation="17dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:id="@+id/unblock_popover_card"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_detail_glass_modal"
+            android:clickable="true"
+            android:clipToOutline="true"
+            android:elevation="18dp"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="206dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="20dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_block_outline"
+                app:tint="#FFFF6961" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/unblock_contact"
+                android:textColor="#FFFF6961"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </RelativeLayout>
+
+    <!-- Centered iOS 26 Liquid Glass Block Confirmation Modal (Reference Image 1) -->
+    <FrameLayout
+        android:id="@+id/block_confirm_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#66000000"
+        android:clickable="true"
+        android:elevation="20dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:id="@+id/block_confirm_card"
+            android:layout_width="304dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_detail_glass_modal"
+            android:clickable="true"
+            android:elevation="22dp"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="18dp">
+
+            <TextView
+                android:id="@+id/tv_block_confirm_msg"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/block_contact_confirm_msg"
+                android:textColor="@color/white"
+                android:textSize="15.5sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="horizontal"
+                android:weightSum="2">
+
+                <TextView
+                    android:id="@+id/btn_block_confirm_cancel"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_detail_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:text="@string/cancel"
+                    android:textColor="@color/white"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:id="@+id/btn_block_confirm_ok"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_detail_glass_modal_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:text="@string/block_contact"
+                    android:textColor="#FFFF6961"
+                    android:textSize="15.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

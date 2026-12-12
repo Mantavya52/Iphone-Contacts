@@ -118,6 +118,17 @@ public class ContactsDirectoryFragment extends Fragment {
         viewModel.getSelectedAccountFilter().observe(getViewLifecycleOwner(), filter -> renderContacts());
         viewModel.getAllContacts().observe(getViewLifecycleOwner(), contacts -> renderContacts());
         viewModel.getMyCard().observe(getViewLifecycleOwner(), myCard -> renderContacts());
+        viewModel.getBlockedMatchKeys().observe(getViewLifecycleOwner(), keys -> syncBlockedState());
+        viewModel.getBlockedContactIds().observe(getViewLifecycleOwner(), ids -> syncBlockedState());
+    }
+
+    private void syncBlockedState() {
+        if (adapter == null || viewModel == null) {
+            return;
+        }
+        adapter.setBlockedState(
+                viewModel.getBlockedMatchKeys().getValue(),
+                viewModel.getBlockedContactIds().getValue());
     }
 
     @Override

@@ -308,7 +308,7 @@ public class CallsFragment extends Fragment {
 
                     @Override
                     public void onSwipeDeleteClicked(CallLogItem item) {
-                        if (!PermissionHelper.hasWriteCallLog(requireContext())) {
+                        if (!item.isSyntheticBlockedEntry && !PermissionHelper.hasWriteCallLog(requireContext())) {
                             if (swipeController != null) {
                                 swipeController.closeOpenRow(true);
                             }
@@ -423,6 +423,10 @@ public class CallsFragment extends Fragment {
             viewModel.setCallFilterType(MainViewModel.CallFilterType.SPAM);
             hidePopover();
         });
+        binding.optFilterBlocked.setOnClickListener(v -> {
+            viewModel.setCallFilterType(MainViewModel.CallFilterType.BLOCKED);
+            hidePopover();
+        });
 
         binding.optManageFiltering.setOnClickListener(v -> {
             hidePopover();
@@ -457,6 +461,9 @@ public class CallsFragment extends Fragment {
             adapter.setCalls(calls);
             updateEmptyState();
         });
+
+        viewModel.getBlockedMatchKeys().observe(getViewLifecycleOwner(), keys -> syncBlockedState());
+        viewModel.getBlockedContactIds().observe(getViewLifecycleOwner(), ids -> syncBlockedState());
 
         viewModel.getCallLayoutMode().observe(getViewLifecycleOwner(), mode -> {
             if (swipeController != null) {
@@ -501,6 +508,8 @@ public class CallsFragment extends Fragment {
                     filter == MainViewModel.CallFilterType.VOICEMAIL ? View.VISIBLE : View.INVISIBLE);
             binding.ivChkSpam.setVisibility(
                     filter == MainViewModel.CallFilterType.SPAM ? View.VISIBLE : View.INVISIBLE);
+            binding.ivChkBlocked.setVisibility(
+                    filter == MainViewModel.CallFilterType.BLOCKED ? View.VISIBLE : View.INVISIBLE);
 
             if (filter == MainViewModel.CallFilterType.MISSED) {
                 binding.tvCallsTitle.setText(R.string.filter_missed);
@@ -508,12 +517,24 @@ public class CallsFragment extends Fragment {
                 binding.tvCallsTitle.setText(R.string.filter_voicemail);
             } else if (filter == MainViewModel.CallFilterType.SPAM) {
                 binding.tvCallsTitle.setText(R.string.filter_spam);
+            } else if (filter == MainViewModel.CallFilterType.BLOCKED) {
+                binding.tvCallsTitle.setText(R.string.filter_blocked);
             } else {
                 binding.tvCallsTitle.setText(R.string.calls_title);
             }
 
             updateSegmentIndicator(filter, true);
+            updateEmptyState();
         });
+    }
+
+    private void syncBlockedState() {
+        if (adapter == null || viewModel == null) {
+            return;
+        }
+        adapter.setBlockedState(
+                viewModel.getBlockedMatchKeys().getValue(),
+                viewModel.getBlockedContactIds().getValue());
     }
 
     private void syncHeaderSpacing() {
@@ -583,8 +604,11 @@ public class CallsFragment extends Fragment {
     private void updateEmptyState() {
         List<CallLogItem> calls = viewModel.getFilteredCalls().getValue();
         boolean noCalls = calls == null || calls.isEmpty();
+        MainViewModel.CallFilterType filter = viewModel.getCallFilterType().getValue();
+        boolean isBlockedFilter = filter == MainViewModel.CallFilterType.BLOCKED;
         boolean isClassic = viewModel.getCallLayoutMode().getValue() == MainViewModel.CallLayoutMode.CLASSIC;
-        binding.tvCallsEmpty.setVisibility(noCalls && isClassic ? View.VISIBLE : View.GONE);
+        binding.tvCallsEmpty.setText(isBlockedFilter ? R.string.no_blocked_numbers : R.string.no_calls);
+        binding.tvCallsEmpty.setVisibility(noCalls && (isClassic || isBlockedFilter) ? View.VISIBLE : View.GONE);
     }
 
     private void updateSegmentIndicator(MainViewModel.CallFilterType filter, boolean animate) {
@@ -976,6 +1000,10 @@ public class CallsFragment extends Fragment {
         if (!isAdded()) {
             return;
         }
+        if (item.isSyntheticBlockedEntry) {
+            viewModel.deleteCallItem(item);
+            return;
+        }
         if (!PermissionHelper.hasWriteCallLog(requireContext())) {
             Toast.makeText(
                     requireContext(),
@@ -1106,4 +1134,5 @@ public class CallsFragment extends Fragment {
         super.onDestroyView();
         binding = null;
     }
+
 }

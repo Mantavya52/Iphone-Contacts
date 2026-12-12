@@ -187,6 +187,8 @@ public class CallLogRepository {
             if (sameNumber && sameType && sameLabel) {
                 prev.groupCount++;
                 prev.groupedIds.add(current.id);
+                prev.groupedDates.add(current.dateMillis);
+                prev.groupedDurations.add(current.durationSeconds);
             } else {
                 grouped.add(current);
             }

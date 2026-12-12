@@ -14,13 +14,17 @@ import com.bumptech.glide.Glide;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.CallLogItem;
 import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.databinding.ItemCallRecentBinding;
 import com.example.iphonecontacts.databinding.ItemSearchFooterBinding;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Adapter for Search results displaying matching recent calls, matching contacts, and footer text.
@@ -65,9 +69,17 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<RecyclerView.View
     private final List<SearchRow> rows = new ArrayList<>();
     private final OnSearchResultListener listener;
     private String footerMessage = "";
+    private Set<String> blockedMatchKeys = Collections.emptySet();
+    private Set<Long> blockedContactIds = Collections.emptySet();
 
     public SearchResultsAdapter(OnSearchResultListener listener) {
         this.listener = listener;
+    }
+
+    public void setBlockedState(Set<String> matchKeys, Set<Long> contactIds) {
+        this.blockedMatchKeys = matchKeys != null ? new HashSet<>(matchKeys) : Collections.emptySet();
+        this.blockedContactIds = contactIds != null ? new HashSet<>(contactIds) : Collections.emptySet();
+        notifyDataSetChanged();
     }
 
     public void submitResults(List<CallLogItem> calls, List<Contact> contacts, String footerMsg) {
@@ -136,6 +148,7 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<RecyclerView.View
             rh.binding.ivCallDirection.setImageResource(
                     item.isOutgoing() ? R.drawable.ic_call_outgoing : R.drawable.ic_call_incoming);
             rh.binding.ivSpamStop.setVisibility(item.isSpam ? View.VISIBLE : View.GONE);
+            rh.binding.ivRecentBlocked.setVisibility(item.isBlocked ? View.VISIBLE : View.GONE);
             rh.binding.tvRecentSubtitle.setText(item.label);
             rh.binding.tvRecentTime.setVisibility(View.VISIBLE);
             rh.binding.tvRecentTime.setText(PhoneFormatUtils.formatRecentsTime(item.dateMillis));
@@ -157,6 +170,10 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<RecyclerView.View
 
             rh.binding.ivCallDirection.setVisibility(View.GONE);
             rh.binding.ivSpamStop.setVisibility(View.GONE);
+            rh.binding.ivRecentBlocked.setVisibility(
+                    BlockedNumbersRepository.isContactInBlockedSets(c, blockedMatchKeys, blockedContactIds)
+                            ? View.VISIBLE
+                            : View.GONE);
             String phone = PhoneFormatUtils.formatPhoneDisplay(c.getPrimaryPhone());
             rh.binding.tvRecentSubtitle.setText(TextUtils.isEmpty(phone) ? c.getSubtitle() : phone);
             rh.binding.tvRecentTime.setVisibility(View.GONE);

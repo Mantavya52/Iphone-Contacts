@@ -142,7 +142,7 @@ public class SettingsActivity extends AppCompatActivity {
             IosAnimHelper.applyOpenTransition(this);
         });
 
-        // 8. Other (placeholder page)
+        // 9. Other (placeholder page)
         binding.rowSettingsOther.setOnClickListener(v -> openSectionPage(
                 R.string.settings_other, R.drawable.ic_other_settings));
     }

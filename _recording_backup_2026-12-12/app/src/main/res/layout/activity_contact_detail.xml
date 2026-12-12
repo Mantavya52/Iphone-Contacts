@@ -1,0 +1,985 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/detail_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ios_detail_fallback_top"
+    android:descendantFocusability="beforeDescendants"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
+
+    <!-- Full-Bleed Contact Poster Photo (sharp upper half) -->
+    <ImageView
+        android:id="@+id/iv_detail_poster_backdrop"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Progressive Frosted Blur Overlay on Lower Half of Contact Poster -->
+    <com.example.iphonecontacts.util.FadedPosterImageView
+        android:id="@+id/iv_detail_poster_blur"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Subtle Atmospheric Bottom Gradient Scrim over Contact Photo -->
+    <View
+        android:id="@+id/detail_poster_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Scrollable Profile Content -->
+    <ScrollView
+        android:id="@+id/detail_scroll"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingTop="@dimen/detail_scroll_top_padding"
+        android:paddingBottom="@dimen/ios_list_bottom_clearance"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
+
+        <LinearLayout
+            android:id="@+id/detail_content_column"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/ios_screen_horizontal_padding">
+
+            <!-- Spacer used in Contact Poster mode to position name & actions lower over the photo -->
+            <View
+                android:id="@+id/detail_poster_spacer"
+                android:layout_width="match_parent"
+                android:layout_height="260dp"
+                android:visibility="gone" />
+
+            <!-- Large Centered Circular Monogram Avatar with Specular Glass Ring (no-photo mode) -->
+            <FrameLayout
+                android:id="@+id/detail_avatar_frame"
+                android:layout_width="@dimen/detail_avatar_size"
+                android:layout_height="@dimen/detail_avatar_size"
+                android:layout_marginTop="@dimen/detail_avatar_top_margin"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/tv_detail_initials"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:fontFamily="sans-serif"
+                    android:gravity="center"
+                    android:textColor="@color/white"
+                    android:textSize="@dimen/detail_avatar_initials_size" />
+
+                <ImageView
+                    android:id="@+id/iv_detail_avatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+
+                <View
+                    android:id="@+id/detail_avatar_ring"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_glass_avatar_ring" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tv_detail_add_photo"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_detail_pill"
+                android:clickable="true"
+                android:elevation="4dp"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="@string/add_photo"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/btn_detail_blocked_badge"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:contentDescription="@string/blocked_badge_desc"
+                android:focusable="true"
+                android:src="@drawable/ic_block_badge"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_detail_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/detail_name_top_margin"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:letterSpacing="-0.02"
+                android:maxLines="2"
+                android:shadowColor="#40000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="@color/white"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_detail_company"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
+                android:textColor="#D9FFFFFF"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <!-- 4 Rounded Liquid Glass Action Buttons -->
+            <LinearLayout
+                android:id="@+id/detail_actions_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/detail_actions_top_margin"
+                android:layout_marginBottom="@dimen/detail_actions_bottom_margin"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/btn_action_message"
+                    android:layout_width="@dimen/detail_action_size"
+                    android:layout_height="@dimen/detail_action_size"
+                    android:layout_marginEnd="@dimen/detail_action_gap"
+                    android:background="@drawable/bg_detail_circle"
+                    android:clickable="true"
+                    android:elevation="4dp"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="@dimen/detail_action_icon_size"
+                        android:layout_height="@dimen/detail_action_icon_size"
+                        android:layout_gravity="center"
+                        android:contentDescription="Message"
+                        android:src="@drawable/ic_message"
+                        app:tint="@color/white" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/btn_action_call"
+                    android:layout_width="@dimen/detail_action_size"
+                    android:layout_height="@dimen/detail_action_size"
+                    android:layout_marginEnd="@dimen/detail_action_gap"
+                    android:background="@drawable/bg_detail_circle"
+                    android:clickable="true"
+                    android:elevation="4dp"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/iv_action_call_icon"
+                        android:layout_width="@dimen/detail_action_icon_size"
+                        android:layout_height="@dimen/detail_action_icon_size"
+                        android:layout_gravity="center"
+                        android:contentDescription="Call"
+                        android:src="@drawable/ic_phone"
+                        app:tint="@color/white" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/btn_action_video"
+                    android:layout_width="@dimen/detail_action_size"
+                    android:layout_height="@dimen/detail_action_size"
+                    android:layout_marginEnd="@dimen/detail_action_gap"
+                    android:background="@drawable/bg_detail_circle"
+                    android:clickable="true"
+                    android:elevation="4dp"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="@dimen/detail_action_icon_size"
+                        android:layout_height="@dimen/detail_action_icon_size"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/app_whatsapp"
+                        android:src="@drawable/ic_whatsapp"
+                        app:tint="@color/white" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/btn_action_mail"
+                    android:layout_width="@dimen/detail_action_size"
+                    android:layout_height="@dimen/detail_action_size"
+                    android:background="@drawable/bg_detail_circle"
+                    android:clickable="true"
+                    android:elevation="4dp"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="@dimen/detail_action_icon_size"
+                        android:layout_height="@dimen/detail_action_icon_size"
+                        android:layout_gravity="center"
+                        android:contentDescription="Mail"
+                        android:src="@drawable/ic_mail"
+                        app:tint="@color/white" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- Call History Liquid Glass Card -->
+            <LinearLayout
+                android:id="@+id/card_call_history"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/detail_card_spacing"
+                android:background="@drawable/bg_detail_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/detail_card_padding_h"
+                android:paddingVertical="@dimen/detail_card_padding_v">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/call_history"
+                        android:textColor="@color/white"
+                        android:textSize="14.5sp" />
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#CCFFFFFF" />
+                </RelativeLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/detail_divider_height"
+                    android:layout_marginVertical="11dp"
+                    android:background="@color/ios_detail_divider" />
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:id="@+id/tv_history_call_type"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_marginEnd="10dp"
+                        android:layout_toStartOf="@id/tv_history_timestamp"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:singleLine="true"
+                        android:text="No Recent Calls"
+                        android:textColor="@color/white"
+                        android:textSize="14.5sp" />
+
+                    <TextView
+                        android:id="@+id/tv_history_timestamp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:textColor="#EBFFFFFF"
+                        android:textSize="14sp" />
+                </RelativeLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_history_duration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="#B0FFFFFF"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/iv_history_recording"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="@string/call_history_recorded_badge_desc"
+                        android:src="@drawable/ic_mic"
+                        android:visibility="gone"
+                        app:tint="#FF5E57" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Phone Card(s) Container -->
+            <LinearLayout
+                android:id="@+id/phone_cards_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <!-- Email Card(s) Container -->
+            <LinearLayout
+                android:id="@+id/email_cards_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <!-- Notes Liquid Glass Card (Inline Editable) -->
+            <LinearLayout
+                android:id="@+id/card_notes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/detail_card_spacing"
+                android:background="@drawable/bg_detail_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="82dp"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/detail_card_padding_h"
+                android:paddingVertical="@dimen/detail_card_padding_v">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/notes"
+                    android:textColor="@color/white"
+                    android:textSize="14.5sp" />
+
+                <EditText
+                    android:id="@+id/tv_detail_notes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:background="@null"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:gravity="top|start"
+                    android:hint="@string/notes_placeholder"
+                    android:imeOptions="flagNoExtractUi"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:lineSpacingExtra="2dp"
+                    android:minLines="2"
+                    android:padding="0dp"
+                    android:textColor="@color/white"
+                    android:textColorHint="#80FFFFFF"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <!-- Favorite Toggle Liquid Glass Card -->
+            <TextView
+                android:id="@+id/btn_toggle_favorite"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginBottom="@dimen/detail_card_spacing"
+                android:background="@drawable/bg_detail_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="@dimen/detail_card_padding_h"
+                android:text="Add to Favorites"
+                android:textColor="@color/white"
+                android:textSize="15sp" />
+
+            <!-- Share Contact Liquid Glass Card -->
+            <TextView
+                android:id="@+id/btn_share_contact"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/bg_detail_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="@dimen/detail_card_padding_h"
+                android:text="@string/share_contact"
+                android:textColor="@color/white"
+                android:textSize="15sp" />
+
+            <!-- Block / Unblock Contact Liquid Glass Card -->
+            <TextView
+                android:id="@+id/btn_block_contact"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="@dimen/detail_card_spacing"
+                android:background="@drawable/bg_detail_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="@dimen/detail_card_padding_h"
+                android:text="@string/block_contact"
+                android:textColor="@color/white"
+                android:textSize="15sp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Floating Liquid Glass Top Navigation Overlay -->
+    <RelativeLayout
+        android:id="@+id/detail_top_bar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:minHeight="@dimen/detail_top_bar_min_height"
+        android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+        android:paddingVertical="@dimen/detail_top_bar_vertical_padding"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_content_max_width">
+
+        <FrameLayout
+            android:id="@+id/btn_detail_back"
+            android:layout_width="@dimen/detail_nav_button_size"
+            android:layout_height="@dimen/detail_nav_button_size"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_detail_circle"
+            android:clickable="true"
+            android:elevation="6dp"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="@dimen/detail_nav_icon_size"
+                android:layout_height="@dimen/detail_nav_icon_size"
+                android:layout_gravity="center"
+                android:contentDescription="@string/cancel"
+                android:src="@drawable/ic_back"
+                app:tint="@color/white" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/btn_detail_edit"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/detail_edit_pill_height"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_detail_pill"
+            android:clickable="true"
+            android:elevation="6dp"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:minWidth="@dimen/detail_edit_pill_min_width"
+            android:paddingHorizontal="@dimen/detail_card_padding_h"
+            android:text="@string/edit"
+            android:textColor="@color/white"
+            android:textSize="15sp" />
+    </RelativeLayout>
+
+    <!-- Floating iOS 26 Liquid Glass Bottom Navigation Capsule + Detached Search Orb -->
+    <RelativeLayout
+        android:id="@+id/bottom_nav_container"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingHorizontal="@dimen/ios_bottom_dock_horizontal_padding"
+        android:paddingBottom="@dimen/ios_bottom_dock_bottom_padding"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintWidth_max="@dimen/ios_dock_max_width">
+
+        <RelativeLayout
+            android:id="@+id/bottom_pill_bar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/ios_bottom_dock_height"
+            android:layout_marginEnd="0dp"
+            android:layout_toStartOf="@id/btn_bottom_search"
+            android:background="@drawable/bg_detail_bottom_pill"
+            android:elevation="12dp"
+            android:padding="5dp">
+
+            <View
+                android:id="@+id/tab_active_indicator"
+                android:layout_width="90dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_detail_active_tab_pill" />
+
+            <LinearLayout
+                android:id="@+id/tabs_row"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
+
+                <!-- Favourites Tab (Visible only in Classic mode) -->
+                <LinearLayout
+                    android:id="@+id/tab_favorites"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:visibility="visible">
+
+                    <ImageView
+                        android:id="@+id/iv_tab_favorites"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@string/tab_favourites"
+                        android:src="@drawable/ic_star"
+                        app:tint="@color/white" />
+
+                    <TextView
+                        android:id="@+id/tv_tab_favorites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingHorizontal="2dp"
+                        android:text="@string/tab_favourites"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Calls / Recents Tab -->
+                <LinearLayout
+                    android:id="@+id/tab_calls"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iv_tab_calls"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@string/tab_calls"
+                        android:src="@drawable/ic_calls"
+                        app:tint="@color/ios_blue" />
+
+                    <TextView
+                        android:id="@+id/tv_tab_calls"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingHorizontal="2dp"
+                        android:text="@string/tab_recents"
+                        android:textColor="@color/ios_blue"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Contacts Tab -->
+                <LinearLayout
+                    android:id="@+id/tab_contacts"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iv_tab_contacts"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@string/tab_contacts"
+                        android:src="@drawable/ic_contacts"
+                        app:tint="@color/white" />
+
+                    <TextView
+                        android:id="@+id/tv_tab_contacts"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingHorizontal="2dp"
+                        android:text="@string/tab_contacts"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Keypad Tab -->
+                <LinearLayout
+                    android:id="@+id/tab_keypad"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/iv_tab_keypad"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@string/tab_keypad"
+                        android:src="@drawable/ic_keypad"
+                        app:tint="@color/white" />
+
+                    <TextView
+                        android:id="@+id/tv_tab_keypad"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingHorizontal="2dp"
+                        android:text="@string/tab_keypad"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </RelativeLayout>
+
+        <FrameLayout
+            android:id="@+id/btn_bottom_search"
+            android:layout_width="@dimen/ios_bottom_dock_height"
+            android:layout_height="@dimen/ios_bottom_dock_height"
+            android:layout_alignParentEnd="true"
+            android:background="@drawable/bg_detail_circle"
+            android:clickable="true"
+            android:elevation="12dp"
+            android:focusable="true"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/search_hint"
+                android:src="@drawable/ic_search"
+                app:tint="@color/white" />
+        </FrameLayout>
+    </RelativeLayout>
+
+    <!-- Floating iOS 26 Liquid Glass WhatsApp Audio/Video Call Popover -->
+    <RelativeLayout
+        android:id="@+id/whatsapp_popover_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/ios_scrim"
+        android:clickable="true"
+        android:elevation="16dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:id="@+id/whatsapp_popover_card"
+            android:layout_width="@dimen/ios_popover_width"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_popover_card"
+            android:clickable="true"
+            android:clipToOutline="true"
+            android:elevation="18dp"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp">
+
+            <!-- Header: WhatsApp + Phone Number -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_whatsapp"
+                    app:tint="@color/ios_text_primary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/app_whatsapp"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_whatsapp_popover_number"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:textColor="@color/ios_text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.8dp"
+                android:background="@color/ios_divider" />
+
+            <!-- Audio Call -->
+            <LinearLayout
+                android:id="@+id/row_wa_audio_call"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_phone_outline"
+                    app:tint="@color/ios_text_primary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:text="@string/whatsapp_audio_call"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="16sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/ios_text_secondary" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.8dp"
+                android:layout_marginHorizontal="16dp"
+                android:background="@color/ios_divider" />
+
+            <!-- Video Call -->
+            <LinearLayout
+                android:id="@+id/row_wa_video_call"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_video_outline"
+                    app:tint="@color/ios_text_primary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:text="@string/whatsapp_video_call"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="16sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/ios_text_secondary" />
+            </LinearLayout>
+        </LinearLayout>
+    </RelativeLayout>
+
+    <!-- Floating iOS 26 Liquid Glass Unblock Popover (Reference Image 3) -->
+    <RelativeLayout
+        android:id="@+id/unblock_popover_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/ios_scrim"
+        android:clickable="true"
+        android:elevation="17dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:id="@+id/unblock_popover_card"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_detail_glass_modal"
+            android:clickable="true"
+            android:clipToOutline="true"
+            android:elevation="18dp"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="206dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="20dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_block_outline"
+                app:tint="#FFFF6961" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/unblock_contact"
+                android:textColor="#FFFF6961"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </RelativeLayout>
+
+    <!-- Centered iOS 26 Liquid Glass Block Confirmation Modal (Reference Image 1) -->
+    <FrameLayout
+        android:id="@+id/block_confirm_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#66000000"
+        android:clickable="true"
+        android:elevation="20dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:id="@+id/block_confirm_card"
+            android:layout_width="304dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_detail_glass_modal"
+            android:clickable="true"
+            android:elevation="22dp"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="18dp">
+
+            <TextView
+                android:id="@+id/tv_block_confirm_msg"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/block_contact_confirm_msg"
+                android:textColor="@color/white"
+                android:textSize="15.5sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="horizontal"
+                android:weightSum="2">
+
+                <TextView
+                    android:id="@+id/btn_block_confirm_cancel"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_detail_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:text="@string/cancel"
+                    android:textColor="@color/white"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:id="@+id/btn_block_confirm_ok"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_detail_glass_modal_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:text="@string/block_contact"
+                    android:textColor="#FFFF6961"
+                    android:textSize="15.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

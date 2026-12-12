@@ -3,6 +3,7 @@ package com.example.iphonecontacts.ui.main;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Looper;
 import android.provider.CallLog;
 import android.text.TextUtils;
 
@@ -16,6 +17,7 @@ import com.example.iphonecontacts.data.model.CallReminder;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.model.ContactAccountGroup;
 import com.example.iphonecontacts.data.model.FavoriteContact;
+import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.data.repository.CallLogRepository;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
 import com.example.iphonecontacts.util.CallReminderHelper;
@@ -46,7 +48,8 @@ public class MainViewModel extends AndroidViewModel {
         ALL,
         MISSED,
         VOICEMAIL,
-        SPAM
+        SPAM,
+        BLOCKED
     }
 
     public static class KeypadMatch {
@@ -68,6 +71,7 @@ public class MainViewModel extends AndroidViewModel {
 
     private final ContactsRepository contactsRepository;
     private final CallLogRepository callLogRepository;
+    private final BlockedNumbersRepository blockedNumbersRepository;
     private final SharedPreferences prefs;
 
     private final MutableLiveData<List<Contact>> allContactsLive = new MutableLiveData<>(Collections.emptyList());
@@ -78,6 +82,8 @@ public class MainViewModel extends AndroidViewModel {
     private final MutableLiveData<List<CallReminder>> activeRemindersLive = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<FavoriteContact>> favoritesGridLive = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<Contact>> allFavoritesLive = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<Set<String>> blockedMatchKeysLive = new MutableLiveData<>(Collections.emptySet());
+    private final MutableLiveData<Set<Long>> blockedContactIdsLive = new MutableLiveData<>(Collections.emptySet());
 
     private final MutableLiveData<CallLayoutMode> callLayoutModeLive = new MutableLiveData<>(CallLayoutMode.CLASSIC);
     private final MutableLiveData<CallFilterType> callFilterTypeLive = new MutableLiveData<>(CallFilterType.ALL);
@@ -94,6 +100,7 @@ public class MainViewModel extends AndroidViewModel {
         super(application);
         this.contactsRepository = new ContactsRepository(application);
         this.callLogRepository = new CallLogRepository(application);
+        this.blockedNumbersRepository = BlockedNumbersRepository.getInstance(application);
         this.prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String savedMode = prefs.getString(KEY_CALL_LAYOUT_MODE, CallLayoutMode.CLASSIC.name());
         CallLayoutMode initialMode = CallLayoutMode.UNIFIED.name().equals(savedMode)
@@ -129,6 +136,33 @@ public class MainViewModel extends AndroidViewModel {
 
     public LiveData<List<Contact>> getAllFavorites() {
         return allFavoritesLive;
+    }
+
+    public LiveData<Set<String>> getBlockedMatchKeys() {
+        return blockedMatchKeysLive;
+    }
+
+    public LiveData<Set<Long>> getBlockedContactIds() {
+        return blockedContactIdsLive;
+    }
+
+    public void refreshBlockedState() {
+        List<BlockedNumbersRepository.BlockedEntry> entries = blockedNumbersRepository.getAllBlockedEntries();
+        Set<String> keys = blockedNumbersRepository.getBlockedMatchKeys();
+        Set<Long> ids = new HashSet<>();
+        for (BlockedNumbersRepository.BlockedEntry entry : entries) {
+            if (entry.contactId > 0) {
+                ids.add(entry.contactId);
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            blockedMatchKeysLive.setValue(keys);
+            blockedContactIdsLive.setValue(ids);
+        } else {
+            blockedMatchKeysLive.postValue(keys);
+            blockedContactIdsLive.postValue(ids);
+        }
+        applyCallFilterPost();
     }
 
     public LiveData<CallLayoutMode> getCallLayoutMode() {
@@ -186,6 +220,7 @@ public class MainViewModel extends AndroidViewModel {
 
     public void refreshAllData() {
         refreshActiveReminders();
+        refreshBlockedState();
         contactsRepository.loadAllContacts(snapshot -> {
             phoneLookupCache = snapshot.phoneLookupMap;
             allContactsLive.postValue(snapshot.contacts);
@@ -281,6 +316,12 @@ public class MainViewModel extends AndroidViewModel {
 
     public void deleteCallItem(CallLogItem item) {
         if (item == null) {
+            return;
+        }
+        if (item.isSyntheticBlockedEntry) {
+            Contact matched = findContactByIdOrPhone(item.contactId, item.number);
+            blockedNumbersRepository.unblockContact(matched, item.number);
+            refreshBlockedState();
             return;
         }
         if (PermissionHelper.hasWriteCallLog(getApplication())) {
@@ -529,8 +570,24 @@ public class MainViewModel extends AndroidViewModel {
         if (filter == null) {
             filter = CallFilterType.ALL;
         }
+        List<BlockedNumbersRepository.BlockedEntry> blockedEntries =
+                blockedNumbersRepository.getAllBlockedEntries();
+        Set<String> blockedKeys = blockedNumbersRepository.getBlockedMatchKeys();
+        Set<Long> blockedIds = new HashSet<>();
+        for (BlockedNumbersRepository.BlockedEntry entry : blockedEntries) {
+            if (entry.contactId > 0) {
+                blockedIds.add(entry.contactId);
+            }
+        }
+
         List<CallLogItem> filtered = new ArrayList<>();
-        for (CallLogItem item : allCallsCache) {
+        Set<Long> coveredContactIds = new HashSet<>();
+        Set<String> coveredPhoneKeys = new HashSet<>();
+
+        for (CallLogItem rawItem : allCallsCache) {
+            boolean blocked = isCallItemBlocked(rawItem, blockedKeys, blockedIds);
+            CallLogItem item = new CallLogItem(rawItem);
+            item.isBlocked = blocked;
             switch (filter) {
                 case ALL:
                     filtered.add(item);
@@ -551,9 +608,88 @@ public class MainViewModel extends AndroidViewModel {
                         filtered.add(item);
                     }
                     break;
+                case BLOCKED:
+                    if (blocked) {
+                        filtered.add(item);
+                        if (item.contactId > 0) {
+                            coveredContactIds.add(item.contactId);
+                        }
+                        String key = normalizeMatchKey(item.number);
+                        if (!TextUtils.isEmpty(key)) {
+                            coveredPhoneKeys.add(key);
+                        }
+                    }
+                    break;
             }
         }
-        filteredCallsLive.postValue(filtered);
+
+        if (filter == CallFilterType.BLOCKED) {
+            for (int i = 0; i < blockedEntries.size(); i++) {
+                BlockedNumbersRepository.BlockedEntry entry = blockedEntries.get(i);
+                String key = normalizeMatchKey(entry.number);
+                boolean alreadyCovered = (entry.contactId > 0 && coveredContactIds.contains(entry.contactId))
+                        || (!TextUtils.isEmpty(key) && coveredPhoneKeys.contains(key));
+                if (alreadyCovered) {
+                    continue;
+                }
+                CallLogItem synthetic = new CallLogItem(
+                        -1000L - i,
+                        entry.number,
+                        entry.displayName,
+                        CallLog.Calls.BLOCKED_TYPE,
+                        entry.blockedAtMillis,
+                        0L);
+                Contact matched = findContactByIdOrPhone(entry.contactId, entry.number);
+                if (matched != null) {
+                    synthetic.contactId = matched.id;
+                    synthetic.displayName = matched.displayName;
+                    synthetic.photoUri = matched.photoUri;
+                    if (TextUtils.isEmpty(synthetic.number)) {
+                        synthetic.number = matched.getPrimaryPhone();
+                    }
+                } else {
+                    synthetic.contactId = entry.contactId;
+                    synthetic.displayName = entry.displayName;
+                }
+                synthetic.label = "Blocked";
+                synthetic.isBlocked = true;
+                synthetic.isSyntheticBlockedEntry = true;
+                filtered.add(synthetic);
+
+                if (synthetic.contactId > 0) {
+                    coveredContactIds.add(synthetic.contactId);
+                }
+                if (!TextUtils.isEmpty(key)) {
+                    coveredPhoneKeys.add(key);
+                }
+            }
+        }
+
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            filteredCallsLive.setValue(filtered);
+        } else {
+            filteredCallsLive.postValue(filtered);
+        }
+    }
+
+    private boolean isCallItemBlocked(
+            @NonNull CallLogItem item,
+            @NonNull Set<String> blockedKeys,
+            @NonNull Set<Long> blockedIds) {
+        if (item.contactId > 0 && blockedIds.contains(item.contactId)) {
+            return true;
+        }
+        String key = normalizeMatchKey(item.number);
+        return !TextUtils.isEmpty(key) && blockedKeys.contains(key);
+    }
+
+    @NonNull
+    private String normalizeMatchKey(String number) {
+        if (TextUtils.isEmpty(number)) {
+            return "";
+        }
+        String key = PhoneFormatUtils.matchKey(number);
+        return !TextUtils.isEmpty(key) ? key : PhoneFormatUtils.normalizeDigits(number);
     }
 
     private void buildFavorites(List<Contact> contacts) {

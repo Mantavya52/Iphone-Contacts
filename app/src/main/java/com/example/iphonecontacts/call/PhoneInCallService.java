@@ -42,7 +42,9 @@ public class PhoneInCallService extends InCallService {
     @Override
     public void onCallAdded(@NonNull Call call) {
         super.onCallAdded(call);
-        CallManager.getInstance().onCallAdded(this, call);
+        if (!CallManager.getInstance().onCallAdded(this, call)) {
+            return;
+        }
 
         Intent fullScreenIntent = new Intent(this, InCallActivity.class);
         fullScreenIntent.addFlags(

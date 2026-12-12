@@ -189,6 +189,17 @@ public class SearchFragment extends Fragment {
                 updateSearchResults(binding.etSearch.getText().toString()));
         viewModel.getAllContacts().observe(getViewLifecycleOwner(), contacts ->
                 updateSearchResults(binding.etSearch.getText().toString()));
+        viewModel.getBlockedMatchKeys().observe(getViewLifecycleOwner(), keys -> syncBlockedState());
+        viewModel.getBlockedContactIds().observe(getViewLifecycleOwner(), ids -> syncBlockedState());
+    }
+
+    private void syncBlockedState() {
+        if (adapter == null || viewModel == null) {
+            return;
+        }
+        adapter.setBlockedState(
+                viewModel.getBlockedMatchKeys().getValue(),
+                viewModel.getBlockedContactIds().getValue());
     }
 
     public void onSearchActivated() {

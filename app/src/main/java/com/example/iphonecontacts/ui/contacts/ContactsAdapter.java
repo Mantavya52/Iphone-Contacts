@@ -11,14 +11,18 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.databinding.ItemContactMyCardBinding;
 import com.example.iphonecontacts.databinding.ItemContactRowBinding;
 import com.example.iphonecontacts.databinding.ItemContactSectionBinding;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Multi-viewType RecyclerView adapter for My Card, alphabetical section headers, and contact rows.
@@ -52,9 +56,21 @@ public class ContactsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private final Map<String, Integer> sectionPositions = new HashMap<>();
     private final OnContactClickListener listener;
     private Contact myCard;
+    private Set<String> blockedMatchKeys = Collections.emptySet();
+    private Set<Long> blockedContactIds = Collections.emptySet();
 
     public ContactsAdapter(OnContactClickListener listener) {
         this.listener = listener;
+    }
+
+    public void setBlockedState(Set<String> matchKeys, Set<Long> contactIds) {
+        this.blockedMatchKeys = matchKeys != null ? new HashSet<>(matchKeys) : Collections.emptySet();
+        this.blockedContactIds = contactIds != null ? new HashSet<>(contactIds) : Collections.emptySet();
+        notifyDataSetChanged();
+    }
+
+    private boolean isContactBlocked(Contact c) {
+        return BlockedNumbersRepository.isContactInBlockedSets(c, blockedMatchKeys, blockedContactIds);
     }
 
     public void submitData(Contact myCard, List<Contact> contacts) {
@@ -161,6 +177,7 @@ public class ContactsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 ch.binding.ivContactPhoto.setVisibility(View.GONE);
             }
 
+            ch.binding.ivContactBlocked.setVisibility(isContactBlocked(c) ? View.VISIBLE : View.GONE);
             ch.binding.dividerInset.setVisibility(item.isLastInSection ? View.INVISIBLE : View.VISIBLE);
             ch.binding.getRoot().setOnClickListener(v -> {
                 if (listener != null) {

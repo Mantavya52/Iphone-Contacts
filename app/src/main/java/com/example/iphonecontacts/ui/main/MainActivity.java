@@ -327,6 +327,9 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         isInternalChildActivityInFlight = false;
+        if (viewModel != null) {
+            viewModel.refreshBlockedState();
+        }
         updatePermissionUiAndLoad();
         updateDefaultDialerBanner();
 

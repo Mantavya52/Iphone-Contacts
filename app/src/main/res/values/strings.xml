@@ -45,6 +45,7 @@
     <string name="filter_missed">Missed</string>
     <string name="filter_voicemail">Voicemail</string>
     <string name="filter_spam">Spam</string>
+    <string name="filter_blocked">Blocked</string>
     <string name="manage_filtering">Manage Filtering</string>
     <string name="permission_title">Contacts &amp; Call Access</string>
     <string name="permission_desc">Allow access to your contacts, call history, and notifications to display lists, recents, favorites, and call alerts.</string>
@@ -286,4 +287,15 @@
     <string name="default_number_updated">Default number updated</string>
     <string name="default_number_cleared">Default cleared — will ask every time</string>
     <string name="set_default_phone_desc">Set as default number</string>
+
+    <!-- Block / Unblock Contact -->
+    <string name="block_contact">Block Contact</string>
+    <string name="unblock_contact">Unblock Contact</string>
+    <string name="block_contact_confirm_msg">You will not receive phone calls, messages, email or FaceTime from blocked contacts.</string>
+    <string name="blocked_badge_desc">Blocked contact</string>
+    <string name="blocked_subtitle">Blocked</string>
+    <string name="no_blocked_numbers">No Blocked Numbers</string>
+    <string name="contact_blocked_toast">Contact blocked</string>
+    <string name="contact_unblocked_toast">Contact unblocked</string>
+
 </resources>

@@ -19,6 +19,7 @@ import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
@@ -189,8 +190,20 @@ public final class CallManager {
         }
     }
 
-    public void onCallAdded(@NonNull Context context, @NonNull Call call) {
+    public boolean onCallAdded(@NonNull Context context, @NonNull Call call) {
         this.appContext = context.getApplicationContext();
+        if (resolveIsIncoming(call) && call.getState() == Call.STATE_RINGING) {
+            Uri handle = call.getDetails() != null ? call.getDetails().getHandle() : null;
+            String incomingNumber = handle != null ? handle.getSchemeSpecificPart() : "";
+            if (!TextUtils.isEmpty(incomingNumber)
+                    && BlockedNumbersRepository.getInstance(this.appContext).isNumberBlocked(incomingNumber)) {
+                try {
+                    call.reject(false, null);
+                } catch (Exception ignored) {
+                }
+                return false;
+            }
+        }
         boolean alreadyTracked = allCalls.contains(call);
         if (!alreadyTracked) {
             allCalls.add(call);
@@ -211,9 +224,13 @@ public final class CallManager {
         resolveCallerInfo(this.appContext, call);
         notifyCallChanged(call, call.getState());
         notifyMultiCallChanged();
+        return true;
     }
 
     public void onCallRemoved(@NonNull Call call) {
+        if (!allCalls.contains(call)) {
+            return;
+        }
         call.unregisterCallback(callCallback);
         allCalls.remove(call);
         if (allCalls.isEmpty()) {
