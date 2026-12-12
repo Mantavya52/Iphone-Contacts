@@ -42,6 +42,9 @@ public final class ButtonStyleHelper {
     public static final String KEY_THEME_MODE = "theme_mode";
     /** Preference key storing whether Flash on Call is enabled (boolean). */
     public static final String KEY_FLASH_ON_CALL = "flash_on_call";
+
+    /** Preference key storing whether Flip to Silence is enabled (boolean). */
+    public static final String KEY_FLIP_TO_SILENCE = "flip_to_silence";
     /** Preference keys storing LED Light Display customization inside the single shared prefs file. */
     public static final String KEY_LED_ENABLED = "led_light_enabled";
     public static final String KEY_LED_COLOR_MODE = "led_color_mode";
@@ -288,6 +291,20 @@ public final class ButtonStyleHelper {
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         prefs.edit().putBoolean(KEY_FLASH_ON_CALL, enabled).commit();
+    }
+
+    /** Returns whether Flip to Silence is enabled (default OFF). */
+    public static boolean isFlipToSilenceEnabled(@NonNull Context context) {
+        return context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_FLIP_TO_SILENCE, false);
+    }
+
+    /** Persists the Flip to Silence ON/OFF state. */
+    public static void setFlipToSilenceEnabled(@NonNull Context context, boolean enabled) {
+        context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_FLIP_TO_SILENCE, enabled).commit();
     }
 
     /**

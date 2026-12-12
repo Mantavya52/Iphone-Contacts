@@ -672,13 +672,50 @@ public class ContactDetailActivity extends AppCompatActivity {
                     PhoneFormatUtils.placeCall(this, entry.number);
                 }
             });
-            if (hasMultiple && c.id > 0) {
-                card.getRoot().setOnLongClickListener(v -> {
-                    showPhoneDefaultOptionsDialog(c, entry);
-                    return true;
-                });
-            }
+            card.getRoot().setOnLongClickListener(v -> {
+                showPhoneOptionsDialog(c, entry, hasMultiple && c.id > 0);
+                return true;
+            });
             binding.phoneCardsContainer.addView(card.getRoot());
+        }
+    }
+
+    private void showPhoneOptionsDialog(Contact c, Contact.PhoneEntry entry, boolean canSetDefault) {
+        String formatted = PhoneFormatUtils.formatPhoneDisplay(entry.number);
+        String title = TextUtils.isEmpty(formatted) ? entry.number : formatted;
+        boolean hasName = !TextUtils.isEmpty(c.displayName);
+
+        List<String> labels = new java.util.ArrayList<>();
+        List<Runnable> actions = new java.util.ArrayList<>();
+        labels.add(getString(R.string.copy_number));
+        actions.add(() -> copyToClipboard(getString(R.string.copy_number), entry.number));
+        if (hasName) {
+            labels.add(getString(R.string.copy_name));
+            actions.add(() -> copyToClipboard(getString(R.string.copy_name), c.displayName));
+        }
+        if (canSetDefault) {
+            labels.add(getString(entry.isDefault ? R.string.clear_default : R.string.set_as_default));
+            actions.add(() -> showPhoneDefaultOptionsDialog(c, entry));
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        LiquidGlassHelper.showGlassDialog(dialog);
+    }
+
+    private void copyToClipboard(String label, String text) {
+        android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) {
+            return;
+        }
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text));
+        // Android 13+ shows its own clipboard confirmation.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show();
         }
     }
 

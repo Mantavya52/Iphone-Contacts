@@ -96,6 +96,7 @@
     <string name="settings_change_wallpaper">Change Wallpaper</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_flash_on_call">Flash on Call</string>
+    <string name="settings_flip_to_silence">Flip to Silence</string>
     <string name="settings_led_light_display">LED Light Display</string>
     <string name="settings_customize_call">Customize Call</string>
     <string name="settings_call_theme">Call Theme</string>
@@ -282,6 +283,9 @@
     <string name="choose_number_to_message">Which number do you want to message?</string>
     <string name="remember_default_number">Set as default number</string>
     <string name="default_badge">DEFAULT</string>
+    <string name="copy_number">Copy Number</string>
+    <string name="copy_name">Copy Name</string>
+    <string name="copied">Copied</string>
     <string name="set_as_default">Set as Default</string>
     <string name="clear_default">Clear Default (Ask Every Time)</string>
     <string name="default_number_updated">Default number updated</string>

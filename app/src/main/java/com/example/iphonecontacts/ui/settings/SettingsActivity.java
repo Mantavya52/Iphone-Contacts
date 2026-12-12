@@ -31,6 +31,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private ActivitySettingsBinding binding;
     private boolean isSyncingFlashToggle = false;
+    private boolean isSyncingFlipToggle = false;
 
     private final ActivityResultLauncher<Intent> childSettingsLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -124,6 +125,15 @@ public class SettingsActivity extends AppCompatActivity {
         });
         binding.rowSettingsFlashOnCall.setOnClickListener(v -> binding.switchFlashOnCall.toggle());
 
+        // Flip to Silence (SwitchCompat toggle)
+        binding.switchFlipToSilence.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isSyncingFlipToggle) {
+                return;
+            }
+            ButtonStyleHelper.setFlipToSilenceEnabled(this, isChecked);
+        });
+        binding.rowSettingsFlipToSilence.setOnClickListener(v -> binding.switchFlipToSilence.toggle());
+
         // 5. LED Light Display
         binding.rowSettingsLedLightDisplay.setOnClickListener(v -> {
             childSettingsLauncher.launch(new Intent(this, LedLightActivity.class));
@@ -178,6 +188,12 @@ public class SettingsActivity extends AppCompatActivity {
         binding.tvCurrentCallTheme.setText(callTheme.titleRes);
         updateThemeUi(ButtonStyleHelper.isDarkThemeActive(this));
         syncFlashToggleState();
+        boolean flipEnabled = ButtonStyleHelper.isFlipToSilenceEnabled(this);
+        if (binding.switchFlipToSilence.isChecked() != flipEnabled) {
+            isSyncingFlipToggle = true;
+            binding.switchFlipToSilence.setChecked(flipEnabled);
+            isSyncingFlipToggle = false;
+        }
     }
 
     private void updateThemeUi(boolean isDarkMode) {

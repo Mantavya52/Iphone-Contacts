@@ -22,7 +22,8 @@ import com.example.iphonecontacts.ui.call.InCallActivity;
  */
 public class PhoneInCallService extends InCallService {
 
-    private static final String CHANNEL_ID = "incoming_call_channel";
+    // New id: an existing channel's sound can't be changed after creation.
+    private static final String CHANNEL_ID = "incoming_call_channel_silent";
     private static final int NOTIFICATION_ID = 4101;
 
     @Override
@@ -97,9 +98,11 @@ public class PhoneInCallService extends InCallService {
         if (nm != null) {
             nm.notify(NOTIFICATION_ID, notification);
         }
+        IncomingRingtonePlayer.getInstance().start(this);
     }
 
     public void cancelIncomingNotification() {
+        IncomingRingtonePlayer.getInstance().stop();
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) {
             nm.cancel(NOTIFICATION_ID);
@@ -115,6 +118,8 @@ public class PhoneInCallService extends InCallService {
                         getString(R.string.in_call_notification_channel),
                         NotificationManager.IMPORTANCE_HIGH);
                 channel.setDescription(getString(R.string.in_call_notification_channel_desc));
+                channel.setSound(null, null);
+                channel.enableVibration(false);
                 channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
                 nm.createNotificationChannel(channel);
             }

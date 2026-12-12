@@ -574,7 +574,32 @@ public final class CallManager {
         return !TextUtils.isEmpty(formatted) ? formatted : "Unknown";
     }
 
+    private void syncFlipForState(int state) {
+        if (state == Call.STATE_RINGING && incomingCall && !flashStoppedForCurrentCall
+                && appContext != null
+                && com.example.iphonecontacts.util.ButtonStyleHelper.isFlipToSilenceEnabled(appContext)) {
+            FlipToSilenceController.getInstance().start(appContext, () -> {
+                if (appContext != null) {
+                    try {
+                        TelecomManager telecom =
+                                (TelecomManager) appContext.getSystemService(Context.TELECOM_SERVICE);
+                        if (telecom != null) {
+                            telecom.silenceRinger();
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+                IncomingRingtonePlayer.getInstance().stop();
+                flashStoppedForCurrentCall = true;
+                FlashCallController.getInstance().stopFlashing();
+            });
+        } else {
+            FlipToSilenceController.getInstance().stop();
+        }
+    }
+
     private void syncFlashForState(int state) {
+        syncFlipForState(state);
         if (state == Call.STATE_RINGING && incomingCall && !flashStoppedForCurrentCall && appContext != null) {
             FlashCallController.getInstance().startFlashing(appContext);
         } else {

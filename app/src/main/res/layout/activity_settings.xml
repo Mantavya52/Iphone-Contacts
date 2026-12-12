@@ -235,6 +235,54 @@
                     android:layout_marginStart="52dp"
                     android:background="@color/ios_divider" />
 
+                <!-- Flip to Silence -->
+                <LinearLayout
+                    android:id="@+id/row_settings_flip_to_silence"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="18dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_flash_on_call"
+                        app:tint="@color/ios_text_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/settings_flip_to_silence"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="16sp" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switch_flip_to_silence"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:contentDescription="@string/settings_flip_to_silence"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        app:thumbTint="@color/switch_flash_thumb_tint"
+                        app:trackTint="@color/switch_flash_track_tint" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.6dp"
+                    android:layout_marginStart="52dp"
+                    android:background="@color/ios_divider" />
+
                 <!-- 5. LED Light Display -->
                 <LinearLayout
                     android:id="@+id/row_settings_led_light_display"
