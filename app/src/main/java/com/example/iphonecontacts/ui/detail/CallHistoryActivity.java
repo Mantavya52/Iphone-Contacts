@@ -95,7 +95,7 @@ public class CallHistoryActivity extends AppCompatActivity {
 
     private void setupHeaderAndBackdrop() {
         String name = getIntent().getStringExtra(EXTRA_CONTACT_NAME);
-        binding.tvHistoryContactName.setText(TextUtils.isEmpty(name) ? "Unknown" : name);
+        binding.tvHistoryContactName.setText(TextUtils.isEmpty(name) ? getString(R.string.unknown) : name);
 
         applyDefaultGradient();
         String photoUri = getIntent().getStringExtra(EXTRA_PHOTO_URI);

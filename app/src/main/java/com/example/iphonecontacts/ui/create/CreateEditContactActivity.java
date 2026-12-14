@@ -79,7 +79,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
                 if (granted) {
                     saveContact();
                 } else {
-                    Toast.makeText(this, "Contacts write permission is required to save contacts.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.toast_write_contacts_save, Toast.LENGTH_SHORT).show();
                 }
             });
 
@@ -367,7 +367,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
                     return;
                 }
                 if (bytes == null || bytes.length == 0) {
-                    Toast.makeText(this, "Could not load selected image.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.toast_image_load_failed, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 selectedPhotoBytes = bytes;
@@ -398,7 +398,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
 
         if (TextUtils.isEmpty(first) && TextUtils.isEmpty(last)
                 && TextUtils.isEmpty(company) && validRows.isEmpty()) {
-            Toast.makeText(this, "Enter at least a name or phone number.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.toast_enter_name_or_phone, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -531,7 +531,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
     private void confirmDeleteContact() {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_contact)
-                .setMessage("Are you sure you want to delete this contact?")
+                .setMessage(R.string.confirm_delete_contact)
                 .setPositiveButton(R.string.delete_contact, (d, which) -> {
                     contactsRepository.deleteContact(existingContactId, (success, id, err) -> runOnUiThread(() -> {
                         if (success) {

@@ -1,8 +1,20 @@
 package com.example.iphonecontacts.ui.settings;
 
+import android.app.AlertDialog;
 import android.content.Intent;
+import android.view.View;
+import android.view.animation.AnimationUtils;
+import android.view.animation.LayoutAnimationController;
+import android.widget.TextView;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -19,10 +31,18 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.call.FlashCallController;
 import com.example.iphonecontacts.databinding.ActivitySettingsBinding;
+import com.example.iphonecontacts.util.AppLanguageStore;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.CallThemeCatalog;
 import com.example.iphonecontacts.util.CallerDisplayConfig;
+import com.example.iphonecontacts.util.HomeCountryStore;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.KeypadSoundStore;
+import com.example.iphonecontacts.util.LiquidGlassHelper;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * Full-screen iOS Liquid Glass Settings screen opened from the Calls header Settings button.
@@ -146,6 +166,12 @@ public class SettingsActivity extends AppCompatActivity {
             IosAnimHelper.applyOpenTransition(this);
         });
 
+        // Keypad Sound
+        binding.rowSettingsKeypadSound.setOnClickListener(v -> {
+            childSettingsLauncher.launch(new Intent(this, KeypadSoundActivity.class));
+            IosAnimHelper.applyOpenTransition(this);
+        });
+
         // 7. Call Theme
         binding.rowSettingsCallTheme.setOnClickListener(v -> {
             childSettingsLauncher.launch(new Intent(this, CallThemeActivity.class));
@@ -158,9 +184,131 @@ public class SettingsActivity extends AppCompatActivity {
             IosAnimHelper.applyOpenTransition(this);
         });
 
+        // App language
+        IosAnimHelper.applySpringTouch(binding.rowSettingsAppLanguage);
+        binding.rowSettingsAppLanguage.setOnClickListener(v -> showAppLanguagePicker());
+
+        // Default home country
+        IosAnimHelper.applySpringTouch(binding.rowSettingsHomeCountry);
+        binding.rowSettingsHomeCountry.setOnClickListener(v -> showHomeCountryPicker());
+
         // 9. Other (placeholder page)
         binding.rowSettingsOther.setOnClickListener(v -> openSectionPage(
                 R.string.settings_other, R.drawable.ic_other_settings));
+    }
+
+    private void showAppLanguagePicker() {
+        int count = AppLanguageStore.LANGUAGES.length;
+        String[] items = new String[count + 1];
+        items[0] = getString(R.string.language_system_default);
+        for (int i = 0; i < count; i++) {
+            items[i + 1] = AppLanguageStore.LANGUAGES[i].nativeName;
+        }
+        int checked = AppLanguageStore.getSelectedIndex() + 1;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_app_language)
+                .setSingleChoiceItems(items, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which != checked) {
+                        // Recreates every visible activity with the new locale.
+                        AppLanguageStore.apply(which - 1);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void showHomeCountryPicker() {
+        List<HomeCountryStore.Country> all = HomeCountryStore.getCountries();
+        List<HomeCountryStore.Country> shown = new ArrayList<>(all);
+        int textColor = getColor(R.color.ios_text_primary);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(
+                this, android.R.layout.simple_list_item_1, new ArrayList<>()) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView tv = (TextView) super.getView(position, convertView, parent);
+                tv.setTextColor(textColor);
+                tv.setTextSize(16f);
+                return tv;
+            }
+        };
+        Runnable refill = () -> {
+            adapter.clear();
+            for (HomeCountryStore.Country c : shown) {
+                adapter.add(c.label());
+            }
+            adapter.notifyDataSetChanged();
+        };
+        refill.run();
+
+        float density = getResources().getDisplayMetrics().density;
+        int pad = Math.round(16f * density);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, pad / 2, pad, 0);
+        EditText search = new EditText(this);
+        search.setHint(R.string.home_country_search_hint);
+        search.setSingleLine(true);
+        search.setBackgroundResource(R.drawable.bg_glass_search_pill);
+        search.setTextColor(textColor);
+        search.setHintTextColor(getColor(R.color.ios_text_secondary));
+        search.setPadding(pad, 0, pad, 0);
+        ListView list = new ListView(this);
+        list.setAdapter(adapter);
+        list.setDivider(null);
+        list.setVerticalScrollBarEnabled(false);
+        list.setLayoutAnimation(new LayoutAnimationController(
+                AnimationUtils.loadAnimation(this, R.anim.glass_fade_scale_in), 0.08f));
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(44f * density));
+        searchLp.bottomMargin = pad / 2;
+        root.addView(search, searchLp);
+        root.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(360f * density)));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.settings_home_country)
+                .setView(root)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int st, int c, int a) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int st, int b, int c) {
+                String q = s.toString().trim().toLowerCase(Locale.getDefault());
+                shown.clear();
+                for (HomeCountryStore.Country country : all) {
+                    if (q.isEmpty() || country.name.toLowerCase(Locale.getDefault()).contains(q)
+                            || country.dialCode.startsWith(q.replace("+", ""))) {
+                        shown.add(country);
+                    }
+                }
+                refill.run();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            HomeCountryStore.set(this, shown.get(position).iso);
+            refreshSettingsState();
+            dialog.dismiss();
+        });
+        LiquidGlassHelper.showGlassDialog(dialog);
+        if (dialog.getWindow() != null) {
+            // Opaque surface (nothing visible through the popup) with a heavier dim behind it.
+            android.graphics.drawable.GradientDrawable solid = new android.graphics.drawable.GradientDrawable();
+            solid.setColor(getColor(R.color.ios_surface_card));
+            solid.setCornerRadius(28f * density);
+            dialog.getWindow().setBackgroundDrawable(solid);
+            dialog.getWindow().setDimAmount(0.6f);
+        }
+        list.scheduleLayoutAnimation();
     }
 
     private void toggleThemeSelection() {
@@ -190,8 +338,19 @@ public class SettingsActivity extends AppCompatActivity {
         binding.tvCurrentButtonStyle.setText(savedStyle.titleRes);
         CallerDisplayConfig displayConfig = ButtonStyleHelper.getCallerDisplayConfig(this);
         binding.tvCurrentCustomizeCall.setText(displayConfig.style.titleRes);
+        int keypadSoundMode = KeypadSoundStore.getMode(this);
+        if (keypadSoundMode == KeypadSoundStore.MODE_BUILTIN) {
+            binding.tvCurrentKeypadSound.setText(KeypadSoundStore.getBuiltin(this).label);
+        } else {
+            binding.tvCurrentKeypadSound.setText(
+                    keypadSoundMode == KeypadSoundStore.MODE_CUSTOM ? R.string.keypad_sound_custom_short
+                            : keypadSoundMode == KeypadSoundStore.MODE_OFF ? R.string.keypad_sound_off
+                            : R.string.keypad_sound_default_short);
+        }
         CallThemeCatalog.CallThemeOption callTheme = CallThemeCatalog.getSavedCallTheme(this);
         binding.tvCurrentCallTheme.setText(callTheme.titleRes);
+        binding.tvCurrentHomeCountry.setText(HomeCountryStore.get(this).label());
+        binding.tvCurrentAppLanguage.setText(AppLanguageStore.getSelectedLabel(this));
         updateThemeUi(ButtonStyleHelper.isDarkThemeActive(this));
         syncFlashToggleState();
         boolean flipEnabled = ButtonStyleHelper.isFlipToSilenceEnabled(this);
@@ -208,7 +367,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
         binding.ivSettingsThemeIcon.setImageResource(
                 isDarkMode ? R.drawable.ic_theme_moon : R.drawable.ic_theme_sun);
-        binding.tvCurrentTheme.setText(isDarkMode ? "Dark" : "Light");
+        binding.tvCurrentTheme.setText(isDarkMode ? R.string.theme_dark : R.string.theme_light);
     }
 
     private void syncFlashToggleState() {

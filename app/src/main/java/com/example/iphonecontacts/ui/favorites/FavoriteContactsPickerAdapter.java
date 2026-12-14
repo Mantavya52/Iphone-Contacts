@@ -134,7 +134,7 @@ public class FavoriteContactsPickerAdapter extends RecyclerView.Adapter<Recycler
         boolean isSelected = selectedIds.contains(c.id);
 
         if (alreadyFav) {
-            ch.binding.tvPickerSubtitle.setText("Already in Favourites");
+            ch.binding.tvPickerSubtitle.setText(R.string.already_in_favourites);
         } else {
             ch.binding.tvPickerSubtitle.setText(phone);
         }

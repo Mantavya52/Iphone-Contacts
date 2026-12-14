@@ -2,6 +2,7 @@ package com.example.iphonecontacts.ui.main;
 
 import android.app.Application;
 import android.content.Context;
+import com.example.iphonecontacts.R;
 import android.content.SharedPreferences;
 import android.os.Looper;
 import android.provider.CallLog;
@@ -651,7 +652,7 @@ public class MainViewModel extends AndroidViewModel {
                     synthetic.contactId = entry.contactId;
                     synthetic.displayName = entry.displayName;
                 }
-                synthetic.label = "Blocked";
+                synthetic.label = getApplication().getString(R.string.blocked_subtitle);
                 synthetic.isBlocked = true;
                 synthetic.isSyntheticBlockedEntry = true;
                 filtered.add(synthetic);

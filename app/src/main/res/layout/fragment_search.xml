@@ -137,7 +137,7 @@
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 android:clickable="true"
-                android:contentDescription="Voice search"
+                android:contentDescription="@string/voice_search"
                 android:focusable="true"
                 android:src="@drawable/ic_mic"
                 app:tint="@color/ios_text_primary" />

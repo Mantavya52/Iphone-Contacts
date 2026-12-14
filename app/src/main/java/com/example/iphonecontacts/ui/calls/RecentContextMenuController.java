@@ -385,7 +385,7 @@ public final class RecentContextMenuController {
 
         String formattedNumber = PhoneFormatUtils.formatPhoneDisplay(activeItem.number);
         menuBinding.tvSubPhoneNumber.setText(
-                TextUtils.isEmpty(formattedNumber) ? "Unknown" : formattedNumber);
+                TextUtils.isEmpty(formattedNumber) ? menuBinding.getRoot().getContext().getString(R.string.unknown) : formattedNumber);
 
         beginCardTransition();
         menuBinding.contextMainMenu.setVisibility(View.GONE);

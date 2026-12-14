@@ -21,7 +21,9 @@ public final class PermissionHelper {
             Manifest.permission.WRITE_CONTACTS,
             Manifest.permission.READ_CALL_LOG,
             Manifest.permission.WRITE_CALL_LOG,
-            Manifest.permission.CALL_PHONE
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.READ_PHONE_NUMBERS
     };
 
     public static final String[] REQUIRED_PERMISSIONS = buildRequiredPermissions();
@@ -62,6 +64,11 @@ public final class PermissionHelper {
 
     public static boolean hasCallPhone(@NonNull Context context) {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static boolean hasReadPhoneState(@NonNull Context context) {
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE)
                 == PackageManager.PERMISSION_GRANTED;
     }
 

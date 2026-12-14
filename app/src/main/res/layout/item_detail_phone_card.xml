@@ -23,7 +23,7 @@
             android:id="@+id/tv_phone_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="mobile"
+            android:text="@string/label_mobile"
             android:textColor="@color/white"
             android:textSize="14sp" />
 
@@ -43,7 +43,7 @@
             android:background="@drawable/bg_recent_badge"
             android:paddingHorizontal="5dp"
             android:paddingVertical="1dp"
-            android:text="RECENT"
+            android:text="@string/section_recent"
             android:textColor="#4B4B6B"
             android:textSize="9sp"
             android:textStyle="bold" />

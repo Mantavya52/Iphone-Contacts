@@ -152,7 +152,7 @@ public class ContactDetailActivity extends AppCompatActivity {
                 pendingEditLaunchAfterPerm = false;
                 pendingPhotoPickAfterPerm = false;
                 if (!granted) {
-                    Toast.makeText(this, "Contacts write permission is required to edit contacts.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.toast_write_contacts_edit, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 if (launchEdit) {
@@ -320,7 +320,7 @@ public class ContactDetailActivity extends AppCompatActivity {
                 try {
                     startActivity(mail);
                 } catch (Exception e) {
-                    Toast.makeText(this, "No email app found.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.toast_no_email_app, Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -394,7 +394,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         String name = !TextUtils.isEmpty(c.displayName)
                 ? c.displayName
                 : PhoneFormatUtils.formatPhoneDisplay(c.getPrimaryPhone());
-        binding.tvDetailName.setText(TextUtils.isEmpty(name) ? "Unknown" : name);
+        binding.tvDetailName.setText(TextUtils.isEmpty(name) ? getString(R.string.unknown) : name);
 
         if (!TextUtils.isEmpty(c.company)) {
             binding.tvDetailCompany.setText(c.company);
@@ -532,7 +532,7 @@ public class ContactDetailActivity extends AppCompatActivity {
             if (photoBytes == null || photoBytes.length == 0) {
                 runOnUiThread(() -> {
                     if (!isDestroyed() && !isFinishing()) {
-                        Toast.makeText(this, "Could not load selected image.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, R.string.toast_image_load_failed, Toast.LENGTH_SHORT).show();
                     }
                 });
                 return;
@@ -560,7 +560,7 @@ public class ContactDetailActivity extends AppCompatActivity {
 
     private void startNotesEditing() {
         if (loadedContact == null || loadedContact.id <= 0) {
-            Toast.makeText(this, "Save contact first to add notes.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.toast_save_first_notes, Toast.LENGTH_SHORT).show();
             return;
         }
         binding.tvDetailNotes.setFocusable(true);
@@ -643,7 +643,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         } else if (contactId > 0) {
             binding.btnDetailEdit.setText(R.string.edit);
         } else {
-            binding.btnDetailEdit.setText("Save");
+            binding.btnDetailEdit.setText(R.string.save);
         }
     }
 
@@ -731,7 +731,7 @@ public class ContactDetailActivity extends AppCompatActivity {
                         : "Use this number as the default when calling or messaging this contact?")
                 .setPositiveButton(currentlyDefault ? R.string.clear_default : R.string.set_as_default, (d, w) -> {
                     if (!PermissionHelper.hasWriteContacts(this)) {
-                        Toast.makeText(this, "Contacts write permission is required.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, R.string.toast_write_contacts, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     String target = currentlyDefault ? null : entry.number;
@@ -788,7 +788,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         callLogRepository.loadCallsForContact(c, items -> runOnUiThread(() -> {
             contactCallHistory = items;
             if (items.isEmpty()) {
-                binding.tvHistoryCallType.setText("No Recent Calls");
+                binding.tvHistoryCallType.setText(R.string.no_calls);
                 binding.tvHistoryTimestamp.setText("");
                 binding.tvHistoryDuration.setVisibility(View.GONE);
             } else {
@@ -835,9 +835,9 @@ public class ContactDetailActivity extends AppCompatActivity {
 
     private void updateFavoriteButton() {
         if (loadedContact != null && loadedContact.starred) {
-            binding.btnToggleFavorite.setText("Remove from Favorites");
+            binding.btnToggleFavorite.setText(R.string.remove_from_favorites);
         } else {
-            binding.btnToggleFavorite.setText("Add to Favorites");
+            binding.btnToggleFavorite.setText(R.string.add_to_favorites);
         }
     }
 

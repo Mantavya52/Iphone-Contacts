@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.databinding.ItemContactMyCardBinding;
@@ -139,8 +140,8 @@ public class ContactsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                     mh.binding.ivMyCardPhoto.setVisibility(View.GONE);
                 }
             } else {
-                mh.binding.tvMyCardName.setText("My Card");
-                mh.binding.tvMyCardInitials.setText("ME");
+                mh.binding.tvMyCardName.setText(R.string.my_card);
+                mh.binding.tvMyCardInitials.setText(R.string.my_card_initials);
                 mh.binding.ivMyCardPhoto.setVisibility(View.GONE);
             }
             mh.binding.getRoot().setOnClickListener(v -> {

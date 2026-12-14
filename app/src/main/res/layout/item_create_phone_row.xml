@@ -25,7 +25,7 @@
             android:layout_height="20dp"
             android:layout_marginEnd="10dp"
             android:clickable="true"
-            android:contentDescription="Remove phone"
+            android:contentDescription="@string/remove_phone"
             android:focusable="true"
             android:src="@drawable/ic_remove_circle"
             android:visibility="gone" />
@@ -52,7 +52,7 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@null"
-            android:hint="Phone"
+            android:hint="@string/hint_phone"
             android:inputType="phone"
             android:maxLines="1"
             android:textColor="@color/ios_text_primary"

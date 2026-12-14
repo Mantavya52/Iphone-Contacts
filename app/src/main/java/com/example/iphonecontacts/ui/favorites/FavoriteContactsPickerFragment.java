@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.databinding.FragmentFavoritePickerBinding;
 import com.example.iphonecontacts.ui.contacts.AlphabetIndexView;
@@ -160,7 +161,7 @@ public class FavoriteContactsPickerFragment extends Fragment {
         boolean enabled = selectedCount > 0;
         binding.btnPickerAdd.setEnabled(enabled);
         binding.btnPickerAdd.setAlpha(enabled ? 1f : 0.45f);
-        binding.btnPickerAdd.setText(enabled ? "Add (" + selectedCount + ")" : "Add");
+        binding.btnPickerAdd.setText(enabled ? getString(R.string.add) + " (" + selectedCount + ")" : getString(R.string.add));
     }
 
     private void renderContacts() {

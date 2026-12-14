@@ -2,6 +2,7 @@ package com.example.iphonecontacts.data.repository;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import com.example.iphonecontacts.R;
 import android.database.Cursor;
 import android.provider.CallLog;
 import android.text.TextUtils;
@@ -150,9 +151,9 @@ public class CallLogRepository {
                     item.isSpam = isBlockedOrSpam;
 
                     if (isBlockedOrSpam) {
-                        item.label = TextUtils.isEmpty(cachedName) ? "Spam Alert" : cachedName;
+                        item.label = TextUtils.isEmpty(cachedName) ? appContext.getString(R.string.spam_alert) : cachedName;
                     } else if (accountComp != null && accountComp.toLowerCase().contains("whatsapp")) {
-                        item.label = "WhatsApp Audio";
+                        item.label = appContext.getString(R.string.whatsapp_audio_label);
                     } else if (!TextUtils.isEmpty(cachedLbl)) {
                         item.label = cachedLbl;
                     } else {

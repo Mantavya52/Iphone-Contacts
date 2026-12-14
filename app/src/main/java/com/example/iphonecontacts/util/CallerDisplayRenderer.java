@@ -46,7 +46,7 @@ public final class CallerDisplayRenderer {
         LinearLayout centeredContainer = stageRoot.findViewById(R.id.caller_stage_centered);
         LinearLayout compactContainer = stageRoot.findViewById(R.id.caller_stage_compact);
 
-        String resolvedName = TextUtils.isEmpty(displayName) ? "Unknown" : displayName;
+        String resolvedName = TextUtils.isEmpty(displayName) ? context.getString(R.string.unknown) : displayName;
         String resolvedStatus = TextUtils.isEmpty(statusText)
                 ? context.getString(R.string.caller_display_sample_status)
                 : statusText;

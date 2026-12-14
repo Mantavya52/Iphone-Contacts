@@ -75,7 +75,7 @@
             android:layout_marginEnd="6dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="Contact Info"
+            android:contentDescription="@string/contact_info"
             android:focusable="true"
             android:padding="6dp"
             android:src="@drawable/ic_info"

@@ -441,7 +441,7 @@ public class CallThemeStageView extends FrameLayout {
             h = Math.round((thumbnailMode ? 270f : 720f) * density);
         }
 
-        String displayName = TextUtils.isEmpty(currentName) ? "Unknown" : currentName;
+        String displayName = TextUtils.isEmpty(currentName) ? getContext().getString(R.string.unknown) : currentName;
         String resolvedStatus = !TextUtils.isEmpty(currentStatus)
                 ? currentStatus
                 : getContext().getString(

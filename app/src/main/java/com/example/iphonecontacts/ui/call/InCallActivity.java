@@ -545,7 +545,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
                 && !TextUtils.isEmpty(currentCallerPhotoUri)) {
             return;
         }
-        currentCallerName = TextUtils.isEmpty(displayName) ? "Unknown" : displayName;
+        currentCallerName = TextUtils.isEmpty(displayName) ? getString(R.string.unknown) : displayName;
         currentCallerLabel = label;
         currentCallerPhotoUri = photoUri;
         currentPhoneNumber = phoneNumber;

@@ -127,7 +127,7 @@ public final class ContactActionHelper {
         try {
             context.startActivity(sms);
         } catch (Exception e) {
-            Toast.makeText(context, "No messaging app found.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, R.string.toast_no_messaging_app, Toast.LENGTH_SHORT).show();
         }
     }
 

@@ -5,7 +5,6 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Bundle;
@@ -35,6 +34,7 @@ import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
 import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
+import com.example.iphonecontacts.util.KeypadSoundPlayer;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
@@ -53,7 +53,7 @@ public class KeypadFragment extends Fragment {
     private FragmentKeypadBinding binding;
     private MainViewModel viewModel;
     private final StringBuilder dialed = new StringBuilder();
-    private ToneGenerator toneGenerator;
+    private KeypadSoundPlayer soundPlayer;
 
     private List<MainViewModel.KeypadMatch> currentMatches = Collections.emptyList();
     private boolean isPopoverVisible = false;
@@ -90,11 +90,7 @@ public class KeypadFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
-        try {
-            toneGenerator = new ToneGenerator(AudioManager.STREAM_DTMF, 65);
-        } catch (Exception ignored) {
-            toneGenerator = null;
-        }
+        soundPlayer = new KeypadSoundPlayer(requireContext());
 
         setupAddContactPopover();
         setupSpeedDial();
@@ -232,11 +228,8 @@ public class KeypadFragment extends Fragment {
         IosAnimHelper.applySpringTouch(keyView);
         keyView.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            if (toneGenerator != null) {
-                try {
-                    toneGenerator.startTone(dtmfTone, 120);
-                } catch (Exception ignored) {
-                }
+            if (soundPlayer != null) {
+                soundPlayer.play(dtmfTone);
             }
             dialed.append(digit);
             updateDialedUi();
@@ -471,8 +464,20 @@ public class KeypadFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        // Pick up a changed keypad sound after returning from Settings.
+        if (soundPlayer != null) {
+            soundPlayer.reload();
+        }
+    }
+
+    @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
+        if (!hidden && soundPlayer != null) {
+            soundPlayer.reload();
+        }
         if (hidden) {
             isPopoverVisible = false;
             if (popoverMorphHelper != null) {
@@ -515,9 +520,9 @@ public class KeypadFragment extends Fragment {
             addButtonTintController.release();
             addButtonTintController = null;
         }
-        if (toneGenerator != null) {
-            toneGenerator.release();
-            toneGenerator = null;
+        if (soundPlayer != null) {
+            soundPlayer.release();
+            soundPlayer = null;
         }
         super.onDestroyView();
         binding = null;

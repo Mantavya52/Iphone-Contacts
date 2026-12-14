@@ -189,7 +189,7 @@
                         android:layout_width="@dimen/detail_action_icon_size"
                         android:layout_height="@dimen/detail_action_icon_size"
                         android:layout_gravity="center"
-                        android:contentDescription="Message"
+                        android:contentDescription="@string/context_message"
                         android:src="@drawable/ic_message"
                         app:tint="@color/white" />
                 </FrameLayout>
@@ -209,7 +209,7 @@
                         android:layout_width="@dimen/detail_action_icon_size"
                         android:layout_height="@dimen/detail_action_icon_size"
                         android:layout_gravity="center"
-                        android:contentDescription="Call"
+                        android:contentDescription="@string/context_call"
                         android:src="@drawable/ic_phone"
                         app:tint="@color/white" />
                 </FrameLayout>
@@ -246,7 +246,7 @@
                         android:layout_width="@dimen/detail_action_icon_size"
                         android:layout_height="@dimen/detail_action_icon_size"
                         android:layout_gravity="center"
-                        android:contentDescription="Mail"
+                        android:contentDescription="@string/label_mail"
                         android:src="@drawable/ic_mail"
                         app:tint="@color/white" />
                 </FrameLayout>
@@ -309,7 +309,7 @@
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
                         android:singleLine="true"
-                        android:text="No Recent Calls"
+                        android:text="@string/no_calls"
                         android:textColor="@color/white"
                         android:textSize="14.5sp" />
 
@@ -408,7 +408,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="@dimen/detail_card_padding_h"
-                android:text="Add to Favorites"
+                android:text="@string/add_to_favorites"
                 android:textColor="@color/white"
                 android:textSize="15sp" />
 

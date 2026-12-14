@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.telecom.PhoneAccountHandle;
 import android.telecom.TelecomManager;
 import android.telecom.VideoProfile;
 import android.text.TextUtils;
@@ -171,35 +172,73 @@ public final class PhoneFormatUtils {
             return false;
         }
 
-        Uri telUri = Uri.fromParts("tel", trimmed, null);
+        Uri telUri = Uri.fromParts("tel", applyHomeCountry(context, trimmed), null);
         if (PermissionHelper.hasCallPhone(context)) {
-            TelecomManager telecomManager = context.getSystemService(TelecomManager.class);
-            if (telecomManager != null) {
-                Bundle extras = new Bundle();
-                if (isVideo) {
-                    extras.putInt(
-                            TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE,
-                            VideoProfile.STATE_BIDIRECTIONAL);
-                }
-                try {
-                    telecomManager.placeCall(telUri, extras);
-                    return true;
-                } catch (RuntimeException ignored) {
-                    // Fall back to Activity-based intents if Telecom cannot place the call directly.
-                }
-            }
+            // Dual-SIM: asks which SIM (auto-picks SIM 1 after a few seconds); single SIM: no prompt.
+            SimSelector.chooseSim(context,
+                    handle -> dispatchCall(context, telUri, isVideo, handle));
+            return true;
+        }
+        return dispatchDial(context, telUri, isVideo);
+    }
 
-            Intent callIntent = new Intent(Intent.ACTION_CALL, telUri);
+    /**
+     * Like Google Phone's home country: when roaming outside the home country, a national-format
+     * number (single leading trunk "0", no "+") is dialed with the home country calling code.
+     */
+    private static String applyHomeCountry(@NonNull Context context, @NonNull String number) {
+        if (number.startsWith("+") || number.startsWith("00") || !number.startsWith("0")
+                || number.startsWith("*") || number.startsWith("#")) {
+            return number;
+        }
+        String digits = normalizeDigits(number);
+        if (digits.length() < 8 || !HomeCountryStore.isRoaming(context)) {
+            return number;
+        }
+        return "+" + HomeCountryStore.get(context).dialCode + digits.substring(1);
+    }
+
+    @SuppressLint("MissingPermission")
+    private static void dispatchCall(
+            @NonNull Context context,
+            @NonNull Uri telUri,
+            boolean isVideo,
+            @Nullable PhoneAccountHandle accountHandle) {
+        TelecomManager telecomManager = context.getSystemService(TelecomManager.class);
+        if (telecomManager != null) {
+            Bundle extras = new Bundle();
             if (isVideo) {
-                callIntent.putExtra(
+                extras.putInt(
                         TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE,
                         VideoProfile.STATE_BIDIRECTIONAL);
             }
-            if (tryStartActivity(context, callIntent)) {
-                return true;
+            if (accountHandle != null) {
+                extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, accountHandle);
+            }
+            try {
+                telecomManager.placeCall(telUri, extras);
+                return;
+            } catch (RuntimeException ignored) {
+                // Fall back to Activity-based intents if Telecom cannot place the call directly.
             }
         }
 
+        Intent callIntent = new Intent(Intent.ACTION_CALL, telUri);
+        if (isVideo) {
+            callIntent.putExtra(
+                    TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE,
+                    VideoProfile.STATE_BIDIRECTIONAL);
+        }
+        if (accountHandle != null) {
+            callIntent.putExtra(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, accountHandle);
+        }
+        if (!tryStartActivity(context, callIntent)) {
+            dispatchDial(context, telUri, isVideo);
+        }
+    }
+
+    private static boolean dispatchDial(
+            @NonNull Context context, @NonNull Uri telUri, boolean isVideo) {
         Intent dialIntent = new Intent(Intent.ACTION_DIAL, telUri);
         if (isVideo) {
             dialIntent.putExtra(

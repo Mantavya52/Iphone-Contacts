@@ -18,6 +18,7 @@
     <string name="edit">Edit</string>
     <string name="done">Done</string>
     <string name="cancel">Cancel</string>
+    <string name="sim_select_title">Choose SIM for this call</string>
     <string name="add_list">Add List</string>
     <string name="search_hint">Search</string>
     <string name="see_all">See All</string>
@@ -99,9 +100,21 @@
     <string name="settings_flip_to_silence">Flip to Silence</string>
     <string name="settings_led_light_display">LED Light Display</string>
     <string name="settings_customize_call">Customize Call</string>
+    <string name="settings_keypad_sound">Keypad Sound</string>
+    <string name="keypad_sound_title">Keypad Sound</string>
+    <string name="keypad_sound_default">Default (phone keypad tone)</string>
+    <string name="keypad_sound_default_short">Default</string>
+    <string name="keypad_sound_custom">Custom sound</string>
+    <string name="keypad_sound_custom_short">Custom</string>
+    <string name="keypad_sound_custom_hint">Choose an audio file</string>
+    <string name="keypad_sound_off">Off</string>
+    <string name="keypad_sound_builtin_header">BUILT-IN SOUNDS</string>
+    <string name="keypad_sound_footer">Plays when you tap a key on the dialer keypad. Short sounds work best; long files are cut after a moment.</string>
     <string name="settings_call_theme">Call Theme</string>
     <string name="settings_other">Other</string>
     <string name="settings_manage_speed_dial">Manage speed dial</string>
+    <string name="settings_home_country">Default home country</string>
+    <string name="home_country_search_hint">Search country</string>
 
     <!-- Speed Dial -->
     <string name="speed_dial_title">Speed Dial</string>
@@ -316,4 +329,49 @@
     <string name="contact_blocked_toast">Contact blocked</string>
     <string name="contact_unblocked_toast">Contact unblocked</string>
 
+
+    <!-- App language -->
+    <string name="settings_app_language">App language</string>
+    <string name="language_system_default">System default</string>
+
+    <!-- Previously hardcoded UI text -->
+    <string name="add">Add</string>
+    <string name="save">Save</string>
+    <string name="remove">Remove</string>
+    <string name="unknown">Unknown</string>
+    <string name="results">Results</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="label_mail">Mail</string>
+    <string name="add_to_favorites">Add to Favorites</string>
+    <string name="remove_from_favorites">Remove from Favorites</string>
+    <string name="already_in_favourites">Already in Favourites</string>
+    <string name="section_name_work">NAME &amp; WORK</string>
+    <string name="section_phone">PHONE</string>
+    <string name="section_email">EMAIL</string>
+    <string name="section_recent">RECENT</string>
+    <string name="hint_first_name">First name</string>
+    <string name="hint_last_name">Last name</string>
+    <string name="hint_company">Company</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_phone">Phone</string>
+    <string name="hint_add_notes">Add notes…</string>
+    <string name="label_email_lower">email</string>
+    <string name="backspace">Backspace</string>
+    <string name="voice_search">Voice search</string>
+    <string name="remove_phone">Remove phone</string>
+    <string name="contact_info">Contact Info</string>
+    <string name="my_card_initials">ME</string>
+    <string name="spam_alert">Spam Alert</string>
+    <string name="whatsapp_audio_label">WhatsApp Audio</string>
+    <string name="confirm_delete_contact">Are you sure you want to delete this contact?</string>
+    <string name="toast_write_contacts_save">Contacts write permission is required to save contacts.</string>
+    <string name="toast_write_contacts_edit">Contacts write permission is required to edit contacts.</string>
+    <string name="toast_write_contacts">Contacts write permission is required.</string>
+    <string name="toast_image_load_failed">Could not load selected image.</string>
+    <string name="toast_enter_name_or_phone">Enter at least a name or phone number.</string>
+    <string name="toast_no_email_app">No email app found.</string>
+    <string name="toast_no_messaging_app">No messaging app found.</string>
+    <string name="toast_save_first_notes">Save contact first to add notes.</string>
+    <string name="toast_voice_search_unavailable">Voice search unavailable on this device.</string>
 </resources>

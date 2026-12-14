@@ -260,7 +260,7 @@ public class SearchFragment extends Fragment {
         try {
             voiceLauncher.launch(intent);
         } catch (Exception e) {
-            Toast.makeText(requireContext(), "Voice search unavailable on this device.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.toast_voice_search_unavailable, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -277,7 +277,7 @@ public class SearchFragment extends Fragment {
             adapter.submitResults(preview, Collections.emptyList(),
                     getString(R.string.search_footer_hint));
         } else {
-            binding.tvSearchSectionTitle.setText("Results");
+            binding.tvSearchSectionTitle.setText(R.string.results);
             List<CallLogItem> matchingCalls = viewModel.searchCalls(trimmed);
             List<Contact> matchingContacts = viewModel.searchContacts(trimmed);
 
