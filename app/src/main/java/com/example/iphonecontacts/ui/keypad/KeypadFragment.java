@@ -27,6 +27,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.iphonecontacts.R;
+import com.example.iphonecontacts.data.repository.CallLogRepository;
 import com.example.iphonecontacts.databinding.DialogKeypadMoreResultsBinding;
 import com.example.iphonecontacts.databinding.FragmentKeypadBinding;
 import com.example.iphonecontacts.ui.create.PickExistingContactActivity;
@@ -183,6 +184,10 @@ public class KeypadFragment extends Fragment {
             String number = dialed.toString().trim();
             if (!TextUtils.isEmpty(number)) {
                 PhoneFormatUtils.placeCall(requireContext(), number);
+            } else {
+                // Like iPhone / Android: with an empty keypad, fill in the last dialed number;
+                // a second tap places the call.
+                fillLastDialedNumber();
             }
         });
 
@@ -221,6 +226,24 @@ public class KeypadFragment extends Fragment {
             if (currentMatches != null && currentMatches.size() > 1) {
                 showMoreResultsSheet();
             }
+        });
+    }
+
+    private void fillLastDialedNumber() {
+        new CallLogRepository(requireContext().getApplicationContext()).loadLastDialedNumber(number -> {
+            if (TextUtils.isEmpty(number)) {
+                return;
+            }
+            View root = binding != null ? binding.getRoot() : null;
+            if (root == null) {
+                return;
+            }
+            root.post(() -> {
+                // Don't overwrite digits the user started typing while the lookup ran.
+                if (binding != null && dialed.length() == 0) {
+                    fillDialedNumber(number);
+                }
+            });
         });
     }
 

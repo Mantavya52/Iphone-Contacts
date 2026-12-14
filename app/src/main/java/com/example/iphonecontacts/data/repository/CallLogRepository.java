@@ -47,6 +47,36 @@ public class CallLogRepository {
         });
     }
 
+    public interface LastDialedCallback {
+        /** {@code number} is null when there is no outgoing call or no call-log permission. */
+        void onLoaded(String number);
+    }
+
+    /** Finds the number of the most recent outgoing call (for the keypad's redial). */
+    public void loadLastDialedNumber(LastDialedCallback callback) {
+        executor.execute(() -> {
+            String number = null;
+            if (PermissionHelper.hasReadCallLog(appContext)) {
+                try (Cursor c = appContext.getContentResolver().query(
+                        CallLog.Calls.CONTENT_URI,
+                        new String[]{CallLog.Calls.NUMBER},
+                        CallLog.Calls.TYPE + "=?",
+                        new String[]{String.valueOf(CallLog.Calls.OUTGOING_TYPE)},
+                        CallLog.Calls.DATE + " DESC")) {
+                    while (c != null && c.moveToNext()) {
+                        String n = c.getString(0);
+                        if (!TextUtils.isEmpty(n)) {
+                            number = n;
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            callback.onLoaded(number);
+        });
+    }
+
     public void loadCallsForContact(Contact contact, CallLogCallback callback) {
         executor.execute(() -> {
             if (!PermissionHelper.hasReadCallLog(appContext) || contact == null || contact.phones.isEmpty()) {
