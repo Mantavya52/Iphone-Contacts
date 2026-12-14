@@ -81,13 +81,35 @@
         android:paddingHorizontal="16dp"
         android:paddingVertical="10dp">
 
+        <!-- Multi-Select Radio Circle (Unified Select Mode) -->
+        <FrameLayout
+            android:id="@+id/select_radio_container"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_radio_unselected"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/iv_recent_select_check"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_check"
+                android:visibility="gone"
+                app:tint="@color/white" />
+        </FrameLayout>
+
         <!-- Circular Avatar / Monogram / Unknown Silhouette -->
         <FrameLayout
             android:id="@+id/avatar_container"
             android:layout_width="42dp"
             android:layout_height="42dp"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true">
+            android:layout_centerVertical="true"
+            android:layout_toEndOf="@id/select_radio_container">
 
             <TextView
                 android:id="@+id/tv_recent_initials"

@@ -70,9 +70,11 @@
         android:id="@+id/rv_favorites_grid"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:nestedScrollingEnabled="false"
         android:paddingHorizontal="12dp"
-        android:paddingTop="4dp" />
+        android:paddingTop="6dp" />
 
     <TextView
         android:id="@+id/tv_recents_heading"

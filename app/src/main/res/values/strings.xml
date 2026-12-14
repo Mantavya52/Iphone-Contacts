@@ -16,6 +16,11 @@
     <string name="all_contacts">All Contacts</string>
     <string name="my_card">My Card</string>
     <string name="edit">Edit</string>
+    <string name="edit_favorites">Edit Favorites</string>
+    <string name="select">Select</string>
+    <string name="clear_all">Clear All</string>
+    <string name="clear_all_recents">Clear All Recents</string>
+    <string name="clear_all_recents_message">All recent calls will be deleted from your call history.</string>
     <string name="done">Done</string>
     <string name="cancel">Cancel</string>
     <string name="sim_select_title">Choose SIM for this call</string>
@@ -177,6 +182,7 @@
     <string name="wallpaper_preview_outgoing_title">Outgoing Call Preview</string>
     <string name="wallpaper_apply">Apply Wallpaper</string>
     <string name="wallpaper_applied">Applied</string>
+    <string name="wallpaper_preview_others">others</string>
     <string name="wallpaper_applied_incoming_toast">Incoming call wallpaper applied</string>
     <string name="wallpaper_applied_outgoing_toast">Outgoing call wallpaper applied</string>
     <string name="wallpaper_default">Liquid Glass</string>
@@ -353,10 +359,10 @@
     <string name="hint_first_name">First name</string>
     <string name="hint_last_name">Last name</string>
     <string name="hint_company">Company</string>
-    <string name="hint_email">Email</string>
+    <string name="hint_email">email</string>
     <string name="hint_phone">Phone</string>
     <string name="hint_add_notes">Add notes…</string>
-    <string name="label_email_lower">email</string>
+    <string name="label_email_lower">Email</string>
     <string name="backspace">Backspace</string>
     <string name="voice_search">Voice search</string>
     <string name="remove_phone">Remove phone</string>
@@ -370,6 +376,7 @@
     <string name="toast_write_contacts">Contacts write permission is required.</string>
     <string name="toast_image_load_failed">Could not load selected image.</string>
     <string name="toast_enter_name_or_phone">Enter at least a name or phone number.</string>
+    <string name="toast_no_phone_number">No phone number available.</string>
     <string name="toast_no_email_app">No email app found.</string>
     <string name="toast_no_messaging_app">No messaging app found.</string>
     <string name="toast_save_first_notes">Save contact first to add notes.</string>

@@ -2,11 +2,16 @@ package com.example.iphonecontacts.ui.settings;
 
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -16,13 +21,19 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.databinding.ActivityWallpaperPreviewBinding;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
+import com.example.iphonecontacts.util.CallerButtonsConfig;
+import com.example.iphonecontacts.util.CallerButtonsConfig.ButtonLayoutStyle;
+import com.example.iphonecontacts.util.CallerDisplayConfig;
+import com.example.iphonecontacts.util.CallerDisplayConfig.DisplayStyle;
+import com.example.iphonecontacts.util.CallerDisplayRenderer;
 import com.example.iphonecontacts.util.IosAnimHelper;
-import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.WallpaperCatalog;
 
 /**
  * Full-screen wallpaper preview displaying a realistic incoming or outgoing call UI
- * over the selected wallpaper. Preferences are only updated when the user taps Apply.
+ * over the selected wallpaper, using the user's Customize Call settings (Caller Display Info
+ * and Caller Buttons). Both can be tweaked live from a glass bottom sheet. Nothing is persisted
+ * until the user taps Apply.
  */
 public class WallpaperPreviewActivity extends AppCompatActivity {
 
@@ -31,10 +42,18 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
     public static final String EXTRA_WALLPAPER_URL = "extra_wallpaper_url";
     public static final String EXTRA_IS_INCOMING = "extra_is_incoming";
 
+    private enum SheetMode { DISPLAY, BUTTONS }
+
     private ActivityWallpaperPreviewBinding binding;
     private WallpaperCatalog.WallpaperOption previewWallpaper =
             WallpaperCatalog.WallpaperOption.DEFAULT;
     private boolean isIncomingPreview = true;
+
+    private CallerDisplayConfig draftDisplay;
+    private CallerButtonsConfig draftButtons;
+    private SheetMode sheetMode = SheetMode.DISPLAY;
+    private boolean sheetVisible = false;
+    private boolean isSyncingToggles = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +80,11 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
         }
         isIncomingPreview = getIntent().getBooleanExtra(EXTRA_IS_INCOMING, true);
 
+        draftDisplay = ButtonStyleHelper.getCallerDisplayConfig(this);
+        draftButtons = ButtonStyleHelper.getCallerButtonsConfig(this);
+        binding.previewOutgoingControls.setInteractive(false);
+        binding.previewOutgoingControls.setPreviewScale(0.92f);
+
         setupInsets();
         renderPreview();
         setupActions();
@@ -68,14 +92,30 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                finishScreen();
+                if (sheetVisible) {
+                    hideSheet();
+                } else {
+                    finishScreen();
+                }
             }
         });
     }
 
-    private void setupInsets() {
-        LiquidGlassHelper.applySpecularAvatarRing(binding.wallpaperPreviewAvatarRing);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!isIncomingPreview) {
+            binding.previewOutgoingControls.startAnimation();
+        }
+    }
 
+    @Override
+    protected void onPause() {
+        binding.previewOutgoingControls.stopAnimation();
+        super.onPause();
+    }
+
+    private void setupInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             float density = getResources().getDisplayMetrics().density;
@@ -89,7 +129,12 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
                     sys.left + Math.round(24f * density),
                     0,
                     sys.right + Math.round(24f * density),
-                    sys.bottom + Math.round(28f * density));
+                    sys.bottom + Math.round(18f * density));
+            binding.wpSheet.setPadding(
+                    sys.left + Math.round(22f * density),
+                    Math.round(10f * density),
+                    sys.right + Math.round(22f * density),
+                    sys.bottom + Math.round(20f * density));
             return insets;
         });
     }
@@ -106,15 +151,14 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
                 isIncomingPreview
                         ? R.string.wallpaper_preview_incoming_title
                         : R.string.wallpaper_preview_outgoing_title);
-        binding.tvWallpaperPreviewCallStatus.setText(
-                isIncomingPreview
-                        ? R.string.button_style_incoming_call
-                        : R.string.in_call_calling);
+
+        renderDisplayStage();
 
         ButtonStyleHelper.ButtonStyle buttonStyle = ButtonStyleHelper.getSavedStyle(this);
         if (isIncomingPreview) {
             binding.previewIncomingControls.setVisibility(View.VISIBLE);
             binding.previewOutgoingControls.setVisibility(View.GONE);
+            binding.chipWpButtons.setVisibility(View.VISIBLE);
             if (buttonStyle == ButtonStyleHelper.ButtonStyle.SLIDE_TO_ANSWER) {
                 binding.previewIncomingTwoButtonRow.setVisibility(View.GONE);
                 binding.previewWpSlideToAnswer.setVisibility(View.VISIBLE);
@@ -136,17 +180,44 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
         } else {
             binding.previewIncomingControls.setVisibility(View.GONE);
             binding.previewOutgoingControls.setVisibility(View.VISIBLE);
-            ButtonStyleHelper.applyEndCallButtonStyle(
-                    binding.btnWpPreviewEnd,
-                    binding.ivWpPreviewEnd,
-                    buttonStyle,
-                    28,
-                    6f);
+            binding.chipWpButtons.setVisibility(View.VISIBLE);
+            renderButtonsStage();
         }
 
+        refreshApplyState();
+    }
+
+    private void renderDisplayStage() {
+        CallerDisplayRenderer.bind(
+                binding.wallpaperPreviewDisplayStage.getRoot(),
+                draftDisplay,
+                getString(R.string.caller_display_sample_name),
+                getString(isIncomingPreview
+                        ? R.string.caller_display_sample_status
+                        : R.string.in_call_calling),
+                null,
+                getString(R.string.caller_display_sample_number),
+                getString(R.string.caller_display_sim_fallback),
+                1.0f,
+                true);
+    }
+
+    private void renderButtonsStage() {
+        binding.previewOutgoingControls.setConfig(
+                draftButtons, ButtonStyleHelper.getSavedStyle(this));
+        binding.previewOutgoingControls.startAnimation();
+    }
+
+    private boolean hasUnsavedCallSettings() {
+        return !draftDisplay.configEquals(ButtonStyleHelper.getCallerDisplayConfig(this))
+                || !draftButtons.configEquals(ButtonStyleHelper.getCallerButtonsConfig(this));
+    }
+
+    private void refreshApplyState() {
         WallpaperCatalog.WallpaperOption currentlyApplied =
                 WallpaperCatalog.getSavedWallpaper(this, isIncomingPreview);
-        boolean alreadyApplied = currentlyApplied.id.equals(previewWallpaper.id);
+        boolean alreadyApplied = currentlyApplied.id.equals(previewWallpaper.id)
+                && !hasUnsavedCallSettings();
         binding.badgeWallpaperPreviewApplied.setVisibility(alreadyApplied ? View.VISIBLE : View.GONE);
         binding.btnApplyWallpaper.setText(
                 alreadyApplied ? R.string.wallpaper_applied : R.string.wallpaper_apply);
@@ -156,14 +227,46 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
         IosAnimHelper.applySpringTouch(binding.btnWallpaperPreviewBack);
         IosAnimHelper.applySpringTouch(binding.btnWpPreviewAccept);
         IosAnimHelper.applySpringTouch(binding.btnWpPreviewDecline);
-        IosAnimHelper.applySpringTouch(binding.btnWpPreviewEnd);
         IosAnimHelper.applySpringTouch(binding.btnApplyWallpaper);
+        IosAnimHelper.applySpringTouch(binding.chipWpDisplayInfo);
+        IosAnimHelper.applySpringTouch(binding.chipWpButtons);
 
         binding.btnWallpaperPreviewBack.setOnClickListener(v -> finishScreen());
+        binding.chipWpDisplayInfo.setOnClickListener(v -> showSheet(SheetMode.DISPLAY));
+        binding.chipWpButtons.setOnClickListener(v -> showSheet(SheetMode.BUTTONS));
+        binding.wpSheetDim.setOnClickListener(v -> hideSheet());
 
-        // Confirmation / Apply button: saves wallpaper independently for incoming or outgoing calls.
+        binding.wpSwitchShowPhoto.setOnCheckedChangeListener((b, checked) -> {
+            if (isSyncingToggles) return;
+            draftDisplay = draftDisplay.withShowPhoto(checked);
+            onDisplayChanged();
+        });
+        binding.wpSwitchShowNumber.setOnCheckedChangeListener((b, checked) -> {
+            if (isSyncingToggles) return;
+            draftDisplay = draftDisplay.withShowNumber(checked);
+            onDisplayChanged();
+        });
+        binding.wpSwitchShowSim.setOnCheckedChangeListener((b, checked) -> {
+            if (isSyncingToggles) return;
+            draftDisplay = draftDisplay.withShowSim(checked);
+            onDisplayChanged();
+        });
+        binding.wpSwitchLedBorder.setOnCheckedChangeListener((b, checked) -> {
+            if (isSyncingToggles) return;
+            draftButtons = draftButtons.withLedBorderEnabled(checked);
+            onButtonsChanged();
+        });
+
+        // Confirmation / Apply button: saves wallpaper independently for incoming or outgoing calls,
+        // plus any Caller Display Info / Caller Buttons changes made here.
         binding.btnApplyWallpaper.setOnClickListener(v -> {
             WallpaperCatalog.saveWallpaper(this, isIncomingPreview, previewWallpaper);
+            if (!draftDisplay.configEquals(ButtonStyleHelper.getCallerDisplayConfig(this))) {
+                ButtonStyleHelper.saveCallerDisplayConfig(this, draftDisplay);
+            }
+            if (!draftButtons.configEquals(ButtonStyleHelper.getCallerButtonsConfig(this))) {
+                ButtonStyleHelper.saveCallerButtonsConfig(this, draftButtons);
+            }
             Toast.makeText(
                     this,
                     isIncomingPreview
@@ -174,6 +277,128 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
             finish();
             IosAnimHelper.applyCloseTransition(this);
         });
+    }
+
+    private void onDisplayChanged() {
+        renderDisplayStage();
+        refreshApplyState();
+    }
+
+    private void onButtonsChanged() {
+        renderButtonsStage();
+        refreshApplyState();
+    }
+
+    // ---- Glass bottom sheet ----
+
+    private void showSheet(SheetMode mode) {
+        sheetMode = mode;
+        sheetVisible = true;
+        boolean display = mode == SheetMode.DISPLAY;
+        binding.tvWpSheetTitle.setText(display
+                ? R.string.caller_display_section_title
+                : R.string.caller_buttons_section_title);
+        binding.wpSheetDisplayToggles.setVisibility(display ? View.VISIBLE : View.GONE);
+        binding.wpSwitchLedBorder.setVisibility(display ? View.GONE : View.VISIBLE);
+        buildSheetChips();
+        syncToggles();
+        binding.wpSheetOverlay.setVisibility(View.VISIBLE);
+        binding.wpSheet.setTranslationY(binding.getRoot().getHeight() * 0.4f);
+        binding.wpSheet.animate().translationY(0f).setDuration(220L).start();
+        binding.wpSheetDim.setAlpha(0f);
+        binding.wpSheetDim.animate().alpha(1f).setDuration(220L).start();
+    }
+
+    private void hideSheet() {
+        sheetVisible = false;
+        binding.wpSheet.animate()
+                .translationY(binding.wpSheet.getHeight())
+                .setDuration(180L)
+                .withEndAction(() -> {
+                    if (!sheetVisible) {
+                        binding.wpSheetOverlay.setVisibility(View.GONE);
+                    }
+                })
+                .start();
+        binding.wpSheetDim.animate().alpha(0f).setDuration(180L).start();
+    }
+
+    private void syncToggles() {
+        isSyncingToggles = true;
+        binding.wpSwitchShowPhoto.setChecked(draftDisplay.showPhoto);
+        binding.wpSwitchShowNumber.setChecked(draftDisplay.showNumber);
+        binding.wpSwitchShowSim.setChecked(draftDisplay.showSim);
+        binding.wpSwitchLedBorder.setChecked(draftButtons.ledBorderEnabled);
+        isSyncingToggles = false;
+    }
+
+    private void buildSheetChips() {
+        LinearLayout row = binding.wpSheetChips;
+        row.removeAllViews();
+        if (sheetMode == SheetMode.DISPLAY) {
+            for (DisplayStyle style : DisplayStyle.values()) {
+                addChip(row, style.badgeLetter, getString(style.titleRes),
+                        style == draftDisplay.style, () -> {
+                            draftDisplay = CallerDisplayConfig.forStyleDefaults(style);
+                            buildSheetChips();
+                            syncToggles();
+                            onDisplayChanged();
+                        });
+            }
+        } else {
+            for (ButtonLayoutStyle style : ButtonLayoutStyle.values()) {
+                addChip(row, style.badgeLetter, getString(style.titleRes),
+                        style == draftButtons.style, () -> {
+                            draftButtons = draftButtons.withStyle(style);
+                            buildSheetChips();
+                            onButtonsChanged();
+                        });
+            }
+        }
+    }
+
+    private void addChip(LinearLayout row, String letter, String label, boolean selected,
+                         Runnable onClick) {
+        float d = getResources().getDisplayMetrics().density;
+        int accent = ContextCompat.getColor(this, R.color.led_accent_orange);
+        int muted = 0xB3FFFFFF;
+
+        LinearLayout chip = new LinearLayout(this);
+        chip.setOrientation(LinearLayout.VERTICAL);
+        chip.setGravity(Gravity.CENTER_HORIZONTAL);
+        chip.setMinimumWidth(Math.round(58f * d));
+        chip.setPadding(Math.round(4f * d), 0, Math.round(4f * d), Math.round(6f * d));
+        chip.setClickable(true);
+        chip.setFocusable(true);
+
+        TextView circle = new TextView(this);
+        int size = Math.round(46f * d);
+        circle.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        circle.setGravity(Gravity.CENTER);
+        circle.setText(letter);
+        circle.setTextSize(18f);
+        circle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        circle.setBackgroundResource(
+                selected ? R.drawable.bg_led_circle_selected : R.drawable.bg_led_circle_normal);
+        circle.setTextColor(selected ? accent : muted);
+
+        TextView name = new TextView(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(6f * d);
+        name.setLayoutParams(lp);
+        name.setText(label);
+        name.setTextSize(11f);
+        name.setTextColor(selected ? accent : muted);
+        name.setTypeface(selected
+                ? android.graphics.Typeface.DEFAULT_BOLD
+                : android.graphics.Typeface.DEFAULT);
+
+        chip.addView(circle);
+        chip.addView(name);
+        IosAnimHelper.applySpringTouch(chip);
+        chip.setOnClickListener(v -> onClick.run());
+        row.addView(chip);
     }
 
     private void finishScreen() {

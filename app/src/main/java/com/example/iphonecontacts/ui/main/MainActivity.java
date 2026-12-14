@@ -71,6 +71,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String STATE_NOTIFICATION_PERM_IN_FLIGHT =
             "state_notification_perm_in_flight";
     private static final String STATE_RUNTIME_PERMS_IN_FLIGHT = "state_runtime_perms_in_flight";
+    private static final String STATE_UNIFIED_FAVORITES_OPEN = "state_unified_favorites_open";
 
     private ActivityMainBinding binding;
     private MainViewModel viewModel;
@@ -78,6 +79,7 @@ public class MainActivity extends AppCompatActivity {
     private Tab currentTab = Tab.CALLS;
     private boolean isSearchOpen = false;
     private boolean isFavoritePickerOpen = false;
+    private boolean isUnifiedFavoritesOpen = false;
     private boolean isClassicMode = true;
 
     private boolean pendingInitialNotificationPermission = false;
@@ -182,6 +184,8 @@ public class MainActivity extends AppCompatActivity {
                     STATE_NOTIFICATION_PERM_IN_FLIGHT, false);
             isRuntimePermissionPromptInFlight = savedInstanceState.getBoolean(
                     STATE_RUNTIME_PERMS_IN_FLIGHT, false);
+            isUnifiedFavoritesOpen = savedInstanceState.getBoolean(
+                    STATE_UNIFIED_FAVORITES_OPEN, false);
         }
     }
 
@@ -194,6 +198,7 @@ public class MainActivity extends AppCompatActivity {
         outState.putBoolean(STATE_DEFAULT_DIALER_IN_FLIGHT, isDefaultDialerPromptInFlight);
         outState.putBoolean(STATE_NOTIFICATION_PERM_IN_FLIGHT, isNotificationPermissionPromptInFlight);
         outState.putBoolean(STATE_RUNTIME_PERMS_IN_FLIGHT, isRuntimePermissionPromptInFlight);
+        outState.putBoolean(STATE_UNIFIED_FAVORITES_OPEN, isUnifiedFavoritesOpen);
     }
 
     @Override
@@ -399,7 +404,13 @@ public class MainActivity extends AppCompatActivity {
                 binding.bottomPillBar.setLayoutParams(lp);
             }
 
-            if (!isClassicMode && currentTab == Tab.FAVORITES) {
+            if (isClassicMode && isUnifiedFavoritesOpen) {
+                isUnifiedFavoritesOpen = false;
+                if (favoritesFragment != null) {
+                    favoritesFragment.setOpenedFromShowAll(false);
+                }
+                selectTab(Tab.FAVORITES);
+            } else if (!isClassicMode && currentTab == Tab.FAVORITES) {
                 selectTab(Tab.CALLS);
             } else {
                 binding.tabsRow.post(() -> updateTabIndicator(currentTab, false));
@@ -447,6 +458,8 @@ public class MainActivity extends AppCompatActivity {
                     closeFavoriteContactPicker();
                 } else if (isSearchOpen) {
                     closeSearch();
+                } else if (isUnifiedFavoritesOpen) {
+                    closeUnifiedFavorites();
                 } else if (currentTab != Tab.CALLS) {
                     selectTab(Tab.CALLS);
                 } else {
@@ -476,6 +489,13 @@ public class MainActivity extends AppCompatActivity {
         if (isSearchOpen || isFavoritePickerOpen) {
             closeSearchImmediate();
         }
+        if (isUnifiedFavoritesOpen) {
+            isUnifiedFavoritesOpen = false;
+            if (favoritesFragment != null) {
+                favoritesFragment.exitEditModeIfNeeded();
+                favoritesFragment.setOpenedFromShowAll(false);
+            }
+        }
         if (tab == Tab.FAVORITES && !isClassicMode) {
             tab = Tab.CALLS;
         }
@@ -491,18 +511,59 @@ public class MainActivity extends AppCompatActivity {
             target = directoryFragment;
         }
 
+        getSupportFragmentManager().executePendingTransactions();
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
         for (Fragment f : new Fragment[]{favoritesFragment, favoritePickerFragment, callsFragment, directoryFragment, keypadFragment, searchFragment}) {
             if (f != null) {
                 if (f == target) {
-                    tx.show(f);
-                } else {
+                    if (f.isHidden()) {
+                        tx.show(f);
+                    }
+                } else if (!f.isHidden()) {
                     tx.hide(f);
                 }
             }
         }
         tx.commitNowAllowingStateLoss();
+        if (target != null && target.getView() != null) {
+            target.getView().bringToFront();
+        }
+        if (!isSearchOpen && !isFavoritePickerOpen
+                && binding.bottomNavContainer.getVisibility() != View.VISIBLE) {
+            setBottomDockHidden(false);
+        }
         updateTabIndicator(tab, true);
+    }
+
+    public void setBottomDockHidden(boolean hidden) {
+        if (binding == null) {
+            return;
+        }
+        binding.bottomNavContainer.animate().cancel();
+        if (hidden) {
+            if (binding.bottomNavContainer.getVisibility() == View.GONE) {
+                return;
+            }
+            binding.bottomNavContainer.animate()
+                    .alpha(0f)
+                    .translationY(40f)
+                    .setDuration(150)
+                    .withEndAction(() -> {
+                        if (binding != null) {
+                            binding.bottomNavContainer.setVisibility(View.GONE);
+                        }
+                    })
+                    .start();
+        } else {
+            binding.bottomNavContainer.setVisibility(View.VISIBLE);
+            binding.bottomNavContainer.setAlpha(0f);
+            binding.bottomNavContainer.setTranslationY(40f);
+            binding.bottomNavContainer.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(200)
+                    .start();
+        }
     }
 
     public void openSearch() {
@@ -512,6 +573,10 @@ public class MainActivity extends AppCompatActivity {
     public void openSearch(boolean startVoice) {
         isSearchOpen = true;
         isFavoritePickerOpen = false;
+        isUnifiedFavoritesOpen = false;
+        if (favoritesFragment != null) {
+            favoritesFragment.setOpenedFromShowAll(false);
+        }
         updateDefaultDialerBanner();
         binding.bottomNavContainer.animate()
                 .alpha(0f)
@@ -520,15 +585,19 @@ public class MainActivity extends AppCompatActivity {
                 .withEndAction(() -> binding.bottomNavContainer.setVisibility(View.GONE))
                 .start();
 
+        getSupportFragmentManager().executePendingTransactions();
+        if (searchFragment != null && searchFragment.getView() != null) {
+            searchFragment.getView().bringToFront();
+        }
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
         tx.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
         for (Fragment f : new Fragment[]{favoritesFragment, favoritePickerFragment, callsFragment, directoryFragment, keypadFragment}) {
-            if (f != null) {
+            if (f != null && !f.isHidden()) {
                 tx.hide(f);
             }
         }
         tx.show(searchFragment);
-        tx.commitNowAllowingStateLoss();
+        tx.commitAllowingStateLoss();
         searchFragment.onSearchActivated(startVoice);
     }
 
@@ -557,16 +626,24 @@ public class MainActivity extends AppCompatActivity {
                 .withEndAction(() -> binding.bottomNavContainer.setVisibility(View.GONE))
                 .start();
 
+        getSupportFragmentManager().executePendingTransactions();
+        if (favoritePickerFragment != null && favoritePickerFragment.getView() != null) {
+            favoritePickerFragment.getView().bringToFront();
+        }
         FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
         tx.setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left);
         for (Fragment f : new Fragment[]{favoritesFragment, callsFragment, directoryFragment, keypadFragment, searchFragment}) {
-            if (f != null) {
+            if (f != null && !f.isHidden()) {
                 tx.hide(f);
             }
         }
-        tx.show(favoritePickerFragment);
-        tx.commitNowAllowingStateLoss();
-        favoritePickerFragment.onPickerActivated();
+        if (favoritePickerFragment != null) {
+            tx.show(favoritePickerFragment);
+        }
+        tx.commitAllowingStateLoss();
+        if (favoritePickerFragment != null) {
+            favoritePickerFragment.onPickerActivated();
+        }
     }
 
     public void closeFavoriteContactPicker() {
@@ -580,7 +657,90 @@ public class MainActivity extends AppCompatActivity {
                 .translationY(0f)
                 .setDuration(200)
                 .start();
-        selectTab(currentTab);
+
+        getSupportFragmentManager().executePendingTransactions();
+        if (isUnifiedFavoritesOpen && !isClassicMode) {
+            if (favoritePickerFragment != null && favoritePickerFragment.getView() != null) {
+                favoritePickerFragment.getView().bringToFront();
+            }
+            FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
+            tx.setCustomAnimations(R.anim.slide_in_left, R.anim.slide_out_right);
+            if (favoritePickerFragment != null && !favoritePickerFragment.isHidden()) {
+                tx.hide(favoritePickerFragment);
+            }
+            if (favoritesFragment != null) {
+                tx.show(favoritesFragment);
+            }
+            tx.commitAllowingStateLoss();
+            updateTabIndicator(Tab.CALLS, false);
+        } else {
+            selectTab(currentTab);
+        }
+    }
+
+    public void openFavoritesFromShowAll() {
+        if (isClassicMode) {
+            selectTab(Tab.FAVORITES);
+            return;
+        }
+        if (isSearchOpen || isFavoritePickerOpen) {
+            closeSearchImmediate();
+        }
+        isUnifiedFavoritesOpen = true;
+        currentTab = Tab.CALLS;
+        if (favoritesFragment != null) {
+            favoritesFragment.exitEditModeIfNeeded();
+            favoritesFragment.setOpenedFromShowAll(true);
+        }
+        showUnifiedFavoritesScreen(true);
+    }
+
+    public void closeUnifiedFavorites() {
+        if (!isUnifiedFavoritesOpen) {
+            return;
+        }
+        isUnifiedFavoritesOpen = false;
+        if (favoritesFragment != null) {
+            favoritesFragment.exitEditModeIfNeeded();
+            favoritesFragment.setOpenedFromShowAll(false);
+        }
+        getSupportFragmentManager().executePendingTransactions();
+        if (favoritesFragment != null && favoritesFragment.getView() != null) {
+            favoritesFragment.getView().bringToFront();
+        }
+        FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
+        tx.setCustomAnimations(R.anim.slide_in_left, R.anim.slide_out_right);
+        for (Fragment f : new Fragment[]{favoritesFragment, favoritePickerFragment, directoryFragment, keypadFragment, searchFragment}) {
+            if (f != null && !f.isHidden()) {
+                tx.hide(f);
+            }
+        }
+        if (callsFragment != null) {
+            tx.show(callsFragment);
+        }
+        tx.commitAllowingStateLoss();
+        updateTabIndicator(Tab.CALLS, false);
+    }
+
+    private void showUnifiedFavoritesScreen(boolean animateSlide) {
+        getSupportFragmentManager().executePendingTransactions();
+        if (favoritesFragment != null && favoritesFragment.getView() != null) {
+            favoritesFragment.getView().bringToFront();
+        }
+        FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
+        if (animateSlide) {
+            tx.setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left);
+        }
+        for (Fragment f : new Fragment[]{favoritePickerFragment, callsFragment, directoryFragment, keypadFragment, searchFragment}) {
+            if (f != null && !f.isHidden()) {
+                tx.hide(f);
+            }
+        }
+        if (favoritesFragment != null) {
+            tx.show(favoritesFragment);
+        }
+        tx.commitAllowingStateLoss();
+        updateTabIndicator(Tab.CALLS, false);
     }
 
     private void closeSearchImmediate() {

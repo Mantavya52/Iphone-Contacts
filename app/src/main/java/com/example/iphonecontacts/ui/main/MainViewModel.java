@@ -342,6 +342,71 @@ public class MainViewModel extends AndroidViewModel {
         callLogRepository.deleteCallLogItem(item, this::refreshAllData);
     }
 
+    public void deleteCallItems(List<CallLogItem> items) {
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        Set<Long> deleteIds = new HashSet<>();
+        List<CallLogItem> realLogsToDelete = new ArrayList<>();
+        for (CallLogItem item : items) {
+            if (item == null) {
+                continue;
+            }
+            if (item.isSyntheticBlockedEntry) {
+                Contact matched = findContactByIdOrPhone(item.contactId, item.number);
+                blockedNumbersRepository.unblockContact(matched, item.number);
+            } else {
+                deleteIds.add(item.id);
+                realLogsToDelete.add(item);
+            }
+        }
+        refreshBlockedState();
+
+        if (realLogsToDelete.isEmpty()) {
+            return;
+        }
+        if (PermissionHelper.hasWriteCallLog(getApplication())) {
+            for (Long id : deleteIds) {
+                CallReminderHelper.completeReminder(getApplication(), id);
+            }
+            activeRemindersLive.setValue(CallReminderHelper.getActiveReminders(getApplication()));
+            if (allCallsCache != null) {
+                List<CallLogItem> updated = new ArrayList<>(allCallsCache.size());
+                for (CallLogItem entry : allCallsCache) {
+                    if (!deleteIds.contains(entry.id)) {
+                        updated.add(entry);
+                    }
+                }
+                allCallsCache = updated;
+                applyCallFilterPost();
+            }
+        }
+        callLogRepository.deleteCallLogItems(realLogsToDelete, this::refreshAllData);
+    }
+
+    public void clearNonMissedRecentCalls() {
+        if (PermissionHelper.hasWriteCallLog(getApplication())
+                && PermissionHelper.hasReadCallLog(getApplication())) {
+            if (allCallsCache != null) {
+                List<CallLogItem> kept = new ArrayList<>(allCallsCache.size());
+                for (CallLogItem entry : allCallsCache) {
+                    boolean isStandardRecent = !entry.isSpam
+                            && (entry.callType == CallLog.Calls.INCOMING_TYPE
+                            || entry.callType == CallLog.Calls.OUTGOING_TYPE);
+                    if (isStandardRecent) {
+                        CallReminderHelper.completeReminder(getApplication(), entry.id);
+                    } else {
+                        kept.add(entry);
+                    }
+                }
+                activeRemindersLive.setValue(CallReminderHelper.getActiveReminders(getApplication()));
+                allCallsCache = kept;
+                applyCallFilterPost();
+            }
+        }
+        callLogRepository.clearNonMissedRecentCalls(this::refreshAllData);
+    }
+
     public void addCustomList(String name) {
         contactsRepository.addCustomList(name, this::refreshAllData);
     }

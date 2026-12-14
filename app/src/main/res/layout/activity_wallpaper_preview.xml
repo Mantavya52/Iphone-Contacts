@@ -132,52 +132,9 @@
         android:paddingTop="10dp"
         android:paddingBottom="8dp">
 
-        <FrameLayout
-            android:layout_width="@dimen/wallpaper_preview_avatar_size"
-            android:layout_height="@dimen/wallpaper_preview_avatar_size">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:text="AM"
-                android:textColor="@color/white"
-                android:textSize="30sp"
-                android:textStyle="bold" />
-
-            <View
-                android:id="@+id/wallpaper_preview_avatar_ring"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_glass_avatar_ring" />
-        </FrameLayout>
-
-        <TextView
-            android:id="@+id/tv_wallpaper_preview_call_status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:letterSpacing="0.02"
-            android:shadowColor="#80000000"
-            android:shadowDy="1"
-            android:shadowRadius="4"
-            android:text="@string/button_style_incoming_call"
-            android:textColor="#E6FFFFFF"
-            android:textSize="15sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:letterSpacing="-0.02"
-            android:shadowColor="#80000000"
-            android:shadowDy="2"
-            android:shadowRadius="6"
-            android:text="@string/button_style_sample_caller"
-            android:textColor="@color/white"
-            android:textSize="@dimen/wallpaper_preview_caller_name_size"
-            android:textStyle="bold" />
-
+        <include
+            android:id="@+id/wallpaper_preview_display_stage"
+            layout="@layout/view_caller_display_stage" />
         <TextView
             android:id="@+id/tv_preview_wallpaper_name"
             android:layout_width="wrap_content"
@@ -213,7 +170,7 @@
             android:id="@+id/preview_incoming_controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
+            android:layout_marginBottom="18dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:gravity="center_horizontal"
@@ -374,227 +331,21 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- OUTGOING CALL PREVIEW CONTROLS -->
-        <LinearLayout
+        <!-- OUTGOING CALL PREVIEW CONTROLS (live Caller Buttons stage) -->
+        <com.example.iphonecontacts.ui.call.CallerButtonsStageView
             android:id="@+id/preview_outgoing_controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
+            android:layout_marginBottom="18dp"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="18dp"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:layout_width="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:layout_height="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:background="@drawable/bg_detail_circle">
-
-                        <ImageView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/in_call_speaker"
-                            android:src="@drawable/ic_speaker"
-                            app:tint="@color/white" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/in_call_speaker"
-                        android:textColor="@color/white"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:layout_width="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:layout_height="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:alpha="0.55"
-                        android:background="@drawable/bg_detail_circle">
-
-                        <ImageView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/in_call_facetime"
-                            android:src="@drawable/ic_video"
-                            app:tint="@color/white" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:alpha="0.7"
-                        android:text="@string/in_call_facetime"
-                        android:textColor="@color/white"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:layout_width="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:layout_height="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:background="@drawable/bg_detail_circle">
-
-                        <ImageView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/in_call_mute"
-                            android:src="@drawable/ic_mute"
-                            app:tint="@color/white" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/in_call_mute"
-                        android:textColor="@color/white"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:layout_width="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:layout_height="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:background="@drawable/bg_detail_circle">
-
-                        <ImageView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/in_call_more"
-                            android:src="@drawable/ic_more_dots"
-                            app:tint="@color/white" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/in_call_more"
-                        android:textColor="@color/white"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:id="@+id/btn_wp_preview_end"
-                        android:layout_width="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:layout_height="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <ImageView
-                            android:id="@+id/iv_wp_preview_end"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/in_call_end"
-                            android:scaleType="fitCenter" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/in_call_end"
-                        android:textColor="@color/white"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:layout_width="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:layout_height="@dimen/wallpaper_preview_outgoing_btn_size"
-                        android:background="@drawable/bg_detail_circle">
-
-                        <ImageView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@string/in_call_keypad"
-                            android:src="@drawable/ic_keypad"
-                            app:tint="@color/white" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/in_call_keypad"
-                        android:textColor="@color/white"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
+            android:visibility="gone" />
 
         <!-- Confirmation / Apply Wallpaper Button -->
         <TextView
             android:id="@+id/btn_apply_wallpaper"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="50dp"
             android:background="@drawable/bg_glass_primary_pill"
             android:clickable="true"
             android:elevation="8dp"
@@ -605,6 +356,175 @@
             android:textColor="@color/white"
             android:textSize="16sp"
             android:textStyle="bold" />
+
+        <!-- "others" label + Caller Display Info & Caller Buttons pills below Apply Wallpaper -->
+        <TextView
+            android:id="@+id/tv_wallpaper_preview_others"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="8dp"
+            android:shadowColor="#80000000"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:text="@string/wallpaper_preview_others"
+            android:textColor="#E6FFFFFF"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/layout_wp_other_buttons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/chip_wp_display_info"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_primary_pill"
+                android:clickable="true"
+                android:elevation="6dp"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="10dp"
+                android:text="@string/caller_display_section_title"
+                android:textColor="@color/white"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/chip_wp_buttons"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_primary_pill"
+                android:clickable="true"
+                android:elevation="6dp"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="10dp"
+                android:text="@string/caller_buttons_section_title"
+                android:textColor="@color/white"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
+
+    <!-- Glass Bottom Sheet: edit Caller Display Info / Caller Buttons live -->
+    <FrameLayout
+        android:id="@+id/wp_sheet_overlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <View
+            android:id="@+id/wp_sheet_dim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#33000000" />
+
+        <LinearLayout
+            android:id="@+id/wp_sheet"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_detail_glass_modal"
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="20dp">
+
+            <View
+                android:layout_width="38dp"
+                android:layout_height="4dp"
+                android:layout_gravity="center_horizontal"
+                android:background="#66FFFFFF" />
+
+            <TextView
+                android:id="@+id/tv_wp_sheet_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textColor="@color/white"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/wp_sheet_chips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <LinearLayout
+                android:id="@+id/wp_sheet_display_toggles"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/wp_switch_show_photo"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:text="@string/caller_display_toggle_photo"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    app:thumbTint="@color/switch_flash_thumb_tint"
+                    app:trackTint="@color/switch_flash_track_tint" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/wp_switch_show_number"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:text="@string/caller_display_toggle_number"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    app:thumbTint="@color/switch_flash_thumb_tint"
+                    app:trackTint="@color/switch_flash_track_tint" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/wp_switch_show_sim"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:text="@string/caller_display_toggle_sim"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    app:thumbTint="@color/switch_flash_thumb_tint"
+                    app:trackTint="@color/switch_flash_track_tint" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/wp_switch_led_border"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:text="@string/caller_buttons_toggle_led_border"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:visibility="gone"
+                app:thumbTint="@color/switch_flash_thumb_tint"
+                app:trackTint="@color/switch_flash_track_tint" />
+        </LinearLayout>
+    </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

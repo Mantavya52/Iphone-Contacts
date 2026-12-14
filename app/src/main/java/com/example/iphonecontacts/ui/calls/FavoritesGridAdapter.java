@@ -1,10 +1,13 @@
 package com.example.iphonecontacts.ui.calls;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -30,13 +33,22 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
         void onFavoriteCall(Contact contact);
         void onFavoriteOpenDetail(Contact contact);
         void onShowAllClicked(View anchorView);
+        void onFavoriteRemove(Contact contact);
     }
 
     private final List<FavoriteContact> items = new ArrayList<>();
     private final OnFavoriteClickListener listener;
+    private boolean editFavoritesMode = false;
 
     public FavoritesGridAdapter(OnFavoriteClickListener listener) {
         this.listener = listener;
+    }
+
+    public void setEditFavoritesMode(boolean editFavoritesMode) {
+        if (this.editFavoritesMode != editFavoritesMode) {
+            this.editFavoritesMode = editFavoritesMode;
+            notifyDataSetChanged();
+        }
     }
 
     public void submitList(List<FavoriteContact> list) {
@@ -61,6 +73,8 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
         IosAnimHelper.applySpringTouch(holder.binding.getRoot());
 
         if (fav.isShowAllTile) {
+            stopJiggle(holder);
+            holder.binding.btnFavRemoveTile.setVisibility(View.GONE);
             holder.binding.containerSingleFav.setVisibility(View.GONE);
             holder.binding.containerShowAllCollage.setVisibility(View.VISIBLE);
             holder.binding.ivFavCallIcon.setVisibility(View.GONE);
@@ -93,7 +107,7 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
             }
 
             holder.binding.getRoot().setOnClickListener(v -> {
-                if (listener != null) {
+                if (!editFavoritesMode && listener != null) {
                     listener.onShowAllClicked(holder.binding.cardFavorite);
                 }
             });
@@ -119,18 +133,46 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
                 holder.binding.tvFavInitials.setVisibility(View.VISIBLE);
             }
 
+            if (editFavoritesMode) {
+                holder.binding.btnFavRemoveTile.setVisibility(View.VISIBLE);
+                IosAnimHelper.applySpringTouch(holder.binding.btnFavRemoveTile);
+                holder.binding.btnFavRemoveTile.setOnClickListener(v -> {
+                    if (listener != null) {
+                        listener.onFavoriteRemove(c);
+                    }
+                });
+                startJiggle(holder, position);
+            } else {
+                holder.binding.btnFavRemoveTile.setVisibility(View.GONE);
+                holder.binding.btnFavRemoveTile.setOnClickListener(null);
+                stopJiggle(holder);
+            }
+
             holder.binding.getRoot().setOnClickListener(v -> {
-                if (listener != null) {
+                if (!editFavoritesMode && listener != null) {
                     listener.onFavoriteCall(c);
                 }
             });
             holder.binding.getRoot().setOnLongClickListener(v -> {
-                if (listener != null) {
+                if (!editFavoritesMode && listener != null) {
                     listener.onFavoriteOpenDetail(c);
+                    return true;
                 }
-                return true;
+                return false;
             });
         }
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull ViewHolder holder) {
+        stopJiggle(holder);
+        super.onViewRecycled(holder);
+    }
+
+    @Override
+    public void onViewDetachedFromWindow(@NonNull ViewHolder holder) {
+        stopJiggle(holder);
+        super.onViewDetachedFromWindow(holder);
     }
 
     @Override
@@ -138,8 +180,31 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
         return items.size();
     }
 
+    private void startJiggle(@NonNull ViewHolder holder, int position) {
+        stopJiggle(holder);
+        View target = holder.binding.tileCardWrapper;
+        target.setRotation(-1.8f);
+        ObjectAnimator anim = ObjectAnimator.ofFloat(target, View.ROTATION, -1.8f, 1.8f);
+        anim.setDuration(130L);
+        anim.setRepeatMode(ValueAnimator.REVERSE);
+        anim.setRepeatCount(ValueAnimator.INFINITE);
+        anim.setInterpolator(new LinearInterpolator());
+        anim.setStartDelay((position % 4) * 38L);
+        holder.jiggleAnimator = anim;
+        anim.start();
+    }
+
+    private void stopJiggle(@NonNull ViewHolder holder) {
+        if (holder.jiggleAnimator != null) {
+            holder.jiggleAnimator.cancel();
+            holder.jiggleAnimator = null;
+        }
+        holder.binding.tileCardWrapper.setRotation(0f);
+    }
+
     static class ViewHolder extends RecyclerView.ViewHolder {
         final ItemFavoriteTileBinding binding;
+        ObjectAnimator jiggleAnimator;
 
         ViewHolder(ItemFavoriteTileBinding binding) {
             super(binding.getRoot());

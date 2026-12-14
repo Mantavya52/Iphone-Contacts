@@ -6,6 +6,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import android.widget.RelativeLayout;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -29,11 +31,14 @@ import com.example.iphonecontacts.util.PhoneFormatUtils;
  */
 public class FavoritesFragment extends Fragment {
 
+    private static final String STATE_OPENED_FROM_SHOW_ALL = "state_opened_from_show_all";
+
     private FragmentFavoritesBinding binding;
     private MainViewModel viewModel;
     private FavoritesListAdapter adapter;
     private ItemTouchHelper itemTouchHelper;
     private boolean isEditMode = false;
+    private boolean openedFromShowAll = false;
 
     @Nullable
     @Override
@@ -48,6 +53,11 @@ public class FavoritesFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
+        if (savedInstanceState != null) {
+            openedFromShowAll = savedInstanceState.getBoolean(STATE_OPENED_FROM_SHOW_ALL, false);
+        }
+
+        IosAnimHelper.applySpringTouch(binding.btnFavoritesBack);
         IosAnimHelper.applySpringTouch(binding.btnEditFavorites);
         IosAnimHelper.applySpringTouch(binding.btnDoneFavorites);
         IosAnimHelper.applySpringTouch(binding.btnAddFavorite);
@@ -138,6 +148,11 @@ public class FavoritesFragment extends Fragment {
         });
         itemTouchHelper.attachToRecyclerView(binding.rvFavorites);
 
+        binding.btnFavoritesBack.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).closeUnifiedFavorites();
+            }
+        });
         binding.btnEditFavorites.setOnClickListener(v -> setEditMode(true));
         binding.btnDoneFavorites.setOnClickListener(v -> setEditMode(false));
         binding.btnAddFavorite.setOnClickListener(v -> {
@@ -146,6 +161,8 @@ public class FavoritesFragment extends Fragment {
             }
         });
 
+        applyHeaderModeUi();
+
         viewModel.getAllFavorites().observe(getViewLifecycleOwner(), favs -> {
             adapter.submitList(favs);
             boolean isEmpty = favs == null || favs.isEmpty();
@@ -153,12 +170,56 @@ public class FavoritesFragment extends Fragment {
         });
     }
 
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_OPENED_FROM_SHOW_ALL, openedFromShowAll);
+    }
+
+    public void setOpenedFromShowAll(boolean fromShowAll) {
+        this.openedFromShowAll = fromShowAll;
+        if (binding != null) {
+            applyHeaderModeUi();
+        }
+    }
+
+    public void exitEditModeIfNeeded() {
+        if (isEditMode) {
+            if (binding != null) {
+                setEditMode(false);
+            } else {
+                isEditMode = false;
+            }
+        }
+    }
+
     private void setEditMode(boolean editing) {
         isEditMode = editing;
-        binding.btnEditFavorites.setVisibility(editing ? View.GONE : View.VISIBLE);
-        binding.btnDoneFavorites.setVisibility(editing ? View.VISIBLE : View.GONE);
-        binding.btnAddFavorite.setVisibility(editing ? View.GONE : View.VISIBLE);
+        applyHeaderModeUi();
         adapter.setEditMode(editing);
+    }
+
+    private void applyHeaderModeUi() {
+        if (binding == null) {
+            return;
+        }
+        binding.btnFavoritesBack.setVisibility((openedFromShowAll && !isEditMode) ? View.VISIBLE : View.GONE);
+        binding.btnEditFavorites.setVisibility(isEditMode ? View.GONE : View.VISIBLE);
+        binding.btnDoneFavorites.setVisibility(isEditMode ? View.VISIBLE : View.GONE);
+        binding.btnAddFavorite.setVisibility(isEditMode ? View.GONE : View.VISIBLE);
+
+        RelativeLayout.LayoutParams editLp =
+                (RelativeLayout.LayoutParams) binding.btnEditFavorites.getLayoutParams();
+        if (openedFromShowAll) {
+            editLp.removeRule(RelativeLayout.ALIGN_PARENT_START);
+            editLp.addRule(RelativeLayout.START_OF, R.id.btn_add_favorite);
+            editLp.setMarginEnd((int) (10 * getResources().getDisplayMetrics().density));
+        } else {
+            editLp.removeRule(RelativeLayout.START_OF);
+            editLp.addRule(RelativeLayout.ALIGN_PARENT_START);
+            editLp.setMarginEnd(0);
+        }
+        binding.btnEditFavorites.setLayoutParams(editLp);
     }
 
     @Override

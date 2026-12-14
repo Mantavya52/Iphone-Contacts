@@ -25,8 +25,10 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -54,14 +56,22 @@ import java.util.List;
  */
 public class CallsFragment extends Fragment {
 
+    private enum UnifiedEditMode {
+        NONE,
+        EDIT_FAVORITES,
+        SELECT
+    }
+
     private FragmentCallsBinding binding;
     private MainViewModel viewModel;
     private RecentsAdapter adapter;
     private LinearLayoutManager callsLm;
     private boolean isEditMode = false;
+    private UnifiedEditMode unifiedEditMode = UnifiedEditMode.NONE;
     private boolean isPopoverVisible = false;
     private boolean isRemindPopoverVisible = false;
-    private boolean isAllFavoritesVisible = false;
+    private boolean isEditPopoverVisible = false;
+    private boolean isClearAllPopoverVisible = false;
     private boolean pendingResetHeaderScroll = false;
     private LiquidGlassHelper.GlassButtonTintController filterButtonTintController;
     private LiquidGlassHelper.GlassButtonTintController settingsButtonTintController;
@@ -69,9 +79,9 @@ public class CallsFragment extends Fragment {
     private OnBackPressedCallback popoverBackCallback;
     private LiquidMorphPopoverHelper remindMorphHelper;
     private OnBackPressedCallback remindBackCallback;
-    private LiquidMorphPopoverHelper allFavsMorphHelper;
-    private OnBackPressedCallback allFavsBackCallback;
-    private AllFavoritesGlassAdapter allFavoritesGlassAdapter;
+    private LiquidMorphPopoverHelper editPopoverMorphHelper;
+    private LiquidMorphPopoverHelper clearAllPopoverMorphHelper;
+    private OnBackPressedCallback unifiedEditBackCallback;
     @Nullable
     private CallLogItem activeRemindItem;
     @Nullable
@@ -118,6 +128,27 @@ public class CallsFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         IosAnimHelper.applySpringTouch(binding.btnEditCalls);
+        IosAnimHelper.applySpringTouch(binding.btnCallsEditDone);
+        IosAnimHelper.applySpringTouch(binding.btnCallsAddFavorite);
+        IosAnimHelper.applySpringTouch(binding.btnCallsClearAll);
+        IosAnimHelper.applySpringTouch(binding.btnSelectDelete);
+        IosAnimHelper.applySpringTouch(binding.btnConfirmClearAllRecents);
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            if (binding != null) {
+                ViewGroup.MarginLayoutParams lp =
+                        (ViewGroup.MarginLayoutParams) binding.btnSelectDelete.getLayoutParams();
+                int bottomMargin = getResources().getDimensionPixelSize(
+                        R.dimen.ios_bottom_dock_bottom_padding) + sys.bottom;
+                if (lp.bottomMargin != bottomMargin) {
+                    lp.bottomMargin = bottomMargin;
+                    binding.btnSelectDelete.setLayoutParams(lp);
+                }
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(binding.getRoot());
         filterButtonTintController = new LiquidGlassHelper.GlassButtonTintController(binding.btnCallsFilter);
         IosAnimHelper.applySpringTouch(binding.btnCallsFilter, pressed -> {
             if (filterButtonTintController != null) {
@@ -218,9 +249,28 @@ public class CallsFragment extends Fragment {
                     if (viewModel != null) {
                         viewModel.refreshAllData();
                     }
+                },
+                new RecentContextMenuController.OnUnknownContactActionListener() {
+                    @Override
+                    public void onAddToExistingContact(@NonNull CallLogItem item) {
+                        if (TextUtils.isEmpty(item.number)) {
+                            Toast.makeText(requireContext(), R.string.toast_no_phone_number, Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        if (getActivity() instanceof MainActivity) {
+                            ((MainActivity) getActivity()).launchPickExistingContact(item.number);
+                        }
+                    }
+
+                    @Override
+                    public void onCreateNewContact(@NonNull CallLogItem item) {
+                        if (getActivity() instanceof MainActivity) {
+                            ((MainActivity) getActivity()).launchCreateContact(item.number);
+                        }
+                    }
                 });
 
-        setupAllFavoritesOverlay();
+        setupUnifiedEditPopovers();
 
         adapter = new RecentsAdapter(
                 true,
@@ -245,7 +295,28 @@ public class CallsFragment extends Fragment {
 
                     @Override
                     public void onShowAllClicked(View anchorView) {
-                        showAllFavoritesDialog(anchorView);
+                        if (isPopoverVisible) {
+                            hidePopover();
+                        }
+                        if (isRemindPopoverVisible) {
+                            hideRemindPopover();
+                        }
+                        if (contextMenuController != null && contextMenuController.isShowing()) {
+                            contextMenuController.dismiss();
+                        }
+                        if (swipeController != null) {
+                            swipeController.closeOpenRow(false);
+                        }
+                        if (getActivity() instanceof MainActivity) {
+                            ((MainActivity) getActivity()).openFavoritesFromShowAll();
+                        }
+                    }
+
+                    @Override
+                    public void onFavoriteRemove(Contact contact) {
+                        if (viewModel != null) {
+                            viewModel.removeFavorite(contact);
+                        }
                     }
                 },
                 new RecentsAdapter.OnCallRowListener() {
@@ -345,6 +416,7 @@ public class CallsFragment extends Fragment {
         binding.rvCalls.setLayoutManager(callsLm);
         binding.rvCalls.setItemAnimator(new IosListItemAnimator());
         binding.rvCalls.setAdapter(adapter);
+        adapter.setOnSelectionChangedListener(this::updateSelectActionState);
 
         swipeController = new RecentsSwipeController(
                 binding.rvCalls,
@@ -360,6 +432,11 @@ public class CallsFragment extends Fragment {
         });
 
         binding.btnEditCalls.setOnClickListener(v -> {
+            boolean unified = viewModel.getCallLayoutMode().getValue() == MainViewModel.CallLayoutMode.UNIFIED;
+            if (unified) {
+                toggleEditPopover();
+                return;
+            }
             isEditMode = !isEditMode;
             if (swipeController != null) {
                 swipeController.setEnabled(!isEditMode);
@@ -371,15 +448,34 @@ public class CallsFragment extends Fragment {
             adapter.setEditMode(isEditMode);
         });
 
+        binding.btnCallsEditDone.setOnClickListener(v -> exitUnifiedEditModes(true));
+        binding.btnCallsAddFavorite.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).openFavoriteContactPicker();
+            }
+        });
+        binding.btnCallsClearAll.setOnClickListener(v -> showClearAllPopover());
+        binding.btnSelectDelete.setOnClickListener(v -> deleteSelectedCalls());
+
+        binding.editPopoverScrim.setOnClickListener(v -> hideEditPopover());
+        binding.optEditFavorites.setOnClickListener(v -> {
+            hideEditPopover();
+            enterUnifiedEditMode(UnifiedEditMode.EDIT_FAVORITES);
+        });
+        binding.optSelectCalls.setOnClickListener(v -> {
+            hideEditPopover();
+            enterUnifiedEditMode(UnifiedEditMode.SELECT);
+        });
+
+        binding.clearAllPopoverScrim.setOnClickListener(v -> hideClearAllPopover());
+        binding.btnConfirmClearAllRecents.setOnClickListener(v -> confirmClearAllRecents());
+
         binding.btnCallsSettings.setOnClickListener(v -> {
             if (isPopoverVisible) {
                 hidePopover();
             }
             if (isRemindPopoverVisible) {
                 hideRemindPopover();
-            }
-            if (isAllFavoritesVisible) {
-                hideAllFavoritesOverlay();
             }
             if (contextMenuController != null && contextMenuController.isShowing()) {
                 contextMenuController.dismiss();
@@ -470,6 +566,15 @@ public class CallsFragment extends Fragment {
                 swipeController.closeOpenRow(false);
             }
             boolean unified = mode == MainViewModel.CallLayoutMode.UNIFIED;
+            if (!unified) {
+                hideEditPopoverImmediate();
+                hideClearAllPopoverImmediate();
+                exitUnifiedEditModesImmediate();
+            } else if (isEditMode) {
+                isEditMode = false;
+                binding.btnEditCalls.setText(R.string.edit);
+                adapter.setEditMode(false);
+            }
             adapter.setShowFavoritesGrid(unified);
             if (contextMenuController != null) {
                 contextMenuController.setClassicMode(!unified);
@@ -681,84 +786,91 @@ public class CallsFragment extends Fragment {
         }
     }
 
-    private void setupAllFavoritesOverlay() {
-        allFavsBackCallback = new OnBackPressedCallback(false) {
+    private void setupUnifiedEditPopovers() {
+        unifiedEditBackCallback = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
-                if (isVisible() && !isHidden() && isAllFavoritesVisible) {
-                    hideAllFavoritesOverlay();
+                if (!isVisible() || isHidden()) {
+                    setEnabled(false);
+                    return;
+                }
+                if (isClearAllPopoverVisible) {
+                    hideClearAllPopover();
+                } else if (isEditPopoverVisible) {
+                    hideEditPopover();
+                } else if (unifiedEditMode != UnifiedEditMode.NONE) {
+                    exitUnifiedEditModes(true);
                 } else {
                     setEnabled(false);
                 }
             }
         };
 
-        allFavsMorphHelper = LiquidMorphPopoverHelper.attach(
-                binding.allFavoritesGlassOverlay.allFavoritesScrim,
-                binding.allFavoritesGlassOverlay.allFavoritesCard,
-                binding.btnCallsFilter);
-        allFavsMorphHelper.setBackdropSource(binding.callsContentContainer);
-        allFavsMorphHelper.setCardCornerRadiusDp(28f);
-        allFavsMorphHelper.setMorphListener(new LiquidMorphPopoverHelper.MorphListener() {
+        editPopoverMorphHelper = LiquidMorphPopoverHelper.attach(
+                binding.editPopoverScrim,
+                binding.editPopoverCard,
+                binding.btnEditCalls);
+        editPopoverMorphHelper.setBackdropSource(binding.callsContentContainer);
+        editPopoverMorphHelper.setCardCornerRadiusDp(26f);
+        editPopoverMorphHelper.setMorphListener(new LiquidMorphPopoverHelper.MorphListener() {
             @Override
             public void onCloseEnd() {
-                isAllFavoritesVisible = false;
-                if (allFavsBackCallback != null) {
-                    allFavsBackCallback.setEnabled(false);
-                }
+                isEditPopoverVisible = false;
+                syncUnifiedBackCallbackState();
                 if (swipeController != null) {
-                    swipeController.setEnabled(!isEditMode);
+                    swipeController.setEnabled(
+                            !isEditMode && unifiedEditMode == UnifiedEditMode.NONE);
                 }
             }
         });
 
-        allFavoritesGlassAdapter = new AllFavoritesGlassAdapter(
-                new AllFavoritesGlassAdapter.OnGlassFavoriteActionListener() {
-                    @Override
-                    public void onFavoriteCall(@NonNull Contact contact) {
-                        hideAllFavoritesOverlay();
-                        ContactActionHelper.callContact(
-                                requireContext(),
-                                contact,
-                                null,
-                                false,
-                                () -> viewModel.refreshAllData());
-                    }
-
-                    @Override
-                    public void onFavoriteInfo(@NonNull Contact contact) {
-                        hideAllFavoritesOverlay();
-                        if (getActivity() instanceof MainActivity) {
-                            ((MainActivity) getActivity()).launchContactDetail(
-                                    contact.id, contact.getPrimaryPhone());
-                        }
-                    }
-                });
-
-        binding.allFavoritesGlassOverlay.rvAllFavoritesGlass.setLayoutManager(
-                new LinearLayoutManager(requireContext()));
-        binding.allFavoritesGlassOverlay.rvAllFavoritesGlass.setAdapter(allFavoritesGlassAdapter);
-
-        IosAnimHelper.applySpringTouch(binding.allFavoritesGlassOverlay.btnCloseAllFavorites);
-        binding.allFavoritesGlassOverlay.allFavoritesScrim.setOnClickListener(
-                v -> hideAllFavoritesOverlay());
-        binding.allFavoritesGlassOverlay.allFavoritesCard.setOnClickListener(v -> {
-            // Consume clicks inside the floating glass sheet.
+        clearAllPopoverMorphHelper = LiquidMorphPopoverHelper.attach(
+                binding.clearAllPopoverScrim,
+                binding.clearAllPopoverCard,
+                binding.btnCallsClearAll);
+        clearAllPopoverMorphHelper.setBackdropSource(binding.callsContentContainer);
+        clearAllPopoverMorphHelper.setCardCornerRadiusDp(26f);
+        clearAllPopoverMorphHelper.setMorphListener(new LiquidMorphPopoverHelper.MorphListener() {
+            @Override
+            public void onCloseEnd() {
+                isClearAllPopoverVisible = false;
+                syncUnifiedBackCallbackState();
+            }
         });
-        binding.allFavoritesGlassOverlay.btnCloseAllFavorites.setOnClickListener(
-                v -> hideAllFavoritesOverlay());
     }
 
-    private void showAllFavoritesDialog(@Nullable View anchorView) {
-        if (binding == null || allFavsMorphHelper == null) {
+    private void syncUnifiedBackCallbackState() {
+        if (unifiedEditBackCallback == null) {
             return;
         }
-        List<Contact> allFavs = viewModel.getAllFavorites().getValue();
-        if (allFavs == null || allFavs.isEmpty()) {
+        boolean active = isEditPopoverVisible
+                || isClearAllPopoverVisible
+                || unifiedEditMode != UnifiedEditMode.NONE;
+        if (active) {
+            unifiedEditBackCallback.remove();
+            requireActivity().getOnBackPressedDispatcher().addCallback(
+                    getViewLifecycleOwner(), unifiedEditBackCallback);
+        }
+        unifiedEditBackCallback.setEnabled(active);
+    }
+
+    private void toggleEditPopover() {
+        if (isEditPopoverVisible) {
+            hideEditPopover();
+        } else {
+            showEditPopover();
+        }
+    }
+
+    private void showEditPopover() {
+        if (binding == null || editPopoverMorphHelper == null) {
             return;
         }
         if (isPopoverVisible) {
             hidePopover();
+        }
+        if (isRemindPopoverVisible) {
+            hideRemindPopover();
         }
         if (contextMenuController != null && contextMenuController.isShowing()) {
             contextMenuController.dismiss();
@@ -767,43 +879,184 @@ public class CallsFragment extends Fragment {
             swipeController.closeOpenRow(true);
             swipeController.setEnabled(false);
         }
-
-        allFavoritesGlassAdapter.submitList(allFavs);
-        int count = allFavs.size();
-        binding.allFavoritesGlassOverlay.tvAllFavoritesCount.setText(
-                count == 1 ? "1 contact" : count + " contacts");
-
-        ViewGroup.LayoutParams rawLp =
-                binding.allFavoritesGlassOverlay.rvAllFavoritesGlass.getLayoutParams();
-        if (rawLp instanceof ConstraintLayout.LayoutParams) {
-            ConstraintLayout.LayoutParams clp = (ConstraintLayout.LayoutParams) rawLp;
-            clp.matchConstraintMaxHeight =
-                    (int) (getResources().getDisplayMetrics().heightPixels * 0.58f);
-            binding.allFavoritesGlassOverlay.rvAllFavoritesGlass.setLayoutParams(clp);
-        }
-
-        if (anchorView != null) {
-            allFavsMorphHelper.setAnchorView(anchorView);
-        }
-        isAllFavoritesVisible = true;
-        if (allFavsBackCallback != null) {
-            allFavsBackCallback.remove();
-            requireActivity().getOnBackPressedDispatcher().addCallback(
-                    getViewLifecycleOwner(), allFavsBackCallback);
-            allFavsBackCallback.setEnabled(true);
-        }
-        allFavsMorphHelper.show();
+        isEditPopoverVisible = true;
+        syncUnifiedBackCallbackState();
+        editPopoverMorphHelper.show();
     }
 
-    private void hideAllFavoritesOverlay() {
-        if (!isAllFavoritesVisible
-                && (allFavsMorphHelper == null || !allFavsMorphHelper.isShowingOrOpening())) {
+    private void hideEditPopover() {
+        if (!isEditPopoverVisible
+                && (editPopoverMorphHelper == null || !editPopoverMorphHelper.isShowingOrOpening())) {
             return;
         }
-        isAllFavoritesVisible = false;
-        if (allFavsMorphHelper != null) {
-            allFavsMorphHelper.dismiss();
+        isEditPopoverVisible = false;
+        syncUnifiedBackCallbackState();
+        if (editPopoverMorphHelper != null) {
+            editPopoverMorphHelper.dismiss();
         }
+    }
+
+    private void hideEditPopoverImmediate() {
+        isEditPopoverVisible = false;
+        if (editPopoverMorphHelper != null) {
+            editPopoverMorphHelper.dismissImmediate();
+        }
+        syncUnifiedBackCallbackState();
+    }
+
+    private void enterUnifiedEditMode(@NonNull UnifiedEditMode mode) {
+        if (binding == null) {
+            return;
+        }
+        unifiedEditMode = mode;
+        if (swipeController != null) {
+            swipeController.closeOpenRow(false);
+            swipeController.setEnabled(false);
+        }
+        if (contextMenuController != null) {
+            contextMenuController.dismissImmediate();
+        }
+
+        boolean isFavEdit = mode == UnifiedEditMode.EDIT_FAVORITES;
+        boolean isSelect = mode == UnifiedEditMode.SELECT;
+
+        binding.btnEditCalls.setVisibility(View.GONE);
+        binding.btnCallsSettings.setVisibility(View.GONE);
+        binding.btnCallsFilter.setVisibility(View.GONE);
+        binding.btnCallsEditDone.setVisibility(View.VISIBLE);
+        binding.btnCallsAddFavorite.setVisibility(isFavEdit ? View.VISIBLE : View.GONE);
+        binding.btnCallsClearAll.setVisibility(isSelect ? View.VISIBLE : View.GONE);
+        binding.btnSelectDelete.setVisibility(isSelect ? View.VISIBLE : View.GONE);
+
+        adapter.setEditFavoritesMode(isFavEdit);
+        adapter.setSelectionMode(isSelect);
+        updateSelectActionState(0);
+
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).setBottomDockHidden(isSelect);
+        }
+        syncUnifiedBackCallbackState();
+    }
+
+    private void exitUnifiedEditModes(boolean animateBottomDock) {
+        if (unifiedEditMode == UnifiedEditMode.NONE) {
+            return;
+        }
+        boolean wasSelect = unifiedEditMode == UnifiedEditMode.SELECT;
+        unifiedEditMode = UnifiedEditMode.NONE;
+        hideClearAllPopoverImmediate();
+
+        if (binding != null) {
+            binding.btnEditCalls.setVisibility(View.VISIBLE);
+            binding.btnCallsSettings.setVisibility(View.VISIBLE);
+            binding.btnCallsFilter.setVisibility(View.VISIBLE);
+            binding.btnCallsEditDone.setVisibility(View.GONE);
+            binding.btnCallsAddFavorite.setVisibility(View.GONE);
+            binding.btnCallsClearAll.setVisibility(View.GONE);
+            binding.btnSelectDelete.setVisibility(View.GONE);
+        }
+
+        adapter.setEditFavoritesMode(false);
+        adapter.setSelectionMode(false);
+
+        if (swipeController != null) {
+            swipeController.setEnabled(!isEditMode);
+        }
+        if (wasSelect && animateBottomDock && getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).setBottomDockHidden(false);
+        }
+        syncUnifiedBackCallbackState();
+    }
+
+    private void exitUnifiedEditModesImmediate() {
+        exitUnifiedEditModes(true);
+    }
+
+    private void updateSelectActionState(int selectedCount) {
+        if (binding == null) {
+            return;
+        }
+        boolean hasSelection = selectedCount > 0;
+        binding.btnCallsClearAll.setEnabled(!hasSelection);
+        binding.btnCallsClearAll.setAlpha(hasSelection ? 0.42f : 1.0f);
+
+        binding.btnSelectDelete.setEnabled(hasSelection);
+        binding.btnSelectDelete.setAlpha(hasSelection ? 1.0f : 0.42f);
+        binding.btnSelectDelete.setTextColor(ContextCompat.getColor(
+                requireContext(),
+                hasSelection ? R.color.ios_red : R.color.ios_text_secondary));
+    }
+
+    private void showClearAllPopover() {
+        if (binding == null || clearAllPopoverMorphHelper == null
+                || !binding.btnCallsClearAll.isEnabled()) {
+            return;
+        }
+        isClearAllPopoverVisible = true;
+        syncUnifiedBackCallbackState();
+        clearAllPopoverMorphHelper.show();
+    }
+
+    private void hideClearAllPopover() {
+        if (!isClearAllPopoverVisible
+                && (clearAllPopoverMorphHelper == null || !clearAllPopoverMorphHelper.isShowingOrOpening())) {
+            return;
+        }
+        isClearAllPopoverVisible = false;
+        syncUnifiedBackCallbackState();
+        if (clearAllPopoverMorphHelper != null) {
+            clearAllPopoverMorphHelper.dismiss();
+        }
+    }
+
+    private void hideClearAllPopoverImmediate() {
+        isClearAllPopoverVisible = false;
+        if (clearAllPopoverMorphHelper != null) {
+            clearAllPopoverMorphHelper.dismissImmediate();
+        }
+        syncUnifiedBackCallbackState();
+    }
+
+    private void confirmClearAllRecents() {
+        hideClearAllPopover();
+        if (!isAdded()) {
+            return;
+        }
+        if (!PermissionHelper.hasWriteCallLog(requireContext())) {
+            Toast.makeText(
+                    requireContext(),
+                    R.string.call_log_delete_permission_required,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        viewModel.clearNonMissedRecentCalls();
+        exitUnifiedEditModes(true);
+    }
+
+    private void deleteSelectedCalls() {
+        if (!isAdded() || adapter == null) {
+            return;
+        }
+        List<CallLogItem> selected = adapter.getSelectedCallItems();
+        if (selected.isEmpty()) {
+            return;
+        }
+        boolean hasRealLog = false;
+        for (CallLogItem item : selected) {
+            if (!item.isSyntheticBlockedEntry) {
+                hasRealLog = true;
+                break;
+            }
+        }
+        if (hasRealLog && !PermissionHelper.hasWriteCallLog(requireContext())) {
+            Toast.makeText(
+                    requireContext(),
+                    R.string.call_log_delete_permission_required,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        viewModel.deleteCallItems(selected);
+        exitUnifiedEditModes(true);
     }
 
     private void showRemindPopover(@NonNull CallLogItem item, @NonNull View anchorButton) {
@@ -1057,7 +1310,11 @@ public class CallsFragment extends Fragment {
         if (hidden) {
             isPopoverVisible = false;
             isRemindPopoverVisible = false;
-            isAllFavoritesVisible = false;
+            hideEditPopoverImmediate();
+            hideClearAllPopoverImmediate();
+            if (unifiedEditMode == UnifiedEditMode.SELECT) {
+                exitUnifiedEditModes(false);
+            }
             if (swipeController != null) {
                 swipeController.setInputPaused(false);
                 swipeController.closeOpenRow(false);
@@ -1073,12 +1330,6 @@ public class CallsFragment extends Fragment {
             }
             if (remindBackCallback != null) {
                 remindBackCallback.setEnabled(false);
-            }
-            if (allFavsMorphHelper != null) {
-                allFavsMorphHelper.dismissImmediate();
-            }
-            if (allFavsBackCallback != null) {
-                allFavsBackCallback.setEnabled(false);
             }
             if (contextMenuController != null) {
                 contextMenuController.dismissImmediate();
@@ -1096,6 +1347,19 @@ public class CallsFragment extends Fragment {
             contextMenuController.release();
             contextMenuController = null;
         }
+        if (unifiedEditBackCallback != null) {
+            unifiedEditBackCallback.setEnabled(false);
+            unifiedEditBackCallback.remove();
+            unifiedEditBackCallback = null;
+        }
+        if (editPopoverMorphHelper != null) {
+            editPopoverMorphHelper.release();
+            editPopoverMorphHelper = null;
+        }
+        if (clearAllPopoverMorphHelper != null) {
+            clearAllPopoverMorphHelper.release();
+            clearAllPopoverMorphHelper = null;
+        }
         if (remindBackCallback != null) {
             remindBackCallback.setEnabled(false);
             remindBackCallback.remove();
@@ -1104,15 +1368,6 @@ public class CallsFragment extends Fragment {
         if (remindMorphHelper != null) {
             remindMorphHelper.release();
             remindMorphHelper = null;
-        }
-        if (allFavsBackCallback != null) {
-            allFavsBackCallback.setEnabled(false);
-            allFavsBackCallback.remove();
-            allFavsBackCallback = null;
-        }
-        if (allFavsMorphHelper != null) {
-            allFavsMorphHelper.release();
-            allFavsMorphHelper = null;
         }
         if (popoverBackCallback != null) {
             popoverBackCallback.setEnabled(false);

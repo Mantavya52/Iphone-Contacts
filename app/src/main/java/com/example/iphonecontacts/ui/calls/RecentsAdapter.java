@@ -1,6 +1,7 @@
 package com.example.iphonecontacts.ui.calls;
 
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -54,6 +55,10 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public interface OnHeaderSearchListener {
         void onSearchClicked();
         void onVoiceSearchClicked();
+    }
+
+    public interface OnSelectionChangedListener {
+        void onSelectionChanged(int selectedCount);
     }
 
     private static final int VIEW_HEADER = 0;
@@ -117,6 +122,11 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private final boolean showHeader;
     private boolean showFavoritesGrid = true;
     private boolean editMode = false;
+    private boolean editFavoritesMode = false;
+    private boolean selectionMode = false;
+    private final Set<Long> selectedCallIds = new HashSet<>();
+    @Nullable
+    private OnSelectionChangedListener selectionChangedListener;
     private boolean hasLoadedInitialCalls = false;
     private String remindersSectionTitle = "Reminders";
     private String recentsSectionTitle = "Recents";
@@ -189,6 +199,51 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     public void setEditMode(boolean editMode) {
         this.editMode = editMode;
         notifyDataSetChanged();
+    }
+
+    public void setEditFavoritesMode(boolean editFavoritesMode) {
+        if (this.editFavoritesMode != editFavoritesMode) {
+            this.editFavoritesMode = editFavoritesMode;
+            if (showHeader && !rows.isEmpty()) {
+                notifyItemChanged(0);
+            }
+        }
+    }
+
+    public void setOnSelectionChangedListener(@Nullable OnSelectionChangedListener listener) {
+        this.selectionChangedListener = listener;
+    }
+
+    public void setSelectionMode(boolean selectionMode) {
+        if (this.selectionMode != selectionMode) {
+            this.selectionMode = selectionMode;
+            this.selectedCallIds.clear();
+            if (selectionChangedListener != null) {
+                selectionChangedListener.onSelectionChanged(0);
+            }
+            notifyDataSetChanged();
+        }
+    }
+
+    public void clearSelection() {
+        selectedCallIds.clear();
+        if (selectionChangedListener != null) {
+            selectionChangedListener.onSelectionChanged(0);
+        }
+        notifyDataSetChanged();
+    }
+
+    public List<CallLogItem> getSelectedCallItems() {
+        List<CallLogItem> result = new ArrayList<>();
+        if (selectedCallIds.isEmpty()) {
+            return result;
+        }
+        for (CallLogItem item : calls) {
+            if (selectedCallIds.contains(item.id)) {
+                result.add(item);
+            }
+        }
+        return result;
     }
 
     public void setBlockedState(Set<String> matchKeys, Set<Long> contactIds) {
@@ -278,6 +333,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                             new GridLayoutManager(hh.itemView.getContext(), 4));
                     hh.binding.rvFavoritesGrid.setAdapter(hh.favoritesAdapter);
                 }
+                hh.favoritesAdapter.setEditFavoritesMode(editFavoritesMode);
                 hh.favoritesAdapter.submitList(favorites);
             } else {
                 hh.binding.rvFavoritesGrid.setVisibility(View.GONE);
@@ -315,11 +371,59 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     CallReminderHelper.formatReminderTime(row.reminderTriggerAtMillis));
         }
 
+        if (selectionMode) {
+            boolean isSelected = selectedCallIds.contains(boundItem.id);
+            rh.binding.selectRadioContainer.setVisibility(View.VISIBLE);
+            rh.binding.selectRadioContainer.setBackgroundResource(
+                    isSelected ? R.drawable.bg_radio_selected : R.drawable.bg_radio_unselected);
+            rh.binding.ivRecentSelectCheck.setVisibility(isSelected ? View.VISIBLE : View.GONE);
+            rh.binding.recentRowBody.setBackgroundColor(isSelected
+                    ? ContextCompat.getColor(rh.itemView.getContext(), R.color.ios_wireframe_selected_fill)
+                    : Color.TRANSPARENT);
+            rh.binding.btnRecentCall.setVisibility(View.GONE);
+            rh.binding.btnRecentDelete.setVisibility(View.GONE);
+        } else {
+            rh.binding.selectRadioContainer.setVisibility(View.GONE);
+            rh.binding.recentRowBody.setBackgroundColor(Color.TRANSPARENT);
+        }
+
+        float density = rh.itemView.getResources().getDisplayMetrics().density;
+        ViewGroup.MarginLayoutParams divLp =
+                (ViewGroup.MarginLayoutParams) rh.binding.recentRowDivider.getLayoutParams();
+        int dividerStart = (int) ((selectionMode ? 104 : 70) * density);
+        if (divLp.getMarginStart() != dividerStart) {
+            divLp.setMarginStart(dividerStart);
+            rh.binding.recentRowDivider.setLayoutParams(divLp);
+        }
+
         IosAnimHelper.applySpringTouch(rh.binding.btnRecentCall);
         IosAnimHelper.applySpringTouch(rh.binding.btnSwipeRemind);
         IosAnimHelper.applySpringTouch(rh.binding.btnSwipeDelete);
 
+        View.OnClickListener selectionToggleListener = v -> {
+            if (selectedCallIds.contains(boundItem.id)) {
+                selectedCallIds.remove(boundItem.id);
+            } else {
+                selectedCallIds.add(boundItem.id);
+            }
+            int adapterPos = rh.getBindingAdapterPosition();
+            if (adapterPos != RecyclerView.NO_POSITION) {
+                notifyItemChanged(adapterPos);
+            } else {
+                notifyDataSetChanged();
+            }
+            if (selectionChangedListener != null) {
+                selectionChangedListener.onSelectionChanged(selectedCallIds.size());
+            }
+        };
+
+        rh.binding.selectRadioContainer.setOnClickListener(selectionMode ? selectionToggleListener : null);
+
         rh.binding.getRoot().setOnClickListener(v -> {
+            if (selectionMode) {
+                selectionToggleListener.onClick(v);
+                return;
+            }
             if (!editMode && callRowListener != null) {
                 if (classicMode) {
                     callRowListener.onCallButtonClicked(boundItem);
@@ -329,7 +433,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
         });
         rh.binding.getRoot().setOnLongClickListener(v -> {
-            if (!editMode && callRowListener != null) {
+            if (!selectionMode && !editMode && callRowListener != null) {
                 callRowListener.onRowLongClicked(boundItem, v);
                 return true;
             }

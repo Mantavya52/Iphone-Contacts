@@ -50,6 +50,11 @@ public final class RecentContextMenuController {
         Contact resolveContact(@NonNull CallLogItem item);
     }
 
+    public interface OnUnknownContactActionListener {
+        void onAddToExistingContact(@NonNull CallLogItem item);
+        void onCreateNewContact(@NonNull CallLogItem item);
+    }
+
     private final FragmentCallsBinding callsBinding;
     private final LayoutRecentContextMenuBinding menuBinding;
     private final OnDeleteRequestedListener deleteListener;
@@ -59,6 +64,8 @@ public final class RecentContextMenuController {
     private final ContactResolver contactResolver;
     @Nullable
     private final Runnable onDefaultUpdated;
+    @Nullable
+    private final OnUnknownContactActionListener unknownContactListener;
     private final OnBackPressedCallback backCallback;
 
     @Nullable
@@ -93,12 +100,23 @@ public final class RecentContextMenuController {
             @Nullable OnReminderOptionSelectedListener reminderListener,
             @Nullable ContactResolver contactResolver,
             @Nullable Runnable onDefaultUpdated) {
+        this(callsBinding, deleteListener, reminderListener, contactResolver, onDefaultUpdated, null);
+    }
+
+    public RecentContextMenuController(
+            @NonNull FragmentCallsBinding callsBinding,
+            @NonNull OnDeleteRequestedListener deleteListener,
+            @Nullable OnReminderOptionSelectedListener reminderListener,
+            @Nullable ContactResolver contactResolver,
+            @Nullable Runnable onDefaultUpdated,
+            @Nullable OnUnknownContactActionListener unknownContactListener) {
         this.callsBinding = callsBinding;
         this.menuBinding = callsBinding.recentContextMenu;
         this.deleteListener = deleteListener;
         this.reminderListener = reminderListener;
         this.contactResolver = contactResolver;
         this.onDefaultUpdated = onDefaultUpdated;
+        this.unknownContactListener = unknownContactListener;
 
         this.backCallback = new OnBackPressedCallback(false) {
             @Override
@@ -127,13 +145,7 @@ public final class RecentContextMenuController {
         menuBinding.rowCtxMessage.setOnClickListener(v -> showSubmenu(ActionCategory.MESSAGE));
         menuBinding.rowCtxCall.setOnClickListener(v -> showSubmenu(ActionCategory.CALL));
         menuBinding.rowCtxVideo.setOnClickListener(v -> showSubmenu(ActionCategory.VIDEO));
-        menuBinding.rowCtxDelete.setOnClickListener(v -> {
-            CallLogItem target = activeItem;
-            dismiss();
-            if (target != null) {
-                deleteListener.onDeleteRequested(target);
-            }
-        });
+        menuBinding.rowCtxDelete.setOnClickListener(v -> dismissAndDelete());
 
         menuBinding.rowSubHeader.setOnClickListener(v -> showMainMenu());
         menuBinding.rowSubNumber.setOnClickListener(v -> triggerAppAction(AppTarget.NATIVE));
@@ -144,6 +156,24 @@ public final class RecentContextMenuController {
         menuBinding.rowRemind1h.setOnClickListener(v -> triggerReminderSelection(0));
         menuBinding.rowRemindTonight.setOnClickListener(v -> triggerReminderSelection(1));
         menuBinding.rowRemindTomorrow.setOnClickListener(v -> triggerReminderSelection(2));
+
+        menuBinding.rowUnknownCall.setOnClickListener(v -> triggerDirectUnknownAction(ActionCategory.CALL));
+        menuBinding.rowUnknownMessage.setOnClickListener(v -> triggerDirectUnknownAction(ActionCategory.MESSAGE));
+        menuBinding.rowUnknownAddExisting.setOnClickListener(v -> {
+            CallLogItem target = activeItem;
+            dismiss();
+            if (target != null && unknownContactListener != null) {
+                unknownContactListener.onAddToExistingContact(target);
+            }
+        });
+        menuBinding.rowUnknownCreateNew.setOnClickListener(v -> {
+            CallLogItem target = activeItem;
+            dismiss();
+            if (target != null && unknownContactListener != null) {
+                unknownContactListener.onCreateNewContact(target);
+            }
+        });
+        menuBinding.rowUnknownDelete.setOnClickListener(v -> dismissAndDelete());
     }
 
     public boolean isShowing() {
@@ -157,7 +187,11 @@ public final class RecentContextMenuController {
             @NonNull OnBackPressedDispatcher backDispatcher) {
         isReminderMode = false;
         anchorRow.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-        resetToMainMenuImmediate();
+        if (isKnownContact(item)) {
+            resetToMainMenuImmediate();
+        } else {
+            resetToUnknownMenuImmediate();
+        }
         showOverlayForAnchor(item, anchorRow, lifecycleOwner, backDispatcher);
     }
 
@@ -317,6 +351,14 @@ public final class RecentContextMenuController {
         menuBinding.contextMainMenu.setVisibility(View.VISIBLE);
         menuBinding.contextSubmenu.setVisibility(View.GONE);
         menuBinding.contextReminderMenu.setVisibility(View.GONE);
+        menuBinding.contextUnknownMenu.setVisibility(View.GONE);
+    }
+
+    private void resetToUnknownMenuImmediate() {
+        menuBinding.contextMainMenu.setVisibility(View.GONE);
+        menuBinding.contextSubmenu.setVisibility(View.GONE);
+        menuBinding.contextReminderMenu.setVisibility(View.GONE);
+        menuBinding.contextUnknownMenu.setVisibility(View.VISIBLE);
     }
 
     private void bindReminderOptionsImmediate() {
@@ -329,6 +371,7 @@ public final class RecentContextMenuController {
         }
         menuBinding.contextMainMenu.setVisibility(View.GONE);
         menuBinding.contextSubmenu.setVisibility(View.GONE);
+        menuBinding.contextUnknownMenu.setVisibility(View.GONE);
         menuBinding.contextReminderMenu.setVisibility(View.VISIBLE);
     }
 
@@ -403,10 +446,25 @@ public final class RecentContextMenuController {
         if (item == null || category == null) {
             return;
         }
+        dispatchNativeOrExternalAction(item, category, target);
+    }
+
+    private void triggerDirectUnknownAction(@NonNull ActionCategory category) {
+        CallLogItem item = activeItem;
+        if (item == null) {
+            return;
+        }
+        dispatchNativeOrExternalAction(item, category, AppTarget.NATIVE);
+    }
+
+    private void dispatchNativeOrExternalAction(
+            @NonNull CallLogItem item,
+            @NonNull ActionCategory category,
+            @NonNull AppTarget target) {
         Context context = callsBinding.getRoot().getContext();
         Contact contact = contactResolver != null ? contactResolver.resolveContact(item) : null;
         dismiss();
-        if (target == AppTarget.NATIVE) {
+        if (target == AppTarget.NATIVE && !TextUtils.isEmpty(item.number)) {
             if (category == ActionCategory.CALL) {
                 ContactActionHelper.callContact(context, contact, item.number, false, onDefaultUpdated);
                 return;
@@ -417,6 +475,21 @@ public final class RecentContextMenuController {
             }
         }
         ExternalAppActionHelper.performAction(context, category, target, item.contactId, item.number);
+    }
+
+    private void dismissAndDelete() {
+        CallLogItem target = activeItem;
+        dismiss();
+        if (target != null) {
+            deleteListener.onDeleteRequested(target);
+        }
+    }
+
+    private boolean isKnownContact(@NonNull CallLogItem item) {
+        if (contactResolver != null && contactResolver.resolveContact(item) != null) {
+            return true;
+        }
+        return item.contactId > 0;
     }
 
     private void beginCardTransition() {

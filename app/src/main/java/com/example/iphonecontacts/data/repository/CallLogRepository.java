@@ -123,6 +123,78 @@ public class CallLogRepository {
         });
     }
 
+    public void deleteCallLogItems(List<CallLogItem> items, Runnable onDone) {
+        executor.execute(() -> {
+            if (PermissionHelper.hasWriteCallLog(appContext) && items != null && !items.isEmpty()) {
+                ContentResolver cr = appContext.getContentResolver();
+                for (CallLogItem item : items) {
+                    if (item == null || item.groupedIds == null) {
+                        continue;
+                    }
+                    for (Long id : item.groupedIds) {
+                        try {
+                            cr.delete(CallLog.Calls.CONTENT_URI, CallLog.Calls._ID + "=?",
+                                    new String[]{String.valueOf(id)});
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+            if (onDone != null) {
+                onDone.run();
+            }
+        });
+    }
+
+    /**
+     * Deletes only standard recent call logs (incoming and outgoing, excluding missed,
+     * rejected, voicemail, blocked, and spam entries).
+     */
+    public void clearNonMissedRecentCalls(Runnable onDone) {
+        executor.execute(() -> {
+            if (PermissionHelper.hasWriteCallLog(appContext)
+                    && PermissionHelper.hasReadCallLog(appContext)) {
+                ContentResolver cr = appContext.getContentResolver();
+                List<Long> idsToDelete = new ArrayList<>();
+                String selection = CallLog.Calls.TYPE + " IN (?, ?)";
+                String[] args = new String[]{
+                        String.valueOf(CallLog.Calls.INCOMING_TYPE),
+                        String.valueOf(CallLog.Calls.OUTGOING_TYPE)
+                };
+                try (Cursor c = cr.query(
+                        CallLog.Calls.CONTENT_URI,
+                        new String[]{CallLog.Calls._ID, CallLog.Calls.CACHED_NAME},
+                        selection,
+                        args,
+                        null)) {
+                    if (c != null) {
+                        int idIdx = c.getColumnIndex(CallLog.Calls._ID);
+                        int nameIdx = c.getColumnIndex(CallLog.Calls.CACHED_NAME);
+                        while (c.moveToNext()) {
+                            String cachedName = nameIdx >= 0 ? c.getString(nameIdx) : "";
+                            boolean isSpam = cachedName != null && cachedName.toLowerCase().contains("spam");
+                            if (!isSpam && idIdx >= 0) {
+                                idsToDelete.add(c.getLong(idIdx));
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+
+                for (Long id : idsToDelete) {
+                    try {
+                        cr.delete(CallLog.Calls.CONTENT_URI, CallLog.Calls._ID + "=?",
+                                new String[]{String.valueOf(id)});
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            if (onDone != null) {
+                onDone.run();
+            }
+        });
+    }
+
     private List<CallLogItem> queryCallLogsSync(Map<String, Contact> phoneLookup, String selection, int limit) {
         List<CallLogItem> result = new ArrayList<>();
         ContentResolver cr = appContext.getContentResolver();
