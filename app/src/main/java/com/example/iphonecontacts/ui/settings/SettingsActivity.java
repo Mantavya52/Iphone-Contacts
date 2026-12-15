@@ -31,6 +31,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.call.FlashCallController;
 import com.example.iphonecontacts.databinding.ActivitySettingsBinding;
+import com.example.iphonecontacts.util.AppIconHelper;
 import com.example.iphonecontacts.util.AppLanguageStore;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.CallThemeCatalog;
@@ -123,6 +124,12 @@ public class SettingsActivity extends AppCompatActivity {
         // 1. Button Style
         binding.rowSettingsButtonStyle.setOnClickListener(v -> {
             childSettingsLauncher.launch(new Intent(this, ButtonStyleActivity.class));
+            IosAnimHelper.applyOpenTransition(this);
+        });
+
+        // App Icon
+        binding.rowSettingsAppIcon.setOnClickListener(v -> {
+            startActivity(new Intent(this, AppIconActivity.class));
             IosAnimHelper.applyOpenTransition(this);
         });
 
@@ -354,6 +361,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
         ButtonStyleHelper.ButtonStyle savedStyle = ButtonStyleHelper.getSavedStyle(this);
         binding.tvCurrentButtonStyle.setText(savedStyle.titleRes);
+        binding.tvCurrentAppIcon.setText(AppIconHelper.getCurrent(this).titleRes);
         CallerDisplayConfig displayConfig = ButtonStyleHelper.getCallerDisplayConfig(this);
         binding.tvCurrentCustomizeCall.setText(displayConfig.style.titleRes);
         int keypadSoundMode = KeypadSoundStore.getMode(this);

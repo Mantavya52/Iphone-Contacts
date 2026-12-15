@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon option: Midnight (glass keypad with call button on a dark indigo gradient) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path android:pathData="M26,0H82A26,26 0 0 1 108,26V82A26,26 0 0 1 82,108H26A26,26 0 0 1 0,82V26A26,26 0 0 1 26,0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="98"
+                android:endY="108"
+                android:startX="10"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF3B3F8C" android:offset="0" />
+                <item android:color="#FF14152B" android:offset="0.5" />
+                <item android:color="#FF2A1B5E" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- glass phone body -->
+    <path
+        android:fillColor="#1FFFFFFF"
+        android:pathData="M36,12H72A8,8 0 0 1 80,20V88A8,8 0 0 1 72,96H36A8,8 0 0 1 28,88V20A8,8 0 0 1 36,12Z"
+        android:strokeColor="#66FFFFFF"
+        android:strokeWidth="1.4" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M46,17H62"
+        android:strokeColor="#80FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+
+    <!-- keypad keys -->
+    <path android:fillColor="#59FFFFFF" android:pathData="M36.5,30a5.5,5.5 0,1 0,11,0a5.5,5.5 0,1 0,-11,0z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M48.5,30a5.5,5.5 0,1 0,11,0a5.5,5.5 0,1 0,-11,0z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M60.5,30a5.5,5.5 0,1 0,11,0a5.5,5.5 0,1 0,-11,0z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M36.5,45a5.5,5.5 0,1 0,11,0a5.5,5.5 0,1 0,-11,0z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M48.5,45a5.5,5.5 0,1 0,11,0a5.5,5.5 0,1 0,-11,0z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M60.5,45a5.5,5.5 0,1 0,11,0a5.5,5.5 0,1 0,-11,0z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M36.5,60a5.5,5.5 0,1 0,11,0a5.5,5.5 0,1 0,-11,0z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M48.5,60a5.5,5.5 0,1 0,11,0a5.5,5.5 0,1 0,-11,0z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M60.5,60a5.5,5.5 0,1 0,11,0a5.5,5.5 0,1 0,-11,0z" />
+
+    <!-- green call button -->
+    <path android:fillColor="#FF34C759" android:pathData="M45.5,79a8.5,8.5 0,1 0,17,0a8.5,8.5 0,1 0,-17,0z" />
+    <group
+        android:scaleX="0.43"
+        android:scaleY="0.43"
+        android:translateX="48.8"
+        android:translateY="73.8">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M6.62,10.79c1.44,2.83 3.76,5.14 6.59,6.59l2.2,-2.2c0.27,-0.27 0.67,-0.36 1.02,-0.24 1.12,0.37 2.33,0.57 3.57,0.57 0.55,0 1,0.45 1,1V20c0,0.55 -0.45,1 -1,1 -9.39,0 -17,-7.61 -17,-17 0,-0.55 0.45,-1 1,-1h3.5c0.55,0 1,0.45 1,1 0,1.25 0.2,2.45 0.57,3.57 0.11,0.35 0.03,0.74 -0.25,1.02l-2.2,2.2z" />
+    </group>
+
+    <!-- glass sheen + rim -->
+    <path
+        android:fillColor="#2EFFFFFF"
+        android:pathData="M0,26A26,26 0 0 1 26,0H82A26,26 0 0 1 108,26V44C78,62 30,62 0,44Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M26,1H82A25,25 0 0 1 107,26V82A25,25 0 0 1 82,107H26A25,25 0 0 1 1,82V26A25,25 0 0 1 26,1Z"
+        android:strokeColor="#59FFFFFF"
+        android:strokeWidth="1.6" />
+</vector>

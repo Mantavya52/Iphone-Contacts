@@ -415,4 +415,19 @@
     <string name="toast_no_messaging_app">No messaging app found.</string>
     <string name="toast_save_first_notes">Save contact first to add notes.</string>
     <string name="toast_voice_search_unavailable">Voice search unavailable on this device.</string>
+
+    <!-- App icon customization -->
+    <string name="settings_app_icon">App Icon</string>
+    <string name="app_icon_title">App Icon</string>
+    <string name="app_icon_subtitle">Choose how the app looks on your home screen</string>
+    <string name="app_icon_preview_title">Icon Preview</string>
+    <string name="app_icon_home_screen">On your home screen</string>
+    <string name="app_icon_apply">Apply Icon</string>
+    <string name="app_icon_applied">Applied</string>
+    <string name="app_icon_applied_toast">App icon updated. Your launcher may take a moment to refresh.</string>
+    <string name="app_icon_glossy">Glossy Dialer</string>
+    <string name="app_icon_contacts">Glass Contacts</string>
+    <string name="app_icon_sunset">Sunset</string>
+    <string name="app_icon_emerald">Emerald</string>
+    <string name="app_icon_midnight">Midnight</string>
 </resources>

@@ -2,6 +2,8 @@ package com.example.iphonecontacts.call;
 
 import android.content.Context;
 import android.database.Cursor;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -100,6 +102,9 @@ public final class CallManager {
     private final Call.Callback callCallback = new Call.Callback() {
         @Override
         public void onStateChanged(Call call, int state) {
+            if (state == Call.STATE_DISCONNECTED) {
+                playCallEndBeep();
+            }
             if (call == currentCall) {
                 if (state == Call.STATE_RINGING) {
                     incomingCall = true;
@@ -155,6 +160,16 @@ public final class CallManager {
     };
 
     private CallManager() {
+    }
+
+    /** Fixed call-end beep; intentionally not user-configurable. */
+    private void playCallEndBeep() {
+        try {
+            final ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_VOICE_CALL, 80);
+            tg.startTone(ToneGenerator.TONE_PROP_BEEP, 200);
+            mainHandler.postDelayed(tg::release, 500);
+        } catch (Exception ignored) {
+        }
     }
 
     @NonNull
