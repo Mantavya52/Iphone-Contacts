@@ -43,6 +43,7 @@ public class CallHistoryActivity extends AppCompatActivity {
     public static final String EXTRA_CALL_TYPES = "extra_call_types";
     public static final String EXTRA_CALL_DATES = "extra_call_dates";
     public static final String EXTRA_CALL_DURATIONS = "extra_call_durations";
+    public static final String EXTRA_CALL_NUMBERS = "extra_call_numbers";
 
     private ActivityCallHistoryBinding binding;
 
@@ -108,6 +109,7 @@ public class CallHistoryActivity extends AppCompatActivity {
         int[] types = getIntent().getIntArrayExtra(EXTRA_CALL_TYPES);
         long[] dates = getIntent().getLongArrayExtra(EXTRA_CALL_DATES);
         long[] durations = getIntent().getLongArrayExtra(EXTRA_CALL_DURATIONS);
+        String[] numbers = getIntent().getStringArrayExtra(EXTRA_CALL_NUMBERS);
 
         binding.historyCardContainer.removeAllViews();
         if (types == null || dates == null || durations == null) {
@@ -120,6 +122,10 @@ public class CallHistoryActivity extends AppCompatActivity {
                     inflater, binding.historyCardContainer, false);
             row.tvRowCallType.setText(PhoneFormatUtils.describeCallType(types[i]));
             row.tvRowTimestamp.setText(PhoneFormatUtils.formatDetailTimestamp(dates[i]));
+            if (numbers != null && i < numbers.length && !TextUtils.isEmpty(numbers[i])) {
+                row.tvRowNumber.setText(PhoneFormatUtils.formatPhoneDisplay(numbers[i]));
+                row.tvRowNumber.setVisibility(View.VISIBLE);
+            }
             row.tvRowDuration.setText(PhoneFormatUtils.formatDuration(durations[i], types[i]));
             row.rowDivider.setVisibility(i < count - 1 ? View.VISIBLE : View.GONE);
             binding.historyCardContainer.addView(row.getRoot());

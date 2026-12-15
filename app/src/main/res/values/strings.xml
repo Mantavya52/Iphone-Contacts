@@ -328,7 +328,9 @@
     <!-- Block / Unblock Contact -->
     <string name="block_contact">Block Contact</string>
     <string name="unblock_contact">Unblock Contact</string>
+    <string name="unblock_confirm_action">Unblock</string>
     <string name="block_contact_confirm_msg">You will not receive phone calls, messages, email or FaceTime from blocked contacts.</string>
+    <string name="unblock_contact_confirm_msg">Are you sure you want to unblock this contact?</string>
     <string name="blocked_badge_desc">Blocked contact</string>
     <string name="blocked_subtitle">Blocked</string>
     <string name="no_blocked_numbers">No Blocked Numbers</string>

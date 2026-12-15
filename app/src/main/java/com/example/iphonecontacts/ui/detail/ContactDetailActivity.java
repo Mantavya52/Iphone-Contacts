@@ -115,6 +115,7 @@ public class ContactDetailActivity extends AppCompatActivity {
     private LiquidMorphPopoverHelper unblockPopoverHelper;
     private boolean isContactBlocked = false;
     private boolean isBlockConfirmVisible = false;
+    private boolean isUnblockConfirmMode = false;
     private long photoLoadVersion = 1L;
     private boolean pendingEditLaunchAfterPerm = false;
     private boolean pendingPhotoPickAfterPerm = false;
@@ -355,7 +356,7 @@ public class ContactDetailActivity extends AppCompatActivity {
 
         binding.btnBlockContact.setOnClickListener(v -> {
             if (isContactBlocked) {
-                unblockCurrentContact();
+                showUnblockConfirmDialog();
             } else {
                 showBlockConfirmDialog();
             }
@@ -815,8 +816,10 @@ public class ContactDetailActivity extends AppCompatActivity {
         int[] types = new int[count];
         long[] dates = new long[count];
         long[] durations = new long[count];
+        String[] numbers = new String[count];
         for (int i = 0; i < count; i++) {
             CallLogItem item = contactCallHistory.get(i);
+            numbers[i] = item.number;
             types[i] = item.callType;
             dates[i] = item.dateMillis;
             durations[i] = item.durationSeconds;
@@ -829,6 +832,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         intent.putExtra(CallHistoryActivity.EXTRA_CALL_TYPES, types);
         intent.putExtra(CallHistoryActivity.EXTRA_CALL_DATES, dates);
         intent.putExtra(CallHistoryActivity.EXTRA_CALL_DURATIONS, durations);
+        intent.putExtra(CallHistoryActivity.EXTRA_CALL_NUMBERS, numbers);
         startActivity(intent);
         IosAnimHelper.applyOpenTransition(this);
     }
@@ -1247,7 +1251,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         IosAnimHelper.applySpringTouch(binding.unblockPopoverCard);
         binding.unblockPopoverCard.setOnClickListener(v -> {
             dismissUnblockPopover();
-            unblockCurrentContact();
+            showUnblockConfirmDialog();
         });
     }
 
@@ -1306,16 +1310,41 @@ public class ContactDetailActivity extends AppCompatActivity {
         });
         binding.btnBlockConfirmCancel.setOnClickListener(v -> dismissBlockConfirmDialog());
         binding.btnBlockConfirmOk.setOnClickListener(v -> {
+            boolean unblockMode = isUnblockConfirmMode;
             dismissBlockConfirmDialog();
-            blockCurrentContact();
+            if (unblockMode) {
+                unblockCurrentContact();
+            } else {
+                blockCurrentContact();
+            }
         });
     }
 
     private void showBlockConfirmDialog() {
+        showConfirmDialog(false);
+    }
+
+    private void showUnblockConfirmDialog() {
+        showConfirmDialog(true);
+    }
+
+    private void showConfirmDialog(boolean unblockMode) {
         if (binding == null || isBlockConfirmVisible) {
             return;
         }
         isBlockConfirmVisible = true;
+        isUnblockConfirmMode = unblockMode;
+        if (unblockMode) {
+            binding.tvBlockConfirmMsg.setText(R.string.unblock_contact_confirm_msg);
+            binding.btnBlockConfirmOk.setText(R.string.unblock_confirm_action);
+            binding.btnBlockConfirmOk.setTextColor(Color.WHITE);
+            binding.btnBlockConfirmOk.setBackgroundResource(R.drawable.bg_glass_primary_pill);
+        } else {
+            binding.tvBlockConfirmMsg.setText(R.string.block_contact_confirm_msg);
+            binding.btnBlockConfirmOk.setText(R.string.block_contact);
+            binding.btnBlockConfirmOk.setTextColor(0xFFFF6961);
+            binding.btnBlockConfirmOk.setBackgroundResource(R.drawable.bg_detail_glass_modal_btn);
+        }
         binding.blockConfirmScrim.animate().cancel();
         binding.blockConfirmCard.animate().cancel();
         binding.blockConfirmScrim.setVisibility(View.VISIBLE);
