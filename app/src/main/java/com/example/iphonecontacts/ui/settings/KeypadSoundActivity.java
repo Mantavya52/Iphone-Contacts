@@ -42,6 +42,13 @@ public class KeypadSoundActivity extends AppCompatActivity {
     private KeypadSoundPlayer previewPlayer;
     private final java.util.Map<String, TextView> builtinChecks = new java.util.HashMap<>();
 
+    private final ActivityResultLauncher<Intent> trimLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    applyChoice();
+                }
+            });
+
     private final ActivityResultLauncher<String[]> pickAudioLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onAudioPicked);
 
@@ -150,14 +157,13 @@ public class KeypadSoundActivity extends AppCompatActivity {
         if (uri == null) {
             return;
         }
-        try {
-            getContentResolver().takePersistableUriPermission(
-                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } catch (SecurityException ignored) {
-            // Provider does not offer persistable grants; playback may stop after a restart.
-        }
-        KeypadSoundStore.setCustom(this, uri, queryDisplayName(uri));
-        applyChoice();
+        // The user trims the file to a clip of up to 1 s; the trimmed copy is what gets saved.
+        Intent intent = new Intent(this, KeypadSoundTrimActivity.class);
+        intent.setData(uri);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        intent.putExtra(KeypadSoundTrimActivity.EXTRA_NAME, queryDisplayName(uri));
+        trimLauncher.launch(intent);
+        IosAnimHelper.applyOpenTransition(this);
     }
 
     /** Saves are already done; reload the preview player, play one sample, update checkmarks. */

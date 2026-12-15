@@ -251,7 +251,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:contentDescription="@null"
-                        android:src="@drawable/ic_flash_on_call"
+                        android:src="@drawable/ic_flip_to_silence"
                         app:tint="@color/ios_text_primary" />
 
                     <TextView

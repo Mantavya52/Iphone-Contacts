@@ -115,7 +115,14 @@
     <string name="keypad_sound_custom_hint">Choose an audio file</string>
     <string name="keypad_sound_off">Off</string>
     <string name="keypad_sound_builtin_header">BUILT-IN SOUNDS</string>
-    <string name="keypad_sound_footer">Plays when you tap a key on the dialer keypad. Short sounds work best; long files are cut after a moment.</string>
+    <string name="keypad_trim_title">Trim Sound</string>
+    <string name="keypad_trim_hint">Drag on the waveform to choose where the sound starts.</string>
+    <string name="keypad_trim_preview">Preview</string>
+    <string name="keypad_trim_save">Save</string>
+    <string name="keypad_trim_values">Start %1$.2f s  ·  Length %2$.2f s</string>
+    <string name="keypad_trim_failed">This audio file can\'t be read. Try another file.</string>
+    <string name="keypad_trim_save_failed">Couldn\'t save the sound. Try again.</string>
+    <string name="keypad_sound_footer">Plays when you tap a key on the dialer keypad. For a custom sound, you trim the file to a clip of up to 1 second.</string>
     <string name="settings_call_theme">Call Theme</string>
     <string name="settings_other">Other</string>
     <string name="settings_manage_speed_dial">Manage speed dial</string>

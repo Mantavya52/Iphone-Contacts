@@ -19,8 +19,10 @@ import androidx.annotation.NonNull;
 public final class KeypadSoundPlayer {
 
     private static final int TONE_MS = 120;
-    /** Custom clips are cut after this long so a long file never runs over several key presses. */
-    private static final int CUSTOM_MAX_MS = 700;
+    /** A custom sound is already trimmed to at most 1 s; this is only a safety net. */
+    private static final int CUSTOM_MAX_MS = 1100;
+    /** Built-in sounds are short already; this only guards against a long one being added. */
+    private static final int BUILTIN_MAX_MS = 700;
 
     private final Context context;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -111,7 +113,7 @@ public final class KeypadSoundPlayer {
             if (soundPool != null) {
                 soundPool.stop(stream);
             }
-        }, CUSTOM_MAX_MS);
+        }, mode == KeypadSoundStore.MODE_CUSTOM ? CUSTOM_MAX_MS : BUILTIN_MAX_MS);
         return true;
     }
 

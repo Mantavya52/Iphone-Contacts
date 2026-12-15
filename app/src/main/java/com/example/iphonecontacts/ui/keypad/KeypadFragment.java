@@ -261,7 +261,13 @@ public class KeypadFragment extends Fragment {
             keyView.setOnLongClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 if (dialed.length() == 0 && speedDialPopup != null) {
-                    speedDialPopup.show(v, String.valueOf(digit));
+                    SpeedDialStore.Entry entry = SpeedDialStore.get(requireContext(), String.valueOf(digit));
+                    if (entry != null) {
+                        // Assigned: call directly, no popup.
+                        PhoneFormatUtils.placeCall(requireContext(), entry.number);
+                    } else {
+                        speedDialPopup.show(v, String.valueOf(digit));
+                    }
                 } else {
                     // Number already being typed: behave like a normal key press.
                     dialed.append(digit);
