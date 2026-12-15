@@ -2,8 +2,11 @@ package com.example.iphonecontacts.util;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -19,12 +22,12 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import android.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 import com.example.iphonecontacts.R;
@@ -35,10 +38,16 @@ import java.util.List;
 
 /**
  * Dual-SIM helper: lists the call-capable SIMs (ordered by slot, SIM 1 first) and, when more than
- * one is present, shows a glass chooser listing each SIM with its number. The user picks a SIM or
- * cancels (cancelling the dialog cancels the call).
+ * one is present without an app-level default SIM, shows a glass chooser listing each SIM with
+ * its number and a "Remember SIM" option. Cancelling the dialog cancels the call.
  */
 public final class SimSelector {
+
+    private static final String KEY_DEFAULT_SIM_COMPONENT = "default_sim_component";
+    private static final String KEY_DEFAULT_SIM_ID = "default_sim_id";
+    private static final String KEY_DEFAULT_SIM_NAME = "default_sim_name";
+
+    public static final int[] SIM_BADGE_COLORS = {0xFF1E8E6E, 0xFFD2693C};
 
     public interface Callback {
         /** @param handle chosen account, or null to let the system pick its default. */
@@ -51,7 +60,7 @@ public final class SimSelector {
         public final String name;
         public final String number;
 
-        SimOption(PhoneAccountHandle handle, int slotIndex, String name, String number) {
+        public SimOption(PhoneAccountHandle handle, int slotIndex, String name, String number) {
             this.handle = handle;
             this.slotIndex = slotIndex;
             this.name = name;
@@ -60,6 +69,109 @@ public final class SimSelector {
     }
 
     private SimSelector() {
+    }
+
+    private static SharedPreferences prefs(@NonNull Context context) {
+        return context.getApplicationContext()
+                .getSharedPreferences(ButtonStyleHelper.PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    /** Returns true when a default SIM preference has been saved in app settings. */
+    public static boolean hasDefaultSim(@NonNull Context context) {
+        SharedPreferences sp = prefs(context);
+        return !TextUtils.isEmpty(sp.getString(KEY_DEFAULT_SIM_COMPONENT, null))
+                && !TextUtils.isEmpty(sp.getString(KEY_DEFAULT_SIM_ID, null));
+    }
+
+    /** Saves the chosen SIM as the app-level default SIM (or clears if null). */
+    public static void setDefaultSim(@NonNull Context context, @Nullable SimOption option) {
+        if (option == null || option.handle == null) {
+            clearDefaultSim(context);
+            return;
+        }
+        prefs(context).edit()
+                .putString(KEY_DEFAULT_SIM_COMPONENT, option.handle.getComponentName().flattenToString())
+                .putString(KEY_DEFAULT_SIM_ID, option.handle.getId())
+                .putString(KEY_DEFAULT_SIM_NAME, option.name == null ? "" : option.name)
+                .apply();
+    }
+
+    /** Clears the saved default SIM so dual-SIM calls prompt every time. */
+    public static void clearDefaultSim(@NonNull Context context) {
+        prefs(context).edit()
+                .remove(KEY_DEFAULT_SIM_COMPONENT)
+                .remove(KEY_DEFAULT_SIM_ID)
+                .remove(KEY_DEFAULT_SIM_NAME)
+                .apply();
+    }
+
+    /** Returns the active {@link SimOption} matching the saved default SIM, or null if unset/absent. */
+    @Nullable
+    public static SimOption getDefaultSim(
+            @NonNull Context context,
+            @NonNull List<SimOption> options) {
+        SharedPreferences sp = prefs(context);
+        String savedComponent = sp.getString(KEY_DEFAULT_SIM_COMPONENT, null);
+        String savedId = sp.getString(KEY_DEFAULT_SIM_ID, null);
+        if (savedComponent == null || savedComponent.isEmpty()
+                || savedId == null || savedId.isEmpty()) {
+            return null;
+        }
+        for (SimOption option : options) {
+            if (option.handle != null
+                    && matchesSavedAccount(
+                            option.handle.getComponentName().flattenToString(),
+                            option.handle.getId(),
+                            savedComponent,
+                            savedId)) {
+                return option;
+            }
+        }
+        return null;
+    }
+
+    /** Returns true if {@code option} matches the currently saved default SIM. */
+    public static boolean isDefaultSim(@NonNull Context context, @NonNull SimOption option) {
+        if (option.handle == null) {
+            return false;
+        }
+        SharedPreferences sp = prefs(context);
+        return matchesSavedAccount(
+                option.handle.getComponentName().flattenToString(),
+                option.handle.getId(),
+                sp.getString(KEY_DEFAULT_SIM_COMPONENT, null),
+                sp.getString(KEY_DEFAULT_SIM_ID, null));
+    }
+
+    static boolean matchesSavedAccount(
+            @Nullable String component,
+            @Nullable String id,
+            @Nullable String savedComponent,
+            @Nullable String savedId) {
+        if (component == null || id == null || savedComponent == null || savedId == null) {
+            return false;
+        }
+        return !savedComponent.isEmpty()
+                && !savedId.isEmpty()
+                && savedComponent.equals(component)
+                && savedId.equals(id);
+    }
+
+    /** Returns a short human-readable summary of the saved default SIM for Settings. */
+    @NonNull
+    public static String getDefaultSimLabel(@NonNull Context context) {
+        List<SimOption> options = getSimOptions(context);
+        SimOption match = getDefaultSim(context, options);
+        if (match != null) {
+            return match.name;
+        }
+        if (hasDefaultSim(context)) {
+            String savedName = prefs(context).getString(KEY_DEFAULT_SIM_NAME, "");
+            if (!TextUtils.isEmpty(savedName)) {
+                return savedName;
+            }
+        }
+        return context.getString(R.string.ask_every_time);
     }
 
     /** Returns call-capable SIMs ordered by slot; empty if permission is missing or none found. */
@@ -138,7 +250,9 @@ public final class SimSelector {
 
     /**
      * Resolves which SIM to dial with. Single-SIM / unknown: callback immediately with null.
-     * Multiple SIMs and an Activity context: shows the chooser; cancelling does not place a call.
+     * Multiple SIMs with a saved default SIM: dials with the default SIM directly.
+     * Multiple SIMs and an Activity context: shows the chooser with a "Remember SIM" option;
+     * cancelling does not place a call.
      * Multiple SIMs without an Activity: SIM 1 is used right away.
      */
     public static void chooseSim(@Nullable Context context, @NonNull Callback callback) {
@@ -149,6 +263,11 @@ public final class SimSelector {
         List<SimOption> options = getSimOptions(context);
         if (options.size() < 2) {
             callback.onSimChosen(options.isEmpty() ? null : options.get(0).handle);
+            return;
+        }
+        SimOption defaultSim = getDefaultSim(context, options);
+        if (defaultSim != null) {
+            callback.onSimChosen(defaultSim.handle);
             return;
         }
         Activity activity = findActivity(context);
@@ -172,9 +291,15 @@ public final class SimSelector {
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         root.addView(title);
 
+        CheckBox cbRememberSim = new CheckBox(activity);
+        cbRememberSim.setText(R.string.remember_sim);
+        cbRememberSim.setTextColor(textPrimary);
+        cbRememberSim.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        cbRememberSim.setButtonTintList(ColorStateList.valueOf(
+                ContextCompat.getColor(activity, R.color.ios_blue)));
+
         final AlertDialog[] holder = new AlertDialog[1];
         final boolean[] chosen = {false};
-        int[] badgeColors = {0xFF1E8E6E, 0xFFD2693C};
 
         for (int i = 0; i < options.size(); i++) {
             SimOption option = options.get(i);
@@ -198,7 +323,7 @@ public final class SimSelector {
             badge.setTypeface(Typeface.DEFAULT_BOLD);
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(6 * d);
-            bg.setColor(badgeColors[i % badgeColors.length]);
+            bg.setColor(SIM_BADGE_COLORS[i % SIM_BADGE_COLORS.length]);
             badge.setBackground(bg);
             row.addView(badge, new LinearLayout.LayoutParams(Math.round(26 * d), Math.round(26 * d)));
 
@@ -226,6 +351,9 @@ public final class SimSelector {
                     return;
                 }
                 chosen[0] = true;
+                if (cbRememberSim.isChecked()) {
+                    setDefaultSim(activity, option);
+                }
                 if (holder[0] != null) {
                     holder[0].dismiss();
                 }
@@ -236,6 +364,11 @@ public final class SimSelector {
             rowLp.topMargin = Math.round(i == 0 ? 8 * d : 0);
             root.addView(row, rowLp);
         }
+
+        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cbLp.topMargin = Math.round(10 * d);
+        root.addView(cbRememberSim, cbLp);
 
         holder[0] = new AlertDialog.Builder(activity)
                 .setView(root)

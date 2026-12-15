@@ -39,6 +39,7 @@ import com.example.iphonecontacts.util.HomeCountryStore;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.KeypadSoundStore;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
+import com.example.iphonecontacts.util.SimSelector;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -198,6 +199,12 @@ public class SettingsActivity extends AppCompatActivity {
         // App language
         IosAnimHelper.applySpringTouch(binding.rowSettingsAppLanguage);
         binding.rowSettingsAppLanguage.setOnClickListener(v -> showAppLanguagePicker());
+
+        // Default SIM
+        binding.rowSettingsDefaultSim.setOnClickListener(v -> {
+            childSettingsLauncher.launch(new Intent(this, DefaultSimActivity.class));
+            IosAnimHelper.applyOpenTransition(this);
+        });
 
         // Default home country
         IosAnimHelper.applySpringTouch(binding.rowSettingsHomeCountry);
@@ -360,6 +367,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
         CallThemeCatalog.CallThemeOption callTheme = CallThemeCatalog.getSavedCallTheme(this);
         binding.tvCurrentCallTheme.setText(callTheme.titleRes);
+        binding.tvCurrentDefaultSim.setText(SimSelector.getDefaultSimLabel(this));
         binding.tvCurrentHomeCountry.setText(HomeCountryStore.get(this).label());
         binding.tvCurrentAppLanguage.setText(AppLanguageStore.getSelectedLabel(this));
         updateThemeUi(ButtonStyleHelper.isDarkThemeActive(this));
