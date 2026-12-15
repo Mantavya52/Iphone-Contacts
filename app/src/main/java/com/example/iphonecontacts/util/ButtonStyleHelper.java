@@ -45,6 +45,8 @@ public final class ButtonStyleHelper {
 
     /** Preference key storing whether Flip to Silence is enabled (boolean). */
     public static final String KEY_FLIP_TO_SILENCE = "flip_to_silence";
+    /** Preference key storing whether pressing power button ends active calls (boolean). */
+    public static final String KEY_POWER_BUTTON_ENDS_CALL = "power_button_ends_call";
     /** Preference keys storing LED Light Display customization inside the single shared prefs file. */
     public static final String KEY_LED_ENABLED = "led_light_enabled";
     public static final String KEY_LED_COLOR_MODE = "led_color_mode";
@@ -305,6 +307,20 @@ public final class ButtonStyleHelper {
         context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit().putBoolean(KEY_FLIP_TO_SILENCE, enabled).commit();
+    }
+
+    /** Returns whether "Press power button to end calls" is enabled (default OFF). */
+    public static boolean isPowerButtonEndsCallEnabled(@NonNull Context context) {
+        return context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_POWER_BUTTON_ENDS_CALL, false);
+    }
+
+    /** Persists the "Press power button to end calls" ON/OFF state. */
+    public static void setPowerButtonEndsCallEnabled(@NonNull Context context, boolean enabled) {
+        context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_POWER_BUTTON_ENDS_CALL, enabled).commit();
     }
 
     /**

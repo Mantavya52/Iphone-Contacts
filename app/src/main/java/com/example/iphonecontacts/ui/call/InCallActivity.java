@@ -14,6 +14,7 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -84,6 +85,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
     private boolean currentSpeakerOn = false;
     private boolean currentOnHold = false;
     private boolean lastUiWasIncoming = false;
+    private boolean consumedVolumeKeyDuringRing = false;
     @Nullable
     private AlertDialog manageCallsDialog;
     @Nullable
@@ -143,6 +145,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
 
     @Override
     protected void onStop() {
+        consumedVolumeKeyDuringRing = false;
         stopIncomingLedBorder();
         if (binding != null) {
             binding.callerButtonsStage.stopAnimation();
@@ -162,6 +165,36 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
             manageCallsDialog.dismiss();
         }
         super.onDestroy();
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int keyCode = event.getKeyCode();
+        boolean isVolumeKey = keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+                || keyCode == KeyEvent.KEYCODE_VOLUME_MUTE;
+        if (isVolumeKey) {
+            boolean ringing = currentCallState == Call.STATE_RINGING
+                    || CallManager.getInstance().hasRingingCall();
+            if (event.getAction() == KeyEvent.ACTION_DOWN && ringing) {
+                if (event.getRepeatCount() == 0) {
+                    CallManager.getInstance().silenceRinger();
+                }
+                consumedVolumeKeyDuringRing = true;
+                return true;
+            }
+            if (event.getAction() == KeyEvent.ACTION_UP && (consumedVolumeKeyDuringRing || ringing)) {
+                consumedVolumeKeyDuringRing = false;
+                return true;
+            }
+        } else if (keyCode == KeyEvent.KEYCODE_POWER
+                && event.getAction() == KeyEvent.ACTION_DOWN
+                && event.getRepeatCount() == 0
+                && (currentCallState == Call.STATE_RINGING
+                || CallManager.getInstance().hasRingingCall())) {
+            CallManager.getInstance().silenceRinger();
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @SuppressWarnings("deprecation")

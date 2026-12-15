@@ -616,6 +616,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void openFavoriteContactPicker() {
+        openContactPicker(FavoriteContactsPickerFragment.PickerMode.FAVORITES);
+    }
+
+    public void openBlockedContactPicker() {
+        openContactPicker(FavoriteContactsPickerFragment.PickerMode.BLOCK);
+    }
+
+    private void openContactPicker(@NonNull FavoriteContactsPickerFragment.PickerMode mode) {
         isFavoritePickerOpen = true;
         isSearchOpen = false;
         updateDefaultDialerBanner();
@@ -638,6 +646,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         if (favoritePickerFragment != null) {
+            favoritePickerFragment.setPickerMode(mode);
             tx.show(favoritePickerFragment);
         }
         tx.commitAllowingStateLoss();

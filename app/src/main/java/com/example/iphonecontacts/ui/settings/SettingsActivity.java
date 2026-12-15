@@ -52,6 +52,7 @@ public class SettingsActivity extends AppCompatActivity {
     private ActivitySettingsBinding binding;
     private boolean isSyncingFlashToggle = false;
     private boolean isSyncingFlipToggle = false;
+    private boolean isSyncingPowerEndCallToggle = false;
 
     private final ActivityResultLauncher<Intent> childSettingsLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -153,6 +154,16 @@ public class SettingsActivity extends AppCompatActivity {
             ButtonStyleHelper.setFlipToSilenceEnabled(this, isChecked);
         });
         binding.rowSettingsFlipToSilence.setOnClickListener(v -> binding.switchFlipToSilence.toggle());
+
+        // Press power button to end calls (SwitchCompat toggle)
+        binding.switchPowerButtonEndsCall.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isSyncingPowerEndCallToggle) {
+                return;
+            }
+            ButtonStyleHelper.setPowerButtonEndsCallEnabled(this, isChecked);
+        });
+        binding.rowSettingsPowerButtonEndsCall.setOnClickListener(
+                v -> binding.switchPowerButtonEndsCall.toggle());
 
         // 5. LED Light Display
         binding.rowSettingsLedLightDisplay.setOnClickListener(v -> {
@@ -358,6 +369,12 @@ public class SettingsActivity extends AppCompatActivity {
             isSyncingFlipToggle = true;
             binding.switchFlipToSilence.setChecked(flipEnabled);
             isSyncingFlipToggle = false;
+        }
+        boolean powerEndCallEnabled = ButtonStyleHelper.isPowerButtonEndsCallEnabled(this);
+        if (binding.switchPowerButtonEndsCall.isChecked() != powerEndCallEnabled) {
+            isSyncingPowerEndCallToggle = true;
+            binding.switchPowerButtonEndsCall.setChecked(powerEndCallEnabled);
+            isSyncingPowerEndCallToggle = false;
         }
     }
 

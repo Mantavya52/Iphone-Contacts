@@ -103,6 +103,7 @@
     <string name="settings_theme">Theme</string>
     <string name="settings_flash_on_call">Flash on Call</string>
     <string name="settings_flip_to_silence">Flip to Silence</string>
+    <string name="settings_power_button_ends_call">Press power button to end calls</string>
     <string name="settings_led_light_display">LED Light Display</string>
     <string name="settings_customize_call">Customize Call</string>
     <string name="settings_keypad_sound">Keypad Sound</string>
@@ -336,6 +337,17 @@
     <string name="no_blocked_numbers">No Blocked Numbers</string>
     <string name="contact_blocked_toast">Contact blocked</string>
     <string name="contact_unblocked_toast">Contact unblocked</string>
+    <string name="add_blocked_number">Add Blocked Number</string>
+    <string name="select_from_contacts">Select Contact</string>
+    <string name="enter_phone_number">Enter Phone Number</string>
+    <string name="block_contacts_title">Block Contacts</string>
+    <string name="block_action">Block</string>
+    <string name="already_blocked">Already Blocked</string>
+    <string name="enter_phone_number_hint">Phone number</string>
+    <string name="block_unknown_number_desc">Enter the phone number you want to block from calling or messaging you.</string>
+    <string name="invalid_phone_number_toast">Enter a valid phone number</string>
+    <string name="already_blocked_toast">Number is already blocked</string>
+    <string name="contacts_blocked_toast">%d contacts blocked</string>
 
 
     <!-- App language -->

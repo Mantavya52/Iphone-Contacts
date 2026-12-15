@@ -4,7 +4,10 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Build;
 import android.telecom.Call;
 import android.telecom.CallAudioState;
@@ -12,6 +15,7 @@ import android.telecom.InCallService;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.ui.call.InCallActivity;
@@ -26,15 +30,33 @@ public class PhoneInCallService extends InCallService {
     private static final String CHANNEL_ID = "incoming_call_channel_silent";
     private static final int NOTIFICATION_ID = 4101;
 
+    private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                CallManager.getInstance().onScreenOff(PhoneInCallService.this);
+            }
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
         CallManager.getInstance().attachService(this);
         ensureNotificationChannel();
+        ContextCompat.registerReceiver(
+                this,
+                screenOffReceiver,
+                new IntentFilter(Intent.ACTION_SCREEN_OFF),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
     public void onDestroy() {
+        try {
+            unregisterReceiver(screenOffReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
         CallManager.getInstance().detachService(this);
         cancelIncomingNotification();
         super.onDestroy();
@@ -73,6 +95,12 @@ public class PhoneInCallService extends InCallService {
     public void onCallAudioStateChanged(CallAudioState audioState) {
         super.onCallAudioStateChanged(audioState);
         CallManager.getInstance().onCallAudioStateChanged(audioState);
+    }
+
+    @Override
+    public void onSilenceRinger() {
+        super.onSilenceRinger();
+        CallManager.getInstance().onSystemSilenceRinger();
     }
 
     private void showIncomingCallNotification(@NonNull Intent fullScreenIntent) {

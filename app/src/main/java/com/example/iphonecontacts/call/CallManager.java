@@ -20,6 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
+import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
@@ -387,6 +388,85 @@ public final class CallManager {
         }
     }
 
+    public boolean hasRingingCall() {
+        if (currentCall != null && currentCall.getState() == Call.STATE_RINGING) {
+            return true;
+        }
+        for (Call call : allCalls) {
+            if (call.getState() == Call.STATE_RINGING) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasOngoingCall() {
+        if (currentCall != null && isOngoingState(currentCall.getState())) {
+            return true;
+        }
+        for (Call call : allCalls) {
+            if (isOngoingState(call.getState())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isOngoingState(int state) {
+        return state == Call.STATE_ACTIVE
+                || state == Call.STATE_DIALING
+                || state == Call.STATE_CONNECTING
+                || state == Call.STATE_HOLDING;
+    }
+
+    /**
+     * Silences the incoming ringtone, vibration, and flash without rejecting the call.
+     */
+    public void silenceRinger() {
+        if (!hasRingingCall()) {
+            return;
+        }
+        if (appContext != null) {
+            try {
+                TelecomManager telecom =
+                        (TelecomManager) appContext.getSystemService(Context.TELECOM_SERVICE);
+                if (telecom != null) {
+                    telecom.silenceRinger();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        silenceLocalRinger();
+    }
+
+    /**
+     * Stops local ringtone, vibration, and flash when Telecom notifies the service to silence.
+     */
+    public void onSystemSilenceRinger() {
+        silenceLocalRinger();
+    }
+
+    /**
+     * Handles screen-off (power button press) during calls: incoming ringing calls are only
+     * silenced without rejecting; ongoing calls are ended only when enabled in settings.
+     */
+    public void onScreenOff(@NonNull Context context) {
+        if (hasRingingCall()) {
+            silenceRinger();
+            return;
+        }
+        if (hasOngoingCall() && ButtonStyleHelper.isPowerButtonEndsCallEnabled(context)) {
+            disconnectCall();
+        }
+    }
+
+    private void silenceLocalRinger() {
+        IncomingRingtonePlayer.getInstance().stop();
+        flashStoppedForCurrentCall = true;
+        FlashCallController.getInstance().stopFlashing();
+        FlipToSilenceController.getInstance().stop();
+    }
+
     public void toggleMute() {
         if (service != null) {
             service.setMuted(!muted);
@@ -577,22 +657,8 @@ public final class CallManager {
     private void syncFlipForState(int state) {
         if (state == Call.STATE_RINGING && incomingCall && !flashStoppedForCurrentCall
                 && appContext != null
-                && com.example.iphonecontacts.util.ButtonStyleHelper.isFlipToSilenceEnabled(appContext)) {
-            FlipToSilenceController.getInstance().start(appContext, () -> {
-                if (appContext != null) {
-                    try {
-                        TelecomManager telecom =
-                                (TelecomManager) appContext.getSystemService(Context.TELECOM_SERVICE);
-                        if (telecom != null) {
-                            telecom.silenceRinger();
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }
-                IncomingRingtonePlayer.getInstance().stop();
-                flashStoppedForCurrentCall = true;
-                FlashCallController.getInstance().stopFlashing();
-            });
+                && ButtonStyleHelper.isFlipToSilenceEnabled(appContext)) {
+            FlipToSilenceController.getInstance().start(appContext, this::silenceRinger);
         } else {
             FlipToSilenceController.getInstance().stop();
         }

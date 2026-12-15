@@ -9,6 +9,7 @@ import android.provider.CallLog;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -145,6 +146,43 @@ public class MainViewModel extends AndroidViewModel {
 
     public LiveData<Set<Long>> getBlockedContactIds() {
         return blockedContactIdsLive;
+    }
+
+    public boolean isNumberAlreadyBlocked(@Nullable String phoneNumber) {
+        return blockedNumbersRepository.isNumberBlocked(phoneNumber);
+    }
+
+    public void blockPhoneNumber(@Nullable String rawPhone) {
+        if (rawPhone == null) {
+            return;
+        }
+        String trimmed = rawPhone.trim();
+        if (TextUtils.isEmpty(trimmed)) {
+            return;
+        }
+        blockedNumbersRepository.blockContact(null, trimmed);
+        refreshBlockedState();
+    }
+
+    public void blockContacts(@Nullable List<Long> contactIds) {
+        if (contactIds == null || contactIds.isEmpty()) {
+            return;
+        }
+        List<Contact> allContacts = allContactsLive.getValue();
+        if (allContacts == null || allContacts.isEmpty()) {
+            return;
+        }
+        Set<Long> targetIds = new HashSet<>(contactIds);
+        boolean blockedAny = false;
+        for (Contact c : allContacts) {
+            if (c != null && targetIds.contains(c.id)) {
+                blockedNumbersRepository.blockContact(c, null);
+                blockedAny = true;
+            }
+        }
+        if (blockedAny) {
+            refreshBlockedState();
+        }
     }
 
     public void refreshBlockedState() {

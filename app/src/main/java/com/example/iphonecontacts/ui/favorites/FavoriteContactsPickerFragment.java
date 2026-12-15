@@ -9,15 +9,18 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.databinding.FragmentFavoritePickerBinding;
 import com.example.iphonecontacts.ui.contacts.AlphabetIndexView;
 import com.example.iphonecontacts.ui.main.MainActivity;
@@ -36,10 +39,16 @@ import java.util.Set;
  */
 public class FavoriteContactsPickerFragment extends Fragment {
 
+    public enum PickerMode {
+        FAVORITES,
+        BLOCK
+    }
+
     private FragmentFavoritePickerBinding binding;
     private MainViewModel viewModel;
     private FavoriteContactsPickerAdapter adapter;
     private LinearLayoutManager layoutManager;
+    private PickerMode pickerMode = PickerMode.FAVORITES;
 
     @Nullable
     @Override
@@ -99,7 +108,17 @@ public class FavoriteContactsPickerFragment extends Fragment {
         binding.btnPickerAdd.setOnClickListener(v -> {
             List<Long> selected = adapter.getSelectedIds();
             if (!selected.isEmpty()) {
-                viewModel.addFavorites(selected);
+                if (pickerMode == PickerMode.BLOCK) {
+                    viewModel.blockContacts(selected);
+                    if (getContext() != null) {
+                        String msg = selected.size() == 1
+                                ? getString(R.string.contact_blocked_toast)
+                                : getString(R.string.contacts_blocked_toast, selected.size());
+                        Toast.makeText(getContext(), msg, Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    viewModel.addFavorites(selected);
+                }
             }
             closePicker();
         });
@@ -141,17 +160,50 @@ public class FavoriteContactsPickerFragment extends Fragment {
         });
 
         viewModel.getAllContacts().observe(getViewLifecycleOwner(), contacts -> renderContacts());
-        viewModel.getAllFavorites().observe(getViewLifecycleOwner(), favs -> renderContacts());
+        viewModel.getAllFavorites().observe(getViewLifecycleOwner(), favs -> {
+            if (pickerMode == PickerMode.FAVORITES) {
+                renderContacts();
+            }
+        });
+        viewModel.getBlockedMatchKeys().observe(getViewLifecycleOwner(), keys -> {
+            if (pickerMode == PickerMode.BLOCK) {
+                renderContacts();
+            }
+        });
+        viewModel.getBlockedContactIds().observe(getViewLifecycleOwner(), ids -> {
+            if (pickerMode == PickerMode.BLOCK) {
+                renderContacts();
+            }
+        });
+        syncPickerModeUi();
+    }
+
+    public void setPickerMode(@NonNull PickerMode mode) {
+        this.pickerMode = mode;
+        syncPickerModeUi();
     }
 
     public void onPickerActivated() {
         if (binding == null) {
             return;
         }
+        syncPickerModeUi();
         binding.etPickerSearch.setText("");
         adapter.clearSelection();
         renderContacts();
         binding.rvPickerContacts.scrollToPosition(0);
+    }
+
+    private void syncPickerModeUi() {
+        if (binding == null) {
+            return;
+        }
+        boolean isBlockMode = pickerMode == PickerMode.BLOCK;
+        binding.tvPickerTitle.setText(isBlockMode ? R.string.block_contacts_title : R.string.contacts_title);
+        binding.btnPickerAdd.setTextColor(ContextCompat.getColor(
+                requireContext(), isBlockMode ? R.color.ios_red : R.color.ios_blue));
+        int count = adapter != null ? adapter.getSelectedIds().size() : 0;
+        updateAddButtonState(count);
     }
 
     private void updateAddButtonState(int selectedCount) {
@@ -161,7 +213,10 @@ public class FavoriteContactsPickerFragment extends Fragment {
         boolean enabled = selectedCount > 0;
         binding.btnPickerAdd.setEnabled(enabled);
         binding.btnPickerAdd.setAlpha(enabled ? 1f : 0.45f);
-        binding.btnPickerAdd.setText(enabled ? getString(R.string.add) + " (" + selectedCount + ")" : getString(R.string.add));
+        String actionLabel = getString(pickerMode == PickerMode.BLOCK
+                ? R.string.block_action
+                : R.string.add);
+        binding.btnPickerAdd.setText(enabled ? actionLabel + " (" + selectedCount + ")" : actionLabel);
     }
 
     private void renderContacts() {
@@ -169,12 +224,28 @@ public class FavoriteContactsPickerFragment extends Fragment {
             return;
         }
         List<Contact> allContacts = viewModel.getAllContacts().getValue();
-        List<Contact> currentFavs = viewModel.getAllFavorites().getValue();
+        boolean isBlockMode = pickerMode == PickerMode.BLOCK;
 
-        Set<Long> favIds = new HashSet<>();
-        if (currentFavs != null) {
-            for (Contact f : currentFavs) {
-                favIds.add(f.id);
+        Set<Long> disabledIds = new HashSet<>();
+        int disabledSubtitleResId;
+        if (isBlockMode) {
+            disabledSubtitleResId = R.string.already_blocked;
+            Set<String> blockedKeys = viewModel.getBlockedMatchKeys().getValue();
+            Set<Long> blockedIds = viewModel.getBlockedContactIds().getValue();
+            if (allContacts != null) {
+                for (Contact c : allContacts) {
+                    if (BlockedNumbersRepository.isContactInBlockedSets(c, blockedKeys, blockedIds)) {
+                        disabledIds.add(c.id);
+                    }
+                }
+            }
+        } else {
+            disabledSubtitleResId = R.string.already_in_favourites;
+            List<Contact> currentFavs = viewModel.getAllFavorites().getValue();
+            if (currentFavs != null) {
+                for (Contact f : currentFavs) {
+                    disabledIds.add(f.id);
+                }
             }
         }
 
@@ -208,7 +279,7 @@ public class FavoriteContactsPickerFragment extends Fragment {
             }
         }
 
-        adapter.submitData(filtered, favIds);
+        adapter.submitData(filtered, disabledIds, disabledSubtitleResId);
         binding.tvPickerEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
     }
 

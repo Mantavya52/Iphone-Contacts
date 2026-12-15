@@ -6,6 +6,7 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.transition.ChangeBounds;
@@ -15,9 +16,15 @@ import android.transition.TransitionSet;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -72,6 +79,7 @@ public class CallsFragment extends Fragment {
     private boolean isRemindPopoverVisible = false;
     private boolean isEditPopoverVisible = false;
     private boolean isClearAllPopoverVisible = false;
+    private boolean isAddBlockPopoverVisible = false;
     private boolean pendingResetHeaderScroll = false;
     private LiquidGlassHelper.GlassButtonTintController filterButtonTintController;
     private LiquidGlassHelper.GlassButtonTintController settingsButtonTintController;
@@ -81,6 +89,8 @@ public class CallsFragment extends Fragment {
     private OnBackPressedCallback remindBackCallback;
     private LiquidMorphPopoverHelper editPopoverMorphHelper;
     private LiquidMorphPopoverHelper clearAllPopoverMorphHelper;
+    private LiquidMorphPopoverHelper addBlockMorphHelper;
+    private OnBackPressedCallback addBlockBackCallback;
     private OnBackPressedCallback unifiedEditBackCallback;
     @Nullable
     private CallLogItem activeRemindItem;
@@ -133,6 +143,7 @@ public class CallsFragment extends Fragment {
         IosAnimHelper.applySpringTouch(binding.btnCallsClearAll);
         IosAnimHelper.applySpringTouch(binding.btnSelectDelete);
         IosAnimHelper.applySpringTouch(binding.btnConfirmClearAllRecents);
+        IosAnimHelper.applySpringTouch(binding.btnAddBlockedNumber);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -144,6 +155,26 @@ public class CallsFragment extends Fragment {
                 if (lp.bottomMargin != bottomMargin) {
                     lp.bottomMargin = bottomMargin;
                     binding.btnSelectDelete.setLayoutParams(lp);
+                }
+
+                float density = getResources().getDisplayMetrics().density;
+                int fabBottomMargin = getResources().getDimensionPixelSize(R.dimen.ios_bottom_dock_height)
+                        + getResources().getDimensionPixelSize(R.dimen.ios_bottom_dock_bottom_padding)
+                        + Math.round(14f * density)
+                        + sys.bottom;
+                ViewGroup.MarginLayoutParams fabLp =
+                        (ViewGroup.MarginLayoutParams) binding.btnAddBlockedNumber.getLayoutParams();
+                if (fabLp.bottomMargin != fabBottomMargin) {
+                    fabLp.bottomMargin = fabBottomMargin;
+                    binding.btnAddBlockedNumber.setLayoutParams(fabLp);
+                }
+
+                int popoverBottomMargin = fabBottomMargin + Math.round(66f * density);
+                ViewGroup.MarginLayoutParams popLp =
+                        (ViewGroup.MarginLayoutParams) binding.addBlockPopoverCard.getLayoutParams();
+                if (popLp.bottomMargin != popoverBottomMargin) {
+                    popLp.bottomMargin = popoverBottomMargin;
+                    binding.addBlockPopoverCard.setLayoutParams(popLp);
                 }
             }
             return insets;
@@ -431,6 +462,9 @@ public class CallsFragment extends Fragment {
             syncHeaderSpacing();
         });
 
+        setupUnifiedEditPopovers();
+        setupAddBlockPopover();
+
         binding.btnEditCalls.setOnClickListener(v -> {
             boolean unified = viewModel.getCallLayoutMode().getValue() == MainViewModel.CallLayoutMode.UNIFIED;
             if (unified) {
@@ -446,6 +480,7 @@ public class CallsFragment extends Fragment {
             }
             binding.btnEditCalls.setText(isEditMode ? R.string.done : R.string.edit);
             adapter.setEditMode(isEditMode);
+            updateAddBlockedButtonVisibility();
         });
 
         binding.btnCallsEditDone.setOnClickListener(v -> exitUnifiedEditModes(true));
@@ -630,6 +665,7 @@ public class CallsFragment extends Fragment {
 
             updateSegmentIndicator(filter, true);
             updateEmptyState();
+            updateAddBlockedButtonVisibility();
         });
     }
 
@@ -935,6 +971,7 @@ public class CallsFragment extends Fragment {
         if (getActivity() instanceof MainActivity) {
             ((MainActivity) getActivity()).setBottomDockHidden(isSelect);
         }
+        updateAddBlockedButtonVisibility();
         syncUnifiedBackCallbackState();
     }
 
@@ -965,6 +1002,7 @@ public class CallsFragment extends Fragment {
         if (wasSelect && animateBottomDock && getActivity() instanceof MainActivity) {
             ((MainActivity) getActivity()).setBottomDockHidden(false);
         }
+        updateAddBlockedButtonVisibility();
         syncUnifiedBackCallbackState();
     }
 
@@ -1289,6 +1327,239 @@ public class CallsFragment extends Fragment {
                 Toast.LENGTH_SHORT).show();
     }
 
+    private void setupAddBlockPopover() {
+        addBlockBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isVisible() && !isHidden() && isAddBlockPopoverVisible) {
+                    hideAddBlockPopover();
+                } else {
+                    setEnabled(false);
+                }
+            }
+        };
+
+        addBlockMorphHelper = LiquidMorphPopoverHelper.attach(
+                binding.addBlockPopoverScrim,
+                binding.addBlockPopoverCard,
+                binding.btnAddBlockedNumber);
+        addBlockMorphHelper.setBackdropSource(binding.callsContentContainer);
+        addBlockMorphHelper.setCardCornerRadiusDp(26f);
+        addBlockMorphHelper.setCustomAnchorColors(
+                ContextCompat.getColor(requireContext(), R.color.glass_blue_top),
+                ContextCompat.getColor(requireContext(), R.color.glass_blue_bottom),
+                ContextCompat.getColor(requireContext(), R.color.glass_blue_rim),
+                ContextCompat.getColor(requireContext(), R.color.glass_rim_mid),
+                ContextCompat.getColor(requireContext(), R.color.glass_blue_rim));
+        addBlockMorphHelper.setMorphListener(new LiquidMorphPopoverHelper.MorphListener() {
+            @Override
+            public void onCloseEnd() {
+                isAddBlockPopoverVisible = false;
+                if (addBlockBackCallback != null) {
+                    addBlockBackCallback.setEnabled(false);
+                }
+                if (swipeController != null) {
+                    swipeController.setEnabled(
+                            !isEditMode && unifiedEditMode == UnifiedEditMode.NONE);
+                }
+            }
+        });
+
+        binding.btnAddBlockedNumber.setOnClickListener(v -> toggleAddBlockPopover());
+        binding.addBlockPopoverScrim.setOnClickListener(v -> hideAddBlockPopover());
+        binding.optBlockSelectContact.setOnClickListener(v -> {
+            hideAddBlockPopover();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).openBlockedContactPicker();
+            }
+        });
+        binding.optBlockEnterNumber.setOnClickListener(v -> {
+            hideAddBlockPopover();
+            showBlockUnknownNumberDialog();
+        });
+    }
+
+    private void toggleAddBlockPopover() {
+        if (isAddBlockPopoverVisible) {
+            hideAddBlockPopover();
+        } else {
+            showAddBlockPopover();
+        }
+    }
+
+    private void showAddBlockPopover() {
+        if (binding == null || addBlockMorphHelper == null
+                || binding.btnAddBlockedNumber.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        if (isPopoverVisible) {
+            hidePopover();
+        }
+        if (isRemindPopoverVisible) {
+            hideRemindPopover();
+        }
+        if (isEditPopoverVisible) {
+            hideEditPopover();
+        }
+        if (contextMenuController != null && contextMenuController.isShowing()) {
+            contextMenuController.dismiss();
+        }
+        if (swipeController != null) {
+            swipeController.closeOpenRow(true);
+            swipeController.setEnabled(false);
+        }
+        isAddBlockPopoverVisible = true;
+        if (addBlockBackCallback != null) {
+            addBlockBackCallback.remove();
+            requireActivity().getOnBackPressedDispatcher().addCallback(
+                    getViewLifecycleOwner(), addBlockBackCallback);
+            addBlockBackCallback.setEnabled(true);
+        }
+        addBlockMorphHelper.show();
+    }
+
+    private void hideAddBlockPopover() {
+        if (!isAddBlockPopoverVisible
+                && (addBlockMorphHelper == null || !addBlockMorphHelper.isShowingOrOpening())) {
+            return;
+        }
+        isAddBlockPopoverVisible = false;
+        if (addBlockBackCallback != null) {
+            addBlockBackCallback.setEnabled(false);
+        }
+        if (addBlockMorphHelper != null) {
+            addBlockMorphHelper.dismiss();
+        }
+    }
+
+    private void hideAddBlockPopoverImmediate() {
+        isAddBlockPopoverVisible = false;
+        if (addBlockBackCallback != null) {
+            addBlockBackCallback.setEnabled(false);
+        }
+        if (addBlockMorphHelper != null) {
+            addBlockMorphHelper.dismissImmediate();
+        }
+    }
+
+    private void updateAddBlockedButtonVisibility() {
+        if (binding == null || viewModel == null) {
+            return;
+        }
+        boolean shouldShow = viewModel.getCallFilterType().getValue() == MainViewModel.CallFilterType.BLOCKED
+                && unifiedEditMode != UnifiedEditMode.SELECT
+                && !isEditMode;
+        if (!shouldShow) {
+            hideAddBlockPopoverImmediate();
+            binding.btnAddBlockedNumber.animate().cancel();
+            binding.btnAddBlockedNumber.setVisibility(View.GONE);
+            return;
+        }
+        if (binding.btnAddBlockedNumber.getVisibility() != View.VISIBLE) {
+            binding.btnAddBlockedNumber.animate().cancel();
+            binding.btnAddBlockedNumber.setAlpha(0f);
+            binding.btnAddBlockedNumber.setScaleX(0.84f);
+            binding.btnAddBlockedNumber.setScaleY(0.84f);
+            binding.btnAddBlockedNumber.setVisibility(View.VISIBLE);
+            binding.btnAddBlockedNumber.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(200)
+                    .setInterpolator(new OvershootInterpolator(1.05f))
+                    .start();
+        }
+    }
+
+    private void showBlockUnknownNumberDialog() {
+        if (!isAdded()) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int horizPad = Math.round(20f * density);
+        int topPad = Math.round(8f * density);
+
+        LinearLayout container = new LinearLayout(requireContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(horizPad, topPad, horizPad, 0);
+
+        TextView subtitle = new TextView(requireContext());
+        subtitle.setText(R.string.block_unknown_number_desc);
+        subtitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.ios_text_secondary));
+        subtitle.setTextSize(14f);
+        container.addView(subtitle);
+
+        EditText input = new EditText(requireContext());
+        input.setHint(R.string.enter_phone_number_hint);
+        input.setInputType(InputType.TYPE_CLASS_PHONE);
+        input.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        input.setSingleLine(true);
+        input.setBackgroundResource(R.drawable.bg_glass_search_pill);
+        input.setTextColor(ContextCompat.getColor(requireContext(), R.color.ios_text_primary));
+        input.setHintTextColor(ContextCompat.getColor(requireContext(), R.color.ios_text_secondary));
+        int inputPadH = Math.round(16f * density);
+        input.setPadding(inputPadH, 0, inputPadH, 0);
+
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(46f * density));
+        inputLp.topMargin = Math.round(14f * density);
+        container.addView(input, inputLp);
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.enter_phone_number)
+                .setView(container)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.block_action, null)
+                .create();
+
+        LiquidGlassHelper.showGlassDialog(dialog);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        }
+
+        Runnable submitAction = () -> {
+            String rawNumber = input.getText() == null ? "" : input.getText().toString().trim();
+            String digits = PhoneFormatUtils.normalizeDigits(rawNumber);
+            if (TextUtils.isEmpty(digits)) {
+                Toast.makeText(
+                        requireContext(),
+                        R.string.invalid_phone_number_toast,
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (viewModel != null && viewModel.isNumberAlreadyBlocked(rawNumber)) {
+                dialog.dismiss();
+                Toast.makeText(
+                        requireContext(),
+                        R.string.already_blocked_toast,
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (viewModel != null) {
+                viewModel.blockPhoneNumber(rawNumber);
+            }
+            dialog.dismiss();
+            Toast.makeText(
+                    requireContext(),
+                    R.string.contact_blocked_toast,
+                    Toast.LENGTH_SHORT).show();
+        };
+
+        Button blockBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (blockBtn != null) {
+            blockBtn.setTextColor(ContextCompat.getColor(requireContext(), R.color.ios_red));
+            blockBtn.setOnClickListener(v -> submitAction.run());
+        }
+        input.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                submitAction.run();
+                return true;
+            }
+            return false;
+        });
+        input.requestFocus();
+    }
+
     private void showManageFilteringDialog() {
         String[] options = {
                 "Silence Unknown Callers",
@@ -1312,6 +1583,7 @@ public class CallsFragment extends Fragment {
             isRemindPopoverVisible = false;
             hideEditPopoverImmediate();
             hideClearAllPopoverImmediate();
+            hideAddBlockPopoverImmediate();
             if (unifiedEditMode == UnifiedEditMode.SELECT) {
                 exitUnifiedEditModes(false);
             }
@@ -1359,6 +1631,15 @@ public class CallsFragment extends Fragment {
         if (clearAllPopoverMorphHelper != null) {
             clearAllPopoverMorphHelper.release();
             clearAllPopoverMorphHelper = null;
+        }
+        if (addBlockBackCallback != null) {
+            addBlockBackCallback.setEnabled(false);
+            addBlockBackCallback.remove();
+            addBlockBackCallback = null;
+        }
+        if (addBlockMorphHelper != null) {
+            addBlockMorphHelper.release();
+            addBlockMorphHelper = null;
         }
         if (remindBackCallback != null) {
             remindBackCallback.setEnabled(false);

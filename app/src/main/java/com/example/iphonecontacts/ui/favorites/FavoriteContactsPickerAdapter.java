@@ -51,19 +51,27 @@ public class FavoriteContactsPickerAdapter extends RecyclerView.Adapter<Recycler
 
     private final List<RowItem> rows = new ArrayList<>();
     private final Map<String, Integer> sectionPositions = new HashMap<>();
-    private final Set<Long> existingFavoriteIds = new HashSet<>();
+    private final Set<Long> disabledContactIds = new HashSet<>();
     private final Set<Long> selectedIds = new HashSet<>();
     private final OnSelectionChangedListener listener;
+    private int disabledSubtitleResId = R.string.already_in_favourites;
 
     public FavoriteContactsPickerAdapter(OnSelectionChangedListener listener) {
         this.listener = listener;
     }
 
     public void submitData(List<Contact> contacts, Set<Long> existingFavIds) {
-        existingFavoriteIds.clear();
-        if (existingFavIds != null) {
-            existingFavoriteIds.addAll(existingFavIds);
+        submitData(contacts, existingFavIds, R.string.already_in_favourites);
+    }
+
+    public void submitData(List<Contact> contacts, Set<Long> disabledIds, int disabledSubtitleResId) {
+        disabledContactIds.clear();
+        if (disabledIds != null) {
+            disabledContactIds.addAll(disabledIds);
         }
+        this.disabledSubtitleResId = disabledSubtitleResId != 0
+                ? disabledSubtitleResId
+                : R.string.already_in_favourites;
         rows.clear();
         sectionPositions.clear();
 
@@ -130,11 +138,11 @@ public class FavoriteContactsPickerAdapter extends RecyclerView.Adapter<Recycler
         String phone = PhoneFormatUtils.formatPhoneDisplay(c.getPrimaryPhone());
         ch.binding.tvPickerName.setText(TextUtils.isEmpty(c.displayName) ? phone : c.displayName);
 
-        boolean alreadyFav = existingFavoriteIds.contains(c.id);
+        boolean alreadyAdded = disabledContactIds.contains(c.id);
         boolean isSelected = selectedIds.contains(c.id);
 
-        if (alreadyFav) {
-            ch.binding.tvPickerSubtitle.setText(R.string.already_in_favourites);
+        if (alreadyAdded) {
+            ch.binding.tvPickerSubtitle.setText(disabledSubtitleResId);
         } else {
             ch.binding.tvPickerSubtitle.setText(phone);
         }
@@ -151,7 +159,7 @@ public class FavoriteContactsPickerAdapter extends RecyclerView.Adapter<Recycler
             ch.binding.ivPickerPhoto.setVisibility(View.GONE);
         }
 
-        if (alreadyFav) {
+        if (alreadyAdded) {
             ch.binding.pickerRowContent.setAlpha(0.5f);
             ch.binding.pickerRadio.setBackgroundResource(R.drawable.bg_radio_selected);
             ch.binding.ivPickerCheck.setVisibility(View.VISIBLE);
@@ -165,7 +173,7 @@ public class FavoriteContactsPickerAdapter extends RecyclerView.Adapter<Recycler
         ch.binding.pickerDividerInset.setVisibility(item.isLastInSection ? View.INVISIBLE : View.VISIBLE);
 
         ch.binding.getRoot().setOnClickListener(v -> {
-            if (alreadyFav) {
+            if (alreadyAdded) {
                 return;
             }
             if (selectedIds.contains(c.id)) {
