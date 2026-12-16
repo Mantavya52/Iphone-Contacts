@@ -386,6 +386,13 @@
     <string name="add_to_favorites">Add to Favorites</string>
     <string name="remove_from_favorites">Remove from Favorites</string>
     <string name="already_in_favourites">Already in Favourites</string>
+    <string name="choose_numbers_for_favorites">Select Numbers for Favourites</string>
+    <string name="manage_favorite_numbers">Manage Favourite Numbers</string>
+    <string name="remove_all">Remove All</string>
+    <string name="in_favourites_suffix">%1$s (In Favourites)</string>
+    <string name="n_of_m_in_favourites">%1$d of %2$d in Favourites</string>
+    <string name="n_numbers_selected">%1$d selected</string>
+    <string name="n_numbers_available">%1$d numbers</string>
     <string name="section_name_work">NAME &amp; WORK</string>
     <string name="section_phone">PHONE</string>
     <string name="section_email">EMAIL</string>

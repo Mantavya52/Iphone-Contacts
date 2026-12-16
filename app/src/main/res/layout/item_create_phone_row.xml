@@ -39,7 +39,7 @@
             android:focusable="true"
             android:gravity="center_vertical"
             android:maxLines="1"
-            android:minWidth="68dp"
+            android:minWidth="60dp"
             android:paddingEnd="8dp"
             android:text="@string/label_mobile"
             android:textColor="@color/ios_blue"
@@ -58,6 +58,22 @@
             android:textColor="@color/ios_text_primary"
             android:textColorHint="@color/ios_text_secondary"
             android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tv_default_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_default_badge"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:text="@string/default_badge"
+            android:textColor="@color/white"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <RadioButton
             android:id="@+id/rb_default_phone"

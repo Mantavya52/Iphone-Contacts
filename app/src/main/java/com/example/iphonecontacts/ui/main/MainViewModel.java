@@ -22,6 +22,7 @@ import com.example.iphonecontacts.data.model.FavoriteContact;
 import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.data.repository.CallLogRepository;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
+import com.example.iphonecontacts.data.repository.FavoritesRepository;
 import com.example.iphonecontacts.util.CallReminderHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
@@ -74,6 +75,7 @@ public class MainViewModel extends AndroidViewModel {
     private final ContactsRepository contactsRepository;
     private final CallLogRepository callLogRepository;
     private final BlockedNumbersRepository blockedNumbersRepository;
+    private final FavoritesRepository favoritesRepository;
     private final SharedPreferences prefs;
 
     private final MutableLiveData<List<Contact>> allContactsLive = new MutableLiveData<>(Collections.emptyList());
@@ -83,7 +85,7 @@ public class MainViewModel extends AndroidViewModel {
     private final MutableLiveData<List<CallLogItem>> filteredCallsLive = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<CallReminder>> activeRemindersLive = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<FavoriteContact>> favoritesGridLive = new MutableLiveData<>(Collections.emptyList());
-    private final MutableLiveData<List<Contact>> allFavoritesLive = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<List<FavoriteContact>> allFavoritesLive = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<Set<String>> blockedMatchKeysLive = new MutableLiveData<>(Collections.emptySet());
     private final MutableLiveData<Set<Long>> blockedContactIdsLive = new MutableLiveData<>(Collections.emptySet());
 
@@ -96,13 +98,13 @@ public class MainViewModel extends AndroidViewModel {
 
     private List<CallLogItem> allCallsCache = new ArrayList<>();
     private Map<String, Contact> phoneLookupCache = new HashMap<>();
-    private final Set<Long> dismissedAutoFavorites = new HashSet<>();
 
     public MainViewModel(@NonNull Application application) {
         super(application);
         this.contactsRepository = new ContactsRepository(application);
         this.callLogRepository = new CallLogRepository(application);
         this.blockedNumbersRepository = BlockedNumbersRepository.getInstance(application);
+        this.favoritesRepository = FavoritesRepository.getInstance(application);
         this.prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String savedMode = prefs.getString(KEY_CALL_LAYOUT_MODE, CallLayoutMode.CLASSIC.name());
         CallLayoutMode initialMode = CallLayoutMode.UNIFIED.name().equals(savedMode)
@@ -136,7 +138,7 @@ public class MainViewModel extends AndroidViewModel {
         return favoritesGridLive;
     }
 
-    public LiveData<List<Contact>> getAllFavorites() {
+    public LiveData<List<FavoriteContact>> getAllFavorites() {
         return allFavoritesLive;
     }
 
@@ -319,37 +321,52 @@ public class MainViewModel extends AndroidViewModel {
         applyCallFilterPost();
     }
 
-    public void setContactStarred(long contactId, boolean starred) {
-        if (starred) {
-            dismissedAutoFavorites.remove(contactId);
-        }
-        contactsRepository.setContactStarred(contactId, starred, this::refreshAllData);
+    public boolean isFavoriteNumber(long contactId, @Nullable String phoneNumber) {
+        return favoritesRepository.isFavoriteNumber(contactId, phoneNumber);
     }
 
-    public void addFavorites(List<Long> contactIds) {
-        if (contactIds == null || contactIds.isEmpty()) {
+    public void addFavoriteNumbers(Map<Long, List<Contact.PhoneEntry>> selectionsByContact) {
+        if (selectionsByContact == null || selectionsByContact.isEmpty()) {
             return;
         }
-        for (Long id : contactIds) {
-            if (id != null && id > 0) {
-                dismissedAutoFavorites.remove(id);
+        List<Long> contactIdsToStar = new ArrayList<>();
+        for (Map.Entry<Long, List<Contact.PhoneEntry>> entry : selectionsByContact.entrySet()) {
+            Long contactId = entry.getKey();
+            List<Contact.PhoneEntry> numbers = entry.getValue();
+            if (contactId == null || contactId <= 0 || numbers == null || numbers.isEmpty()) {
+                continue;
             }
+            favoritesRepository.addFavoriteNumbers(contactId, numbers);
+            contactIdsToStar.add(contactId);
         }
-        contactsRepository.setContactsStarred(contactIds, true, this::refreshAllData);
+        if (contactIdsToStar.isEmpty()) {
+            return;
+        }
+        refreshFavoritesFromCurrentContacts();
+        contactsRepository.setContactsStarred(contactIdsToStar, true, null);
     }
 
-    public void removeFavorite(Contact contact) {
-        if (contact == null || contact.id <= 0) {
+    public void removeFavorite(@Nullable FavoriteContact fav) {
+        if (fav == null || fav.contact == null || fav.contact.id <= 0) {
             return;
         }
-        dismissedAutoFavorites.add(contact.id);
-        if (contact.starred) {
-            contactsRepository.setContactStarred(contact.id, false, this::refreshAllData);
-        } else {
-            List<Contact> currentContacts = allContactsLive.getValue();
-            if (currentContacts != null) {
-                buildFavorites(currentContacts);
-            }
+        long contactId = fav.contact.id;
+        boolean hasRemaining = favoritesRepository.removeFavoriteNumber(contactId, fav.phoneNumber);
+        refreshFavoritesFromCurrentContacts();
+        if (!hasRemaining) {
+            contactsRepository.setContactStarred(contactId, false, null);
+        }
+    }
+
+    public void moveFavorite(int fromPosition, int toPosition) {
+        favoritesRepository.moveEntry(fromPosition, toPosition);
+        refreshFavoritesFromCurrentContacts();
+    }
+
+    private void refreshFavoritesFromCurrentContacts() {
+        List<Contact> current = allContactsLive.getValue();
+        if (current != null) {
+            buildFavorites(current);
         }
     }
 
@@ -797,79 +814,30 @@ public class MainViewModel extends AndroidViewModel {
     }
 
     private void buildFavorites(List<Contact> contacts) {
-        List<Contact> starred = new ArrayList<>();
-        List<Contact> frequent = new ArrayList<>();
-        for (Contact c : contacts) {
-            if (TextUtils.isEmpty(c.getPrimaryPhone())) {
-                continue;
-            }
-            if (c.starred) {
-                starred.add(c);
-            } else if (c.timesContacted > 0 && !dismissedAutoFavorites.contains(c.id)) {
-                frequent.add(c);
-            }
-        }
-        Collections.sort(frequent, new Comparator<Contact>() {
-            @Override
-            public int compare(Contact a, Contact b) {
-                return Integer.compare(b.timesContacted, a.timesContacted);
-            }
-        });
-
-        List<Contact> combined = new ArrayList<>(starred);
-        Set<Long> seen = new HashSet<>();
-        for (Contact c : starred) {
-            seen.add(c.id);
-        }
-        for (Contact c : frequent) {
-            if (!seen.contains(c.id)) {
-                combined.add(c);
-                seen.add(c.id);
-            }
-        }
-        // If user has fewer than 8 starred/frequent, top up with contacts that have photos or numbers
-        if (combined.size() < 8) {
-            for (Contact c : contacts) {
-                if (!seen.contains(c.id) && !dismissedAutoFavorites.contains(c.id)
-                        && !TextUtils.isEmpty(c.getPrimaryPhone()) && !TextUtils.isEmpty(c.photoUri)) {
-                    combined.add(c);
-                    seen.add(c.id);
-                }
-                if (combined.size() >= 12) {
-                    break;
-                }
-            }
-        }
-        if (combined.size() < 8) {
-            for (Contact c : contacts) {
-                if (!seen.contains(c.id) && !dismissedAutoFavorites.contains(c.id)
-                        && !TextUtils.isEmpty(c.getPrimaryPhone())) {
-                    combined.add(c);
-                    seen.add(c.id);
-                }
-                if (combined.size() >= 12) {
-                    break;
-                }
-            }
-        }
-
-        allFavoritesLive.postValue(combined);
-
+        List<FavoriteContact> resolved = favoritesRepository.syncAndBuildFavoriteContacts(contacts);
         List<FavoriteContact> grid = new ArrayList<>();
-        if (combined.size() <= 7) {
-            for (Contact c : combined) {
-                grid.add(new FavoriteContact(c));
-            }
+        if (resolved.size() <= 7) {
+            grid.addAll(resolved);
         } else {
             for (int i = 0; i < 7; i++) {
-                grid.add(new FavoriteContact(combined.get(i)));
+                grid.add(resolved.get(i));
             }
             List<Contact> collage = new ArrayList<>();
-            for (int i = 7; i < Math.min(combined.size(), 11); i++) {
-                collage.add(combined.get(i));
+            for (int i = 7; i < Math.min(resolved.size(), 11); i++) {
+                FavoriteContact item = resolved.get(i);
+                if (item.contact != null) {
+                    collage.add(item.contact);
+                }
             }
             grid.add(new FavoriteContact(collage));
         }
-        favoritesGridLive.postValue(grid);
+
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            allFavoritesLive.setValue(resolved);
+            favoritesGridLive.setValue(grid);
+        } else {
+            allFavoritesLive.postValue(resolved);
+            favoritesGridLive.postValue(grid);
+        }
     }
 }

@@ -30,10 +30,10 @@ import java.util.List;
 public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdapter.ViewHolder> {
 
     public interface OnFavoriteClickListener {
-        void onFavoriteCall(Contact contact);
-        void onFavoriteOpenDetail(Contact contact);
+        void onFavoriteCall(FavoriteContact favorite);
+        void onFavoriteOpenDetail(FavoriteContact favorite);
         void onShowAllClicked(View anchorView);
-        void onFavoriteRemove(Contact contact);
+        void onFavoriteRemove(FavoriteContact favorite);
     }
 
     private final List<FavoriteContact> items = new ArrayList<>();
@@ -117,7 +117,16 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
             holder.binding.containerSingleFav.setVisibility(View.VISIBLE);
             holder.binding.containerShowAllCollage.setVisibility(View.GONE);
             holder.binding.ivFavCallIcon.setVisibility(View.VISIBLE);
-            holder.binding.tvFavName.setText(c.displayName);
+            int sameContactCount = 0;
+            for (FavoriteContact item : items) {
+                if (!item.isShowAllTile && item.contact != null && item.contact.id == c.id) {
+                    sameContactCount++;
+                }
+            }
+            String tileTitle = TextUtils.isEmpty(c.displayName)
+                    ? fav.phoneNumber
+                    : (sameContactCount > 1 ? c.displayName + " (" + fav.phoneLabel + ")" : c.displayName);
+            holder.binding.tvFavName.setText(tileTitle);
             holder.binding.tvFavInitials.setText(c.getInitials());
 
             if (!TextUtils.isEmpty(c.photoUri)) {
@@ -138,7 +147,7 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
                 IosAnimHelper.applySpringTouch(holder.binding.btnFavRemoveTile);
                 holder.binding.btnFavRemoveTile.setOnClickListener(v -> {
                     if (listener != null) {
-                        listener.onFavoriteRemove(c);
+                        listener.onFavoriteRemove(fav);
                     }
                 });
                 startJiggle(holder, position);
@@ -150,12 +159,12 @@ public class FavoritesGridAdapter extends RecyclerView.Adapter<FavoritesGridAdap
 
             holder.binding.getRoot().setOnClickListener(v -> {
                 if (!editFavoritesMode && listener != null) {
-                    listener.onFavoriteCall(c);
+                    listener.onFavoriteCall(fav);
                 }
             });
             holder.binding.getRoot().setOnLongClickListener(v -> {
                 if (!editFavoritesMode && listener != null) {
-                    listener.onFavoriteOpenDetail(c);
+                    listener.onFavoriteOpenDetail(fav);
                     return true;
                 }
                 return false;

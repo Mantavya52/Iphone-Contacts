@@ -55,6 +55,7 @@ import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.data.repository.CallLogRepository;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
+import com.example.iphonecontacts.data.repository.FavoritesRepository;
 import com.example.iphonecontacts.databinding.ActivityContactDetailBinding;
 import com.example.iphonecontacts.databinding.ItemDetailPhoneCardBinding;
 import com.example.iphonecontacts.ui.create.CreateEditContactActivity;
@@ -93,6 +94,7 @@ public class ContactDetailActivity extends AppCompatActivity {
     private ContactsRepository contactsRepository;
     private CallLogRepository callLogRepository;
     private BlockedNumbersRepository blockedNumbersRepository;
+    private FavoritesRepository favoritesRepository;
 
     private long contactId = -1;
     private String fallbackPhone = "";
@@ -177,6 +179,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         contactsRepository = new ContactsRepository(this);
         callLogRepository = new CallLogRepository(this);
         blockedNumbersRepository = BlockedNumbersRepository.getInstance(this);
+        favoritesRepository = FavoritesRepository.getInstance(this);
 
         contactId = getIntent().getLongExtra(EXTRA_CONTACT_ID, -1);
         fallbackPhone = getIntent().getStringExtra(EXTRA_PHONE_NUMBER);
@@ -340,11 +343,7 @@ public class ContactDetailActivity extends AppCompatActivity {
 
         binding.btnToggleFavorite.setOnClickListener(v -> {
             if (loadedContact != null && loadedContact.id > 0) {
-                boolean nextStarred = !loadedContact.starred;
-                loadedContact.starred = nextStarred;
-                dataChanged = true;
-                updateFavoriteButton();
-                contactsRepository.setContactStarred(loadedContact.id, nextStarred, null);
+                handleToggleFavoriteClicked(loadedContact);
             }
         });
 
@@ -838,11 +837,89 @@ public class ContactDetailActivity extends AppCompatActivity {
     }
 
     private void updateFavoriteButton() {
-        if (loadedContact != null && loadedContact.starred) {
+        boolean isFav = loadedContact != null
+                && favoritesRepository != null
+                && favoritesRepository.isContactFavorited(loadedContact);
+        if (isFav) {
             binding.btnToggleFavorite.setText(R.string.remove_from_favorites);
         } else {
             binding.btnToggleFavorite.setText(R.string.add_to_favorites);
         }
+    }
+
+    private void handleToggleFavoriteClicked(@NonNull Contact contact) {
+        List<Contact.PhoneEntry> validPhones = contact.getValidPhones();
+        if (validPhones.isEmpty()) {
+            Toast.makeText(this, R.string.toast_no_phone_number, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (validPhones.size() == 1) {
+            Contact.PhoneEntry only = validPhones.get(0);
+            boolean currentlyFav = favoritesRepository.isContactFavorited(contact);
+            if (currentlyFav) {
+                favoritesRepository.removeAllForContact(contact.id);
+                contact.starred = false;
+                contactsRepository.setContactStarred(contact.id, false, null);
+            } else {
+                favoritesRepository.addFavoriteNumber(contact.id, only.number, only.label);
+                contact.starred = true;
+                contactsRepository.setContactStarred(contact.id, true, null);
+            }
+            dataChanged = true;
+            setResult(RESULT_OK);
+            updateFavoriteButton();
+            return;
+        }
+        showMultiNumberFavoritesDialog(contact, validPhones);
+    }
+
+    private void showMultiNumberFavoritesDialog(
+            @NonNull Contact contact,
+            @NonNull List<Contact.PhoneEntry> validPhones) {
+        boolean anyFav = favoritesRepository.isContactFavorited(contact);
+        boolean hasStoredEntries = !favoritesRepository.getEntriesForContact(contact.id).isEmpty();
+        String primaryPhone = contact.getPrimaryPhone();
+
+        String[] items = new String[validPhones.size()];
+        boolean[] checked = new boolean[validPhones.size()];
+        for (int i = 0; i < validPhones.size(); i++) {
+            Contact.PhoneEntry p = validPhones.get(i);
+            items[i] = p.label + " • " + PhoneFormatUtils.formatPhoneDisplay(p.number);
+            checked[i] = favoritesRepository.isFavoriteNumber(contact.id, p.number)
+                    || (!hasStoredEntries && contact.starred && TextUtils.equals(p.number, primaryPhone));
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(anyFav ? R.string.manage_favorite_numbers : R.string.choose_numbers_for_favorites)
+                .setMultiChoiceItems(items, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(anyFav ? R.string.save : R.string.add, (d, w) -> {
+                    List<Contact.PhoneEntry> desired = new java.util.ArrayList<>();
+                    for (int i = 0; i < validPhones.size(); i++) {
+                        if (checked[i]) {
+                            desired.add(validPhones.get(i));
+                        }
+                    }
+                    boolean nowHasAny = favoritesRepository.replaceContactFavorites(contact.id, desired);
+                    contact.starred = nowHasAny;
+                    contactsRepository.setContactStarred(contact.id, nowHasAny, null);
+                    dataChanged = true;
+                    setResult(RESULT_OK);
+                    updateFavoriteButton();
+                })
+                .setNegativeButton(R.string.cancel, null);
+
+        if (anyFav) {
+            builder.setNeutralButton(R.string.remove_all, (d, w) -> {
+                favoritesRepository.removeAllForContact(contact.id);
+                contact.starred = false;
+                contactsRepository.setContactStarred(contact.id, false, null);
+                dataChanged = true;
+                setResult(RESULT_OK);
+                updateFavoriteButton();
+            });
+        }
+
+        LiquidGlassHelper.showGlassDialog(builder.create());
     }
 
     private String getActivePhone() {

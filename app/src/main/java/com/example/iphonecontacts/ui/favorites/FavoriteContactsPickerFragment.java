@@ -1,5 +1,6 @@
 package com.example.iphonecontacts.ui.favorites;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Bundle;
 import android.text.Editable;
@@ -20,7 +21,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.model.FavoriteContact;
 import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
+import com.example.iphonecontacts.data.repository.FavoritesRepository;
 import com.example.iphonecontacts.databinding.FragmentFavoritePickerBinding;
 import com.example.iphonecontacts.ui.contacts.AlphabetIndexView;
 import com.example.iphonecontacts.ui.main.MainActivity;
@@ -30,12 +33,15 @@ import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * Full-screen iOS Contacts picker allowing users to select one or more contacts to add to Favourites.
+ * Full-screen iOS Contacts picker allowing users to select single or multiple contacts/numbers
+ * to add to Favourites (or Block).
  */
 public class FavoriteContactsPickerFragment extends Fragment {
 
@@ -101,14 +107,15 @@ public class FavoriteContactsPickerFragment extends Fragment {
                 IosAnimHelper.animateSearchFocus(binding.pickerSearchPill, hasFocus));
 
         adapter = new FavoriteContactsPickerAdapter(this::updateAddButtonState);
+        adapter.setMultiPhonePickListener(this::showMultiPhoneSelectionDialog);
         binding.rvPickerContacts.setAdapter(adapter);
 
         binding.btnPickerCancel.setOnClickListener(v -> closePicker());
 
         binding.btnPickerAdd.setOnClickListener(v -> {
-            List<Long> selected = adapter.getSelectedIds();
-            if (!selected.isEmpty()) {
-                if (pickerMode == PickerMode.BLOCK) {
+            if (pickerMode == PickerMode.BLOCK) {
+                List<Long> selected = adapter.getSelectedIds();
+                if (!selected.isEmpty()) {
                     viewModel.blockContacts(selected);
                     if (getContext() != null) {
                         String msg = selected.size() == 1
@@ -116,8 +123,11 @@ public class FavoriteContactsPickerFragment extends Fragment {
                                 : getString(R.string.contacts_blocked_toast, selected.size());
                         Toast.makeText(getContext(), msg, Toast.LENGTH_SHORT).show();
                     }
-                } else {
-                    viewModel.addFavorites(selected);
+                }
+            } else {
+                Map<Long, List<Contact.PhoneEntry>> selections = adapter.getSelectedPhonesByContact();
+                if (!selections.isEmpty()) {
+                    viewModel.addFavoriteNumbers(selections);
                 }
             }
             closePicker();
@@ -202,7 +212,7 @@ public class FavoriteContactsPickerFragment extends Fragment {
         binding.tvPickerTitle.setText(isBlockMode ? R.string.block_contacts_title : R.string.contacts_title);
         binding.btnPickerAdd.setTextColor(ContextCompat.getColor(
                 requireContext(), isBlockMode ? R.color.ios_red : R.color.ios_blue));
-        int count = adapter != null ? adapter.getSelectedIds().size() : 0;
+        int count = adapter != null ? adapter.getTotalSelectedCount() : 0;
         updateAddButtonState(count);
     }
 
@@ -219,35 +229,63 @@ public class FavoriteContactsPickerFragment extends Fragment {
         binding.btnPickerAdd.setText(enabled ? actionLabel + " (" + selectedCount + ")" : actionLabel);
     }
 
+    private void showMultiPhoneSelectionDialog(@NonNull Contact contact, int adapterPosition) {
+        List<Contact.PhoneEntry> validPhones = contact.getValidPhones();
+        if (validPhones.isEmpty()) {
+            return;
+        }
+
+        List<Contact.PhoneEntry> selectablePhones = new ArrayList<>();
+        for (Contact.PhoneEntry p : validPhones) {
+            if (!viewModel.isFavoriteNumber(contact.id, p.number)) {
+                selectablePhones.add(p);
+            }
+        }
+        if (selectablePhones.isEmpty()) {
+            return;
+        }
+
+        List<Contact.PhoneEntry> currentlyChosen = adapter.getSelectedPhonesForContact(contact.id);
+        Set<String> chosenKeys = new HashSet<>();
+        for (Contact.PhoneEntry p : currentlyChosen) {
+            chosenKeys.add(FavoritesRepository.normalizeKey(p.number));
+        }
+
+        String[] items = new String[selectablePhones.size()];
+        boolean[] checked = new boolean[selectablePhones.size()];
+        for (int i = 0; i < selectablePhones.size(); i++) {
+            Contact.PhoneEntry p = selectablePhones.get(i);
+            items[i] = p.label + " • " + PhoneFormatUtils.formatPhoneDisplay(p.number);
+            checked[i] = chosenKeys.contains(FavoritesRepository.normalizeKey(p.number));
+        }
+
+        String title = TextUtils.isEmpty(contact.displayName)
+                ? getString(R.string.choose_numbers_for_favorites)
+                : contact.displayName;
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle(title)
+                .setMultiChoiceItems(items, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.done, (d, w) -> {
+                    List<Contact.PhoneEntry> updated = new ArrayList<>();
+                    for (int i = 0; i < selectablePhones.size(); i++) {
+                        if (checked[i]) {
+                            updated.add(selectablePhones.get(i));
+                        }
+                    }
+                    adapter.setSelectedPhonesForContact(contact.id, updated, adapterPosition);
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        LiquidGlassHelper.showGlassDialog(dialog);
+    }
+
     private void renderContacts() {
         if (binding == null) {
             return;
         }
         List<Contact> allContacts = viewModel.getAllContacts().getValue();
         boolean isBlockMode = pickerMode == PickerMode.BLOCK;
-
-        Set<Long> disabledIds = new HashSet<>();
-        int disabledSubtitleResId;
-        if (isBlockMode) {
-            disabledSubtitleResId = R.string.already_blocked;
-            Set<String> blockedKeys = viewModel.getBlockedMatchKeys().getValue();
-            Set<Long> blockedIds = viewModel.getBlockedContactIds().getValue();
-            if (allContacts != null) {
-                for (Contact c : allContacts) {
-                    if (BlockedNumbersRepository.isContactInBlockedSets(c, blockedKeys, blockedIds)) {
-                        disabledIds.add(c.id);
-                    }
-                }
-            }
-        } else {
-            disabledSubtitleResId = R.string.already_in_favourites;
-            List<Contact> currentFavs = viewModel.getAllFavorites().getValue();
-            if (currentFavs != null) {
-                for (Contact f : currentFavs) {
-                    disabledIds.add(f.id);
-                }
-            }
-        }
 
         String rawQuery = binding.etPickerSearch.getText().toString().trim().toLowerCase();
         String qDigits = PhoneFormatUtils.normalizeDigits(rawQuery);
@@ -279,7 +317,40 @@ public class FavoriteContactsPickerFragment extends Fragment {
             }
         }
 
-        adapter.submitData(filtered, disabledIds, disabledSubtitleResId);
+        if (isBlockMode) {
+            Set<Long> disabledIds = new HashSet<>();
+            Set<String> blockedKeys = viewModel.getBlockedMatchKeys().getValue();
+            Set<Long> blockedIds = viewModel.getBlockedContactIds().getValue();
+            if (allContacts != null) {
+                for (Contact c : allContacts) {
+                    if (BlockedNumbersRepository.isContactInBlockedSets(c, blockedKeys, blockedIds)) {
+                        disabledIds.add(c.id);
+                    }
+                }
+            }
+            adapter.submitData(filtered, disabledIds, R.string.already_blocked);
+        } else {
+            Map<Long, Set<String>> existingFavKeys = new HashMap<>();
+            List<FavoriteContact> currentFavs = viewModel.getAllFavorites().getValue();
+            if (currentFavs != null) {
+                for (FavoriteContact fav : currentFavs) {
+                    if (fav.contact == null) {
+                        continue;
+                    }
+                    String key = FavoritesRepository.normalizeKey(fav.phoneNumber);
+                    if (!TextUtils.isEmpty(key)) {
+                        Set<String> set = existingFavKeys.get(fav.contact.id);
+                        if (set == null) {
+                            set = new HashSet<>();
+                            existingFavKeys.put(fav.contact.id, set);
+                        }
+                        set.add(key);
+                    }
+                }
+            }
+            adapter.submitFavoritesData(filtered, existingFavKeys);
+        }
+
         binding.tvPickerEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
     }
 

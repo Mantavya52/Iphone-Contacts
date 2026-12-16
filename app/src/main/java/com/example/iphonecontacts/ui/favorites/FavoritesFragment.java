@@ -17,11 +17,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.iphonecontacts.R;
-import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.model.FavoriteContact;
 import com.example.iphonecontacts.databinding.FragmentFavoritesBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
-import com.example.iphonecontacts.util.ContactActionHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
@@ -64,30 +63,27 @@ public class FavoritesFragment extends Fragment {
 
         adapter = new FavoritesListAdapter(new FavoritesListAdapter.OnFavoriteRowListener() {
             @Override
-            public void onFavoriteCall(Contact contact) {
-                ContactActionHelper.callContact(
-                        requireContext(),
-                        contact,
-                        null,
-                        false,
-                        () -> viewModel.refreshAllData());
-            }
-
-            @Override
-            public void onFavoriteInfo(Contact contact) {
-                if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).launchContactDetail(
-                            contact.id, contact.getPrimaryPhone());
+            public void onFavoriteCall(@NonNull FavoriteContact favorite) {
+                if (!TextUtils.isEmpty(favorite.phoneNumber)) {
+                    PhoneFormatUtils.placeCall(requireContext(), favorite.phoneNumber);
                 }
             }
 
             @Override
-            public void onFavoriteRemove(Contact contact) {
-                viewModel.removeFavorite(contact);
+            public void onFavoriteInfo(@NonNull FavoriteContact favorite) {
+                if (favorite.contact != null && getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).launchContactDetail(
+                            favorite.contact.id, favorite.phoneNumber);
+                }
             }
 
             @Override
-            public void onStartDrag(RecyclerView.ViewHolder viewHolder) {
+            public void onFavoriteRemove(@NonNull FavoriteContact favorite) {
+                viewModel.removeFavorite(favorite);
+            }
+
+            @Override
+            public void onStartDrag(@NonNull RecyclerView.ViewHolder viewHolder) {
                 if (itemTouchHelper != null) {
                     itemTouchHelper.startDrag(viewHolder);
                 }
@@ -137,8 +133,10 @@ public class FavoritesFragment extends Fragment {
             public boolean onMove(@NonNull RecyclerView recyclerView,
                                   @NonNull RecyclerView.ViewHolder viewHolder,
                                   @NonNull RecyclerView.ViewHolder target) {
-                adapter.moveItem(viewHolder.getBindingAdapterPosition(),
-                        target.getBindingAdapterPosition());
+                int from = viewHolder.getBindingAdapterPosition();
+                int to = target.getBindingAdapterPosition();
+                adapter.moveItem(from, to);
+                viewModel.moveFavorite(from, to);
                 return true;
             }
 

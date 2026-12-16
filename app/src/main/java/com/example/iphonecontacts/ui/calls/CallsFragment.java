@@ -43,6 +43,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.CallLogItem;
 import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.model.FavoriteContact;
 import com.example.iphonecontacts.databinding.FragmentCallsBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
@@ -307,20 +308,18 @@ public class CallsFragment extends Fragment {
                 true,
                 new FavoritesGridAdapter.OnFavoriteClickListener() {
                     @Override
-                    public void onFavoriteCall(Contact contact) {
-                        ContactActionHelper.callContact(
-                                requireContext(),
-                                contact,
-                                null,
-                                false,
-                                () -> viewModel.refreshAllData());
+                    public void onFavoriteCall(FavoriteContact favorite) {
+                        if (favorite != null && !TextUtils.isEmpty(favorite.phoneNumber)) {
+                            PhoneFormatUtils.placeCall(requireContext(), favorite.phoneNumber);
+                        }
                     }
 
                     @Override
-                    public void onFavoriteOpenDetail(Contact contact) {
-                        if (getActivity() instanceof MainActivity) {
+                    public void onFavoriteOpenDetail(FavoriteContact favorite) {
+                        if (favorite != null && favorite.contact != null
+                                && getActivity() instanceof MainActivity) {
                             ((MainActivity) getActivity()).launchContactDetail(
-                                    contact.id, contact.getPrimaryPhone());
+                                    favorite.contact.id, favorite.phoneNumber);
                         }
                     }
 
@@ -344,9 +343,9 @@ public class CallsFragment extends Fragment {
                     }
 
                     @Override
-                    public void onFavoriteRemove(Contact contact) {
+                    public void onFavoriteRemove(FavoriteContact favorite) {
                         if (viewModel != null) {
-                            viewModel.removeFavorite(contact);
+                            viewModel.removeFavorite(favorite);
                         }
                     }
                 },

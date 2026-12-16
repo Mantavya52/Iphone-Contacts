@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.model.FavoriteContact;
 import com.example.iphonecontacts.databinding.ItemFavoriteRowBinding;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
@@ -22,19 +23,19 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Classic iOS Favourites list adapter showing avatar, name, phone label,
+ * Classic iOS Favourites list adapter showing avatar, name, specific favourite phone label,
  * info button (normal mode), or red minus remove badge + reorder handle (edit mode).
  */
 public class FavoritesListAdapter extends RecyclerView.Adapter<FavoritesListAdapter.ViewHolder> {
 
     public interface OnFavoriteRowListener {
-        void onFavoriteCall(Contact contact);
-        void onFavoriteInfo(Contact contact);
-        void onFavoriteRemove(Contact contact);
-        void onStartDrag(RecyclerView.ViewHolder viewHolder);
+        void onFavoriteCall(@NonNull FavoriteContact favorite);
+        void onFavoriteInfo(@NonNull FavoriteContact favorite);
+        void onFavoriteRemove(@NonNull FavoriteContact favorite);
+        void onStartDrag(@NonNull RecyclerView.ViewHolder viewHolder);
     }
 
-    private final List<Contact> favorites = new ArrayList<>();
+    private final List<FavoriteContact> favorites = new ArrayList<>();
     private final OnFavoriteRowListener listener;
     private boolean editMode = false;
 
@@ -42,7 +43,7 @@ public class FavoritesListAdapter extends RecyclerView.Adapter<FavoritesListAdap
         this.listener = listener;
     }
 
-    public void submitList(List<Contact> list) {
+    public void submitList(List<FavoriteContact> list) {
         favorites.clear();
         if (list != null) {
             favorites.addAll(list);
@@ -75,17 +76,17 @@ public class FavoritesListAdapter extends RecyclerView.Adapter<FavoritesListAdap
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Contact contact = favorites.get(position);
+        FavoriteContact fav = favorites.get(position);
+        Contact contact = fav.contact;
+        if (contact == null) {
+            return;
+        }
+
         String name = !TextUtils.isEmpty(contact.displayName)
                 ? contact.displayName
-                : PhoneFormatUtils.formatPhoneDisplay(contact.getPrimaryPhone());
+                : PhoneFormatUtils.formatPhoneDisplay(fav.phoneNumber);
         holder.binding.tvFavRowName.setText(name);
-
-        String label = "mobile";
-        if (!contact.phones.isEmpty() && !TextUtils.isEmpty(contact.phones.get(0).label)) {
-            label = contact.phones.get(0).label;
-        }
-        holder.binding.tvFavRowLabel.setText(label);
+        holder.binding.tvFavRowLabel.setText(fav.phoneLabel);
 
         holder.binding.tvFavRowInitials.setText(contact.getInitials());
         if (!TextUtils.isEmpty(contact.photoUri)) {
@@ -118,17 +119,17 @@ public class FavoritesListAdapter extends RecyclerView.Adapter<FavoritesListAdap
 
         holder.binding.getRoot().setOnClickListener(v -> {
             if (!editMode && listener != null) {
-                listener.onFavoriteCall(contact);
+                listener.onFavoriteCall(fav);
             }
         });
         holder.binding.btnFavInfo.setOnClickListener(v -> {
             if (listener != null) {
-                listener.onFavoriteInfo(contact);
+                listener.onFavoriteInfo(fav);
             }
         });
         holder.binding.btnFavRemoveBadge.setOnClickListener(v -> {
             if (listener != null) {
-                listener.onFavoriteRemove(contact);
+                listener.onFavoriteRemove(fav);
             }
         });
         holder.binding.ivFavDragHandle.setOnTouchListener((v, event) -> {

@@ -174,6 +174,15 @@ public class CreateEditContactActivity extends AppCompatActivity {
     }
 
     private void addPhoneRow(String number, String label, boolean requestFocus, boolean isDefault) {
+        addPhoneRow(number, label, requestFocus, isDefault, true);
+    }
+
+    private void addPhoneRow(
+            String number,
+            String label,
+            boolean requestFocus,
+            boolean isDefault,
+            boolean refreshUi) {
         ItemCreatePhoneRowBinding row = ItemCreatePhoneRowBinding.inflate(
                 getLayoutInflater(), binding.phoneRowsContainer, false);
         row.tvPhoneLabel.setText(TextUtils.isEmpty(label) ? "mobile" : label);
@@ -194,14 +203,16 @@ public class CreateEditContactActivity extends AppCompatActivity {
             row.tvPhoneLabel.setText(PHONE_LABELS[nextIdx]);
         });
 
-        row.rbDefaultPhone.setOnClickListener(v -> {
+        View.OnClickListener toggleDefaultListener = v -> {
             if (selectedDefaultRow == row) {
                 selectedDefaultRow = null;
             } else {
                 selectedDefaultRow = row;
             }
             refreshPhoneRowUi();
-        });
+        };
+        row.rbDefaultPhone.setOnClickListener(toggleDefaultListener);
+        row.tvDefaultBadge.setOnClickListener(toggleDefaultListener);
 
         row.btnRemovePhone.setOnClickListener(v -> {
             if (selectedDefaultRow == row) {
@@ -236,12 +247,14 @@ public class CreateEditContactActivity extends AppCompatActivity {
 
         row.etPhoneNumber.setOnFocusChangeListener((v, hasFocus) -> refreshPhoneCardFocus());
 
-        if (isDefault && !TextUtils.isEmpty(number)) {
+        if (isDefault && !TextUtils.isEmpty(number) && selectedDefaultRow == null) {
             selectedDefaultRow = row;
         }
         phoneRows.add(row);
         binding.phoneRowsContainer.addView(row.getRoot());
-        refreshPhoneRowUi();
+        if (refreshUi) {
+            refreshPhoneRowUi();
+        }
 
         if (requestFocus) {
             row.etPhoneNumber.post(() -> row.etPhoneNumber.requestFocus());
@@ -255,9 +268,6 @@ public class CreateEditContactActivity extends AppCompatActivity {
                 nonEmptyCount++;
             }
         }
-        if (nonEmptyCount < 2) {
-            selectedDefaultRow = null;
-        }
 
         boolean showRemove = phoneRows.size() > 1;
         boolean showRadioForValid = nonEmptyCount >= 2;
@@ -267,8 +277,10 @@ public class CreateEditContactActivity extends AppCompatActivity {
             row.btnRemovePhone.setVisibility(showRemove ? View.VISIBLE : View.GONE);
             boolean hasText = !TextUtils.isEmpty(row.etPhoneNumber.getText().toString().trim());
             boolean showRadio = showRadioForValid && hasText;
+            boolean isDefaultRow = showRadio && row == selectedDefaultRow;
             row.rbDefaultPhone.setVisibility(showRadio ? View.VISIBLE : View.GONE);
-            row.rbDefaultPhone.setChecked(showRadio && row == selectedDefaultRow);
+            row.rbDefaultPhone.setChecked(isDefaultRow);
+            row.tvDefaultBadge.setVisibility(isDefaultRow ? View.VISIBLE : View.GONE);
         }
         refreshPhoneCardFocus();
     }
@@ -287,15 +299,15 @@ public class CreateEditContactActivity extends AppCompatActivity {
     }
 
     private List<Contact.PhoneEntry> collectPhoneEntries() {
+        List<ItemCreatePhoneRowBinding> validRows = collectValidPhoneRows();
+        boolean allowDefault = validRows.size() >= 2;
         List<Contact.PhoneEntry> entries = new ArrayList<>();
-        for (int i = 0; i < phoneRows.size(); i++) {
-            ItemCreatePhoneRowBinding row = phoneRows.get(i);
+        for (int i = 0; i < validRows.size(); i++) {
+            ItemCreatePhoneRowBinding row = validRows.get(i);
             String num = row.etPhoneNumber.getText().toString().trim();
-            if (!TextUtils.isEmpty(num)) {
-                String lbl = row.tvPhoneLabel.getText().toString().trim();
-                boolean isDefault = row == selectedDefaultRow;
-                entries.add(new Contact.PhoneEntry(num, lbl, isDefault, isDefault));
-            }
+            String lbl = row.tvPhoneLabel.getText().toString().trim();
+            boolean isDefault = allowDefault && row == selectedDefaultRow;
+            entries.add(new Contact.PhoneEntry(num, lbl, isDefault, isDefault));
         }
         return entries;
     }
@@ -330,7 +342,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
             boolean prefilledAlreadyPresent = false;
             if (contact.phones != null && !contact.phones.isEmpty()) {
                 for (Contact.PhoneEntry entry : contact.phones) {
-                    addPhoneRow(entry.number, entry.label, false, entry.isDefault);
+                    addPhoneRow(entry.number, entry.label, false, entry.isDefault, false);
                     if (!TextUtils.isEmpty(prefilledMatchKey)
                             && PhoneFormatUtils.matchKey(entry.number).equals(prefilledMatchKey)) {
                         prefilledAlreadyPresent = true;
@@ -338,10 +350,14 @@ public class CreateEditContactActivity extends AppCompatActivity {
                 }
             }
             if (!TextUtils.isEmpty(prefilledPhone) && !prefilledAlreadyPresent) {
-                addPhoneRow(prefilledPhone, "mobile", true, false);
+                addPhoneRow(prefilledPhone, "mobile", true, false, false);
             } else if (phoneRows.isEmpty()) {
-                addPhoneRow("", "mobile", false, false);
+                addPhoneRow("", "mobile", false, false, false);
             }
+            if (collectValidPhoneRows().size() < 2) {
+                selectedDefaultRow = null;
+            }
+            refreshPhoneRowUi();
 
             binding.etEmail.setText(contact.getPrimaryEmail());
             binding.etNotes.setText(contact.notes);
