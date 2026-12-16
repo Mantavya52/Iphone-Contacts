@@ -109,6 +109,7 @@
         android:clipChildren="false"
         android:clipToPadding="false"
         android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+        android:layout_marginVertical="15dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"

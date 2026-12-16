@@ -15,6 +15,7 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -230,9 +231,17 @@ public class SettingsActivity extends AppCompatActivity {
         IosAnimHelper.applySpringTouch(binding.rowSettingsHomeCountry);
         binding.rowSettingsHomeCountry.setOnClickListener(v -> showHomeCountryPicker());
 
-        // 9. Other (placeholder page)
-        binding.rowSettingsOther.setOnClickListener(v -> openSectionPage(
-                R.string.settings_other, R.drawable.ic_other_settings));
+        // Rate Us
+        binding.rowSettingsRateUs.setOnClickListener(v ->
+                Toast.makeText(this, R.string.settings_rate_us_toast, Toast.LENGTH_SHORT).show());
+
+        // Privacy Policy
+        binding.rowSettingsPrivacyPolicy.setOnClickListener(v ->
+                Toast.makeText(this, R.string.settings_privacy_policy_toast, Toast.LENGTH_SHORT).show());
+
+        // Share App
+        binding.rowSettingsShareApp.setOnClickListener(v ->
+                Toast.makeText(this, R.string.settings_share_app_toast, Toast.LENGTH_SHORT).show());
     }
 
     private void showAppLanguagePicker() {
@@ -301,8 +310,11 @@ public class SettingsActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.round(44f * density));
         searchLp.bottomMargin = pad / 2;
         root.addView(search, searchLp);
+        int listMaxHeight = Math.min(
+                Math.round(360f * density),
+                Math.round(getResources().getDisplayMetrics().heightPixels * 0.42f));
         root.addView(list, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(360f * density)));
+                ViewGroup.LayoutParams.MATCH_PARENT, listMaxHeight));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.settings_home_country)

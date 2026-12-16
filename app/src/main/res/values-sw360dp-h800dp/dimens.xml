@@ -8,6 +8,10 @@
     <dimen name="keypad_search_card_width">292dp</dimen>
     <dimen name="keypad_bottom_clearance">125dp</dimen>
     <dimen name="keypad_number_size">36sp</dimen>
+    <dimen name="keypad_key_digit_size">34sp</dimen>
+    <dimen name="keypad_key_star_size">40sp</dimen>
+    <dimen name="keypad_key_hash_size">32sp</dimen>
+    <dimen name="keypad_key_sub_size">11sp</dimen>
 
     <dimen name="detail_avatar_size">204dp</dimen>
     <dimen name="detail_avatar_initials_size">80sp</dimen>

@@ -1270,15 +1270,21 @@ public class ContactDetailActivity extends AppCompatActivity {
         if (cardWidth <= 0) {
             cardWidth = Math.round(236 * density);
         }
-        int estimatedCardHeight = Math.round(168 * density);
+        binding.whatsappPopoverCard.measure(
+                View.MeasureSpec.makeMeasureSpec(cardWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(scrimHeight, View.MeasureSpec.AT_MOST));
+        int cardHeight = binding.whatsappPopoverCard.getMeasuredHeight();
+        if (cardHeight <= 0) {
+            cardHeight = Math.round(168 * density);
+        }
         int anchorCenterX = (anchorLoc[0] - rootLoc[0]) + binding.btnActionVideo.getWidth() / 2;
         int anchorTop = anchorLoc[1] - rootLoc[1];
         int anchorBottom = anchorTop + binding.btnActionVideo.getHeight();
         int leftMargin = Math.max(horizMargin, Math.min(scrimWidth - horizMargin - cardWidth, anchorCenterX - cardWidth / 2));
         int gap = Math.round(10 * density);
         int topMargin = anchorBottom + gap;
-        if (topMargin + estimatedCardHeight > scrimHeight - horizMargin) {
-            topMargin = Math.max(horizMargin, anchorTop - gap - estimatedCardHeight);
+        if (topMargin + cardHeight > scrimHeight - horizMargin) {
+            topMargin = Math.max(horizMargin, anchorTop - gap - cardHeight);
         }
 
         RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) binding.whatsappPopoverCard.getLayoutParams();

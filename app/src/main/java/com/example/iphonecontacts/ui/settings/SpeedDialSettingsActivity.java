@@ -97,13 +97,20 @@ public class SpeedDialSettingsActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            float density = getResources().getDisplayMetrics().density;
+            int horizPad = getResources().getDimensionPixelSize(R.dimen.ios_screen_horizontal_padding);
             binding.speedDialHeaderBar.getLayoutParams().height =
-                    sys.top + Math.round(68f * getResources().getDisplayMetrics().density);
+                    sys.top + Math.round(68f * density);
             binding.speedDialHeaderBar.setPadding(
-                    sys.left + binding.speedDialHeaderBar.getPaddingRight(),
+                    sys.left + horizPad,
                     sys.top,
-                    sys.right + binding.speedDialHeaderBar.getPaddingRight(),
+                    sys.right + horizPad,
                     0);
+            binding.speedDialScroll.setPadding(
+                    sys.left + horizPad,
+                    Math.round(28f * density),
+                    sys.right + horizPad,
+                    sys.bottom + Math.round(32f * density));
             return insets;
         });
 
@@ -182,7 +189,10 @@ public class SpeedDialSettingsActivity extends AppCompatActivity {
                 String label = !TextUtils.isEmpty(entry.name) ? entry.name : entry.number;
                 sub.setText(label);
                 sub.setTextColor(blue);
-                sub.setMaxWidth(Math.round(54f * getResources().getDisplayMetrics().density));
+                int keySize = getResources().getDimensionPixelSize(R.dimen.keypad_key_size);
+                sub.setMaxWidth(Math.min(
+                        Math.round(54f * getResources().getDisplayMetrics().density),
+                        Math.round(keySize * 0.78f)));
                 sub.setLetterSpacing(0f);
             } else {
                 String letters = SUB_LABELS.get(key);

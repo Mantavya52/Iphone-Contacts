@@ -288,6 +288,9 @@
 
     <string name="settings_app_language">应用语言</string>
     <string name="language_system_default">跟随系统</string>
+    <string name="select_language">选择语言</string>
+    <string name="next">下一步</string>
+    <string name="tap_to_continue">轻触继续</string>
 
     <string name="add">添加</string>
     <string name="save">保存</string>

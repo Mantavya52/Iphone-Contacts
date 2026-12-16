@@ -74,8 +74,13 @@ public class CallHistoryActivity extends AppCompatActivity {
     }
 
     private void setupInsets() {
+        final int[] sysInsets = new int[4];
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            sysInsets[0] = sys.left;
+            sysInsets[1] = sys.top;
+            sysInsets[2] = sys.right;
+            sysInsets[3] = sys.bottom;
             int horizPad = getResources().getDimensionPixelSize(R.dimen.ios_screen_horizontal_padding);
             int topBarPad = getResources().getDimensionPixelSize(R.dimen.detail_top_bar_vertical_padding);
             binding.historyTopBar.setPadding(
@@ -83,7 +88,8 @@ public class CallHistoryActivity extends AppCompatActivity {
                     sys.top + topBarPad,
                     sys.right + horizPad,
                     topBarPad);
-            int scrollTopPad = sys.top + getResources().getDimensionPixelSize(R.dimen.detail_history_scroll_top_padding);
+            int minScrollTop = sys.top + getResources().getDimensionPixelSize(R.dimen.detail_history_scroll_top_padding);
+            int scrollTopPad = Math.max(minScrollTop, binding.historyTopBar.getHeight() + topBarPad);
             int scrollBottomPad = sys.bottom + getResources().getDimensionPixelSize(R.dimen.detail_scroll_bottom_padding);
             binding.historyScroll.setPadding(
                     sys.left + horizPad,
@@ -91,6 +97,22 @@ public class CallHistoryActivity extends AppCompatActivity {
                     sys.right + horizPad,
                     scrollBottomPad);
             return insets;
+        });
+        binding.historyTopBar.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int barHeight = bottom - top;
+            int oldHeight = oldBottom - oldTop;
+            if (barHeight > 0 && barHeight != oldHeight) {
+                int horizPad = getResources().getDimensionPixelSize(R.dimen.ios_screen_horizontal_padding);
+                int topBarPad = getResources().getDimensionPixelSize(R.dimen.detail_top_bar_vertical_padding);
+                int minScrollTop = sysInsets[1] + getResources().getDimensionPixelSize(R.dimen.detail_history_scroll_top_padding);
+                int scrollTopPad = Math.max(minScrollTop, barHeight + topBarPad);
+                int scrollBottomPad = sysInsets[3] + getResources().getDimensionPixelSize(R.dimen.detail_scroll_bottom_padding);
+                binding.historyScroll.setPadding(
+                        sysInsets[0] + horizPad,
+                        scrollTopPad,
+                        sysInsets[2] + horizPad,
+                        scrollBottomPad);
+            }
         });
     }
 

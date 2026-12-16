@@ -288,6 +288,9 @@
 
     <string name="settings_app_language">Uygulama dili</string>
     <string name="language_system_default">Sistem varsayılanı</string>
+    <string name="select_language">Dil Seçin</string>
+    <string name="next">İleri</string>
+    <string name="tap_to_continue">Devam etmek için dokunun</string>
 
     <string name="add">Ekle</string>
     <string name="save">Kaydet</string>

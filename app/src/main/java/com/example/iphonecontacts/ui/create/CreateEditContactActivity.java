@@ -13,6 +13,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -443,6 +444,13 @@ public class CreateEditContactActivity extends AppCompatActivity {
         subtitle.setPadding(0, 0, 0, Math.round(10f * density));
         root.addView(subtitle);
 
+        ScrollView listScroll = new ScrollView(this);
+        listScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        LinearLayout listContainer = new LinearLayout(this);
+        listContainer.setOrientation(LinearLayout.VERTICAL);
+        listScroll.addView(listContainer);
+        root.addView(listScroll);
+
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.set_default_number_title)
                 .setView(root)
@@ -466,7 +474,7 @@ public class CreateEditContactActivity extends AppCompatActivity {
             if (i > 0) {
                 View divider = new View(this);
                 divider.setBackgroundColor(ContextCompat.getColor(this, R.color.ios_divider));
-                root.addView(divider, new LinearLayout.LayoutParams(
+                listContainer.addView(divider, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         Math.max(1, Math.round(0.6f * density))));
             }
@@ -501,7 +509,17 @@ public class CreateEditContactActivity extends AppCompatActivity {
                 performSaveFromFields();
             });
 
-            root.addView(optionRow);
+            listContainer.addView(optionRow);
+        }
+
+        int maxScrollHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.45f);
+        listScroll.measure(
+                View.MeasureSpec.makeMeasureSpec(
+                        Math.round(getResources().getDisplayMetrics().widthPixels * 0.8f),
+                        View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        if (listScroll.getMeasuredHeight() > maxScrollHeight) {
+            listScroll.getLayoutParams().height = maxScrollHeight;
         }
 
         LiquidGlassHelper.showGlassDialog(dialog);

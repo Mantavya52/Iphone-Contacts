@@ -288,6 +288,9 @@
 
     <string name="settings_app_language">Bahasa aplikasi</string>
     <string name="language_system_default">Default sistem</string>
+    <string name="select_language">Pilih Bahasa</string>
+    <string name="next">Lanjut</string>
+    <string name="tap_to_continue">Ketuk untuk melanjutkan</string>
 
     <string name="add">Tambah</string>
     <string name="save">Simpan</string>

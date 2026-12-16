@@ -33,6 +33,8 @@ public class AlphabetIndexView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint activePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float baseTextSizePx;
+    private float activeTextSizePx;
     private OnLetterSelectedListener listener;
     private int lastIndex = -1;
     private boolean isTouching = false;
@@ -54,15 +56,17 @@ public class AlphabetIndexView extends View {
 
     private void init(Context context) {
         float scaled = context.getResources().getDisplayMetrics().scaledDensity;
+        baseTextSizePx = 10.5f * scaled;
+        activeTextSizePx = 12.5f * scaled;
         paint.setColor(ContextCompat.getColor(context, R.color.ios_blue));
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        paint.setTextSize(10.5f * scaled);
+        paint.setTextSize(baseTextSizePx);
 
         activePaint.setColor(ContextCompat.getColor(context, R.color.ios_blue));
         activePaint.setTextAlign(Paint.Align.CENTER);
         activePaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        activePaint.setTextSize(12.5f * scaled);
+        activePaint.setTextSize(activeTextSizePx);
     }
 
     public void setOnLetterSelectedListener(OnLetterSelectedListener listener) {
@@ -79,6 +83,9 @@ public class AlphabetIndexView extends View {
         }
         float cellHeight = (float) height / LETTERS.length;
         float centerX = width / 2f;
+        float maxFitSize = Math.max(6f, cellHeight * 0.85f);
+        paint.setTextSize(Math.min(baseTextSizePx, maxFitSize));
+        activePaint.setTextSize(Math.min(activeTextSizePx, maxFitSize * 1.15f));
 
         for (int i = 0; i < LETTERS.length; i++) {
             Paint p = (isTouching && i == lastIndex) ? activePaint : paint;

@@ -54,6 +54,17 @@ public final class LedColorPickerDialog {
         }
 
         ColorWheelView colorWheel = root.findViewById(R.id.led_color_wheel);
+        float density = context.getResources().getDisplayMetrics().density;
+        int dialogWidthPx = Math.min(
+                context.getResources().getDimensionPixelSize(R.dimen.ios_dialog_max_width),
+                Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.88f));
+        int wheelSize = Math.min(
+                context.getResources().getDimensionPixelSize(R.dimen.led_color_wheel_size),
+                Math.max(Math.round(140f * density), dialogWidthPx - Math.round(44f * density)));
+        if (colorWheel.getLayoutParams() != null) {
+            colorWheel.getLayoutParams().width = wheelSize;
+            colorWheel.getLayoutParams().height = wheelSize;
+        }
         ColorSliderView alphaSlider = root.findViewById(R.id.led_alpha_slider);
         ColorSliderView valueSlider = root.findViewById(R.id.led_value_slider);
         TextView btnDismiss = root.findViewById(R.id.btn_color_picker_dismiss);

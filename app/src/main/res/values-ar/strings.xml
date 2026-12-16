@@ -288,6 +288,9 @@
 
     <string name="settings_app_language">لغة التطبيق</string>
     <string name="language_system_default">افتراضي النظام</string>
+    <string name="select_language">اختر اللغة</string>
+    <string name="next">التالي</string>
+    <string name="tap_to_continue">اضغط للمتابعة</string>
 
     <string name="add">إضافة</string>
     <string name="save">حفظ</string>

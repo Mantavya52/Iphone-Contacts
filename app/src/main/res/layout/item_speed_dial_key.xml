@@ -14,7 +14,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textColor="@color/ios_text_primary"
-        android:textSize="34sp" />
+        android:textSize="@dimen/keypad_key_digit_size" />
 
     <TextView
         android:id="@+id/tv_key_sub"
@@ -24,6 +24,6 @@
         android:letterSpacing="0.12"
         android:maxLines="1"
         android:textColor="@color/ios_text_primary"
-        android:textSize="11sp"
+        android:textSize="@dimen/keypad_key_sub_size"
         android:textStyle="bold" />
 </LinearLayout>

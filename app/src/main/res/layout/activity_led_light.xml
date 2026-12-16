@@ -61,7 +61,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
+                    android:layout_marginHorizontal="58dp"
+                    android:ellipsize="end"
                     android:letterSpacing="-0.01"
+                    android:maxLines="1"
                     android:text="@string/led_light_title"
                     android:textColor="@color/ios_text_primary"
                     android:textSize="19sp"
@@ -92,21 +95,27 @@
             android:padding="12dp">
 
             <!-- Simulated Incoming Call Screen Area with Animated LED Border -->
-            <FrameLayout
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/led_preview_stage"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/led_preview_stage_height"
+                android:layout_height="wrap_content"
                 android:clickable="true"
-                android:focusable="true">
+                android:focusable="true"
+                android:minHeight="@dimen/led_preview_stage_height">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:background="@drawable/bg_wallpaper_thumb_default"
                     android:gravity="center"
+                    android:minHeight="@dimen/led_preview_stage_height"
                     android:orientation="vertical"
                     android:paddingHorizontal="16dp"
-                    android:paddingVertical="10dp">
+                    android:paddingVertical="10dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
 
                     <TextView
                         android:layout_width="40dp"
@@ -179,7 +188,6 @@
                     android:id="@+id/tv_led_preview_off_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="24dp"
-                    android:layout_gravity="top|end"
                     android:layout_margin="10dp"
                     android:background="@drawable/bg_detail_pill"
                     android:gravity="center"
@@ -188,14 +196,20 @@
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
 
                 <!-- Actual Animated LED Border around simulated phone area -->
                 <com.example.iphonecontacts.ui.call.LedBorderView
                     android:id="@+id/led_preview_border"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-            </FrameLayout>
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
 
             <!-- Preview / Apply Buttons Row -->
             <LinearLayout
@@ -363,14 +377,19 @@
 
                             <TextView
                                 android:id="@+id/label_color_mode_4"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:ellipsize="end"
+                                android:gravity="center"
                                 android:maxLines="1"
                                 android:text="@string/led_mode_colors"
                                 android:textColor="@color/led_chip_inactive_text"
-                                android:textSize="12sp" />
+                                android:textSize="12sp"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <!-- 3 Colors -->
@@ -397,14 +416,19 @@
 
                             <TextView
                                 android:id="@+id/label_color_mode_3"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:ellipsize="end"
+                                android:gravity="center"
                                 android:maxLines="1"
                                 android:text="@string/led_mode_colors"
                                 android:textColor="@color/led_chip_inactive_text"
-                                android:textSize="12sp" />
+                                android:textSize="12sp"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <!-- 2 Colors -->
@@ -431,14 +455,19 @@
 
                             <TextView
                                 android:id="@+id/label_color_mode_2"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:ellipsize="end"
+                                android:gravity="center"
                                 android:maxLines="1"
                                 android:text="@string/led_mode_colors"
                                 android:textColor="@color/led_chip_inactive_text"
-                                android:textSize="12sp" />
+                                android:textSize="12sp"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <!-- 1 Color -->
@@ -465,14 +494,19 @@
 
                             <TextView
                                 android:id="@+id/label_color_mode_1"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:ellipsize="end"
+                                android:gravity="center"
                                 android:maxLines="1"
                                 android:text="@string/led_mode_color"
                                 android:textColor="@color/led_chip_inactive_text"
-                                android:textSize="12sp" />
+                                android:textSize="12sp"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <!-- Custom -->
@@ -504,12 +538,19 @@
 
                             <TextView
                                 android:id="@+id/label_color_mode_custom"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="1"
                                 android:text="@string/led_mode_custom"
                                 android:textColor="@color/led_chip_inactive_text"
-                                android:textSize="12sp" />
+                                android:textSize="12sp"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -893,13 +934,20 @@
 
                             <TextView
                                 android:id="@+id/tv_rot_default"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="1"
                                 android:text="@string/led_rotation_default"
                                 android:textColor="@color/led_chip_inactive_text"
                                 android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -925,13 +973,20 @@
 
                             <TextView
                                 android:id="@+id/tv_rot_reverse"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="1"
                                 android:text="@string/led_rotation_reverse"
                                 android:textColor="@color/led_chip_inactive_text"
                                 android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -956,13 +1011,20 @@
 
                             <TextView
                                 android:id="@+id/tv_rot_top_right"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="1"
                                 android:text="@string/led_rotation_top_right"
                                 android:textColor="@color/led_chip_inactive_text"
                                 android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -997,13 +1059,20 @@
 
                             <TextView
                                 android:id="@+id/tv_rot_top_down"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="1"
                                 android:text="@string/led_rotation_top_down"
                                 android:textColor="@color/led_chip_inactive_text"
                                 android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -1029,13 +1098,20 @@
 
                             <TextView
                                 android:id="@+id/tv_rot_bottom_up"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="1"
                                 android:text="@string/led_rotation_bottom_up"
                                 android:textColor="@color/led_chip_inactive_text"
                                 android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
 
                         <LinearLayout
@@ -1060,13 +1136,20 @@
 
                             <TextView
                                 android:id="@+id/tv_rot_bottom_left"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="1"
                                 android:text="@string/led_rotation_bottom_left"
                                 android:textColor="@color/led_chip_inactive_text"
                                 android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:autoSizeMaxTextSize="12sp"
+                                app:autoSizeMinTextSize="8.5sp"
+                                app:autoSizeStepGranularity="0.5sp"
+                                app:autoSizeTextType="uniform" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
@@ -1114,59 +1197,67 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <LinearLayout
+        <ScrollView
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="24dp"
+            android:layout_height="0dp"
+            android:fillViewport="true"
+            android:scrollbars="none"
             app:layout_constraintBottom_toTopOf="@id/led_full_preview_actions"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
-            <TextView
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:background="@drawable/bg_detail_circle"
-                android:gravity="center"
-                android:text="AM"
-                android:textColor="@color/white"
-                android:textSize="34sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/button_style_sample_caller"
-                android:textColor="@color/white"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/button_style_incoming_call"
-                android:textColor="#CCFFFFFF"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/tv_full_preview_off_notice"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_detail_pill"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
-                android:text="@string/led_preview_off_badge"
-                android:textColor="@color/white"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-        </LinearLayout>
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="24dp">
+
+                <TextView
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
+                    android:background="@drawable/bg_detail_circle"
+                    android:gravity="center"
+                    android:text="AM"
+                    android:textColor="@color/white"
+                    android:textSize="34sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/button_style_sample_caller"
+                    android:textColor="@color/white"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/button_style_incoming_call"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tv_full_preview_off_notice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_detail_pill"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/led_preview_off_badge"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </ScrollView>
 
         <!-- Bottom Action Bar inside Full-Screen Preview -->
         <LinearLayout

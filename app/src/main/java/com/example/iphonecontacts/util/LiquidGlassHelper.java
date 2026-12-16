@@ -97,6 +97,12 @@ public final class LiquidGlassHelper {
                 window.setAttributes(attrs);
             }
             window.setDimAmount(0.28f);
+            int maxDialogWidth = ctx.getResources().getDimensionPixelSize(R.dimen.ios_dialog_max_width);
+            int screenWidth = ctx.getResources().getDisplayMetrics().widthPixels;
+            if (screenWidth > 0 && maxDialogWidth > 0) {
+                int targetWidth = Math.min(maxDialogWidth, Math.round(screenWidth * 0.90f));
+                window.setLayout(targetWidth, WindowManager.LayoutParams.WRAP_CONTENT);
+            }
         }
 
         int blue = ContextCompat.getColor(dialog.getContext(), R.color.ios_blue);

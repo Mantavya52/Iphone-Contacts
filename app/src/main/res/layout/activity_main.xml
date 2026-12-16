@@ -18,7 +18,7 @@
     <!-- Subtle Ambient Glass Fade Behind Floating Bottom Dock -->
     <View
         android:layout_width="0dp"
-        android:layout_height="110dp"
+        android:layout_height="136dp"
         android:background="@drawable/bg_glass_bottom_scrim"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -30,69 +30,85 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="24dp"
+        android:layout_marginVertical="16dp"
         android:background="@drawable/bg_grouped_card"
         android:elevation="12dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="@dimen/ios_card_padding_h"
         android:visibility="gone"
+        app:layout_constrainedHeight="true"
         app:layout_constrainedWidth="true"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottom_nav_container"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintWidth_max="@dimen/ios_dialog_max_width">
 
-        <FrameLayout
-            android:layout_width="68dp"
-            android:layout_height="68dp"
-            android:background="@drawable/bg_header_circle"
-            android:elevation="4dp">
-
-            <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_contacts"
-                app:tint="@color/ios_blue" />
-        </FrameLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
+        <ScrollView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:letterSpacing="-0.01"
-            android:text="@string/permission_title"
-            android:textColor="@color/ios_text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:scrollbars="none">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:lineSpacingExtra="3dp"
-            android:text="@string/permission_desc"
-            android:textColor="@color/ios_text_secondary"
-            android:textSize="14sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="@dimen/ios_card_padding_h">
 
-        <TextView
-            android:id="@+id/btn_grant_permission"
-            android:layout_width="wrap_content"
-            android:layout_height="46dp"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_glass_primary_pill"
-            android:clickable="true"
-            android:elevation="4dp"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingHorizontal="28dp"
-            android:text="@string/grant_permission"
-            android:textColor="@color/white"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+                <FrameLayout
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:background="@drawable/bg_header_circle"
+                    android:elevation="4dp">
+
+                    <ImageView
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_contacts"
+                        app:tint="@color/ios_blue" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:letterSpacing="-0.01"
+                    android:text="@string/permission_title"
+                    android:textColor="@color/ios_text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="3dp"
+                    android:text="@string/permission_desc"
+                    android:textColor="@color/ios_text_secondary"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/btn_grant_permission"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_glass_primary_pill"
+                    android:clickable="true"
+                    android:elevation="4dp"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="28dp"
+                    android:text="@string/grant_permission"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </ScrollView>
     </LinearLayout>
 
     <!-- Non-blocking Default Phone App Prompt Banner -->
@@ -163,8 +179,10 @@
             android:layout_height="34dp"
             android:background="@drawable/bg_glass_primary_pill"
             android:clickable="true"
+            android:ellipsize="end"
             android:focusable="true"
             android:gravity="center"
+            android:maxLines="1"
             android:paddingHorizontal="14dp"
             android:text="@string/default_dialer_banner_action"
             android:textColor="@color/white"
@@ -231,16 +249,21 @@
 
                     <TextView
                         android:id="@+id/tv_tab_favorites"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
+                        android:gravity="center"
                         android:maxLines="1"
                         android:paddingHorizontal="2dp"
                         android:text="@string/tab_favourites"
                         android:textColor="@color/ios_nav_unselected"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        app:autoSizeTextType="uniform" />
                 </LinearLayout>
 
                 <!-- Calls / Recents Tab -->
@@ -264,16 +287,21 @@
 
                     <TextView
                         android:id="@+id/tv_tab_calls"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
+                        android:gravity="center"
                         android:maxLines="1"
                         android:paddingHorizontal="2dp"
                         android:text="@string/tab_recents"
                         android:textColor="@color/ios_blue"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        app:autoSizeTextType="uniform" />
                 </LinearLayout>
 
                 <!-- Contacts Tab -->
@@ -297,16 +325,21 @@
 
                     <TextView
                         android:id="@+id/tv_tab_contacts"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
+                        android:gravity="center"
                         android:maxLines="1"
                         android:paddingHorizontal="2dp"
                         android:text="@string/tab_contacts"
                         android:textColor="@color/ios_nav_unselected"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        app:autoSizeTextType="uniform" />
                 </LinearLayout>
 
                 <!-- Keypad Tab -->
@@ -330,16 +363,21 @@
 
                     <TextView
                         android:id="@+id/tv_tab_keypad"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
+                        android:gravity="center"
                         android:maxLines="1"
                         android:paddingHorizontal="2dp"
                         android:text="@string/tab_keypad"
                         android:textColor="@color/ios_nav_unselected"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        app:autoSizeTextType="uniform" />
                 </LinearLayout>
             </LinearLayout>
         </RelativeLayout>

@@ -16,6 +16,8 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.OnBackPressedDispatcher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.LifecycleOwner;
 
 import com.example.iphonecontacts.R;
@@ -258,7 +260,7 @@ public final class RecentContextMenuController {
                 }
                 int topSafeMargin = dpToPx(12);
                 int bottomClearance = (int) callsBinding.getRoot().getResources()
-                        .getDimension(R.dimen.ios_list_bottom_clearance);
+                        .getDimension(R.dimen.ios_list_bottom_clearance) + getSystemBottomInset();
                 int maxPreviewTop = Math.max(topSafeMargin, scrimHeight - bottomClearance - previewHeightPx);
                 previewTopPx = clamp(rawTop, topSafeMargin, maxPreviewTop);
 
@@ -511,7 +513,7 @@ public final class RecentContextMenuController {
         int topSafeMargin = dpToPx(12);
         int gapPx = dpToPx(10);
         int bottomClearance = (int) callsBinding.getRoot().getResources()
-                .getDimension(R.dimen.ios_list_bottom_clearance);
+                .getDimension(R.dimen.ios_list_bottom_clearance) + getSystemBottomInset();
         int maxMenuTop = Math.max(topSafeMargin, scrimHeight - bottomClearance - menuHeight);
 
         int targetY;
@@ -567,6 +569,13 @@ public final class RecentContextMenuController {
 
     private void setTranslationYImmediate(@NonNull View view, float translationY) {
         view.setTranslationY(translationY);
+    }
+
+    private int getSystemBottomInset() {
+        WindowInsetsCompat rootInsets = ViewCompat.getRootWindowInsets(callsBinding.getRoot());
+        return rootInsets != null
+                ? rootInsets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+                : 0;
     }
 
     private int dpToPx(int dp) {

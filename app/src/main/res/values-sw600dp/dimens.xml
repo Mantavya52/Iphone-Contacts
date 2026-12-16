@@ -12,6 +12,7 @@
     <dimen name="ios_section_spacing">18dp</dimen>
     <dimen name="ios_card_padding_h">18dp</dimen>
     <dimen name="ios_card_padding_v">16dp</dimen>
+    <dimen name="keypad_number_padding_h">56dp</dimen>
 
     <dimen name="calls_segment_width">164dp</dimen>
     <dimen name="favorite_tile_height">112dp</dimen>

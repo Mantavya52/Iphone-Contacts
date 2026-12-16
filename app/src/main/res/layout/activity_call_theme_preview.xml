@@ -78,7 +78,7 @@
     </LinearLayout>
 
     <!-- Floating Top Navigation Bar with Incoming / Outgoing Segmented Toggle -->
-    <RelativeLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/call_theme_preview_top_bar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -96,12 +96,13 @@
             android:id="@+id/btn_call_theme_preview_back"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
             android:background="@drawable/bg_detail_circle"
             android:clickable="true"
             android:elevation="6dp"
-            android:focusable="true">
+            android:focusable="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
             <ImageView
                 android:id="@+id/iv_call_theme_preview_back"
@@ -118,40 +119,60 @@
             android:id="@+id/pill_preview_mode"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
-            android:layout_centerInParent="true"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="54dp"
             android:background="@drawable/bg_detail_pill"
             android:elevation="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="3dp">
+            android:padding="3dp"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/btn_call_theme_preview_back"
+            app:layout_constraintTop_toTopOf="parent">
 
             <TextView
                 android:id="@+id/tab_preview_incoming"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
+                android:layout_weight="1"
                 android:clickable="true"
+                android:ellipsize="end"
                 android:focusable="true"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
                 android:text="@string/call_theme_tab_incoming"
                 android:textColor="@color/white"
                 android:textSize="12.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                app:autoSizeMaxTextSize="12.5sp"
+                app:autoSizeMinTextSize="10sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform" />
 
             <TextView
                 android:id="@+id/tab_preview_outgoing"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
+                android:layout_weight="1"
                 android:clickable="true"
+                android:ellipsize="end"
                 android:focusable="true"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
                 android:text="@string/call_theme_tab_outgoing"
                 android:textColor="#CCFFFFFF"
                 android:textSize="12.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                app:autoSizeMaxTextSize="12.5sp"
+                app:autoSizeMinTextSize="10sp"
+                app:autoSizeStepGranularity="0.5sp"
+                app:autoSizeTextType="uniform" />
         </LinearLayout>
-    </RelativeLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Bottom Apply Confirmation Pill -->
     <LinearLayout

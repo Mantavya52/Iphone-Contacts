@@ -82,6 +82,7 @@ public class CallsFragment extends Fragment {
     private boolean isClearAllPopoverVisible = false;
     private boolean isAddBlockPopoverVisible = false;
     private boolean pendingResetHeaderScroll = false;
+    private int lastSysBottom = 0;
     private LiquidGlassHelper.GlassButtonTintController filterButtonTintController;
     private LiquidGlassHelper.GlassButtonTintController settingsButtonTintController;
     private LiquidMorphPopoverHelper popoverMorphHelper;
@@ -148,7 +149,18 @@ public class CallsFragment extends Fragment {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            lastSysBottom = sys.bottom;
             if (binding != null) {
+                int listBottomPad = getResources().getDimensionPixelSize(
+                        R.dimen.ios_list_bottom_clearance) + sys.bottom;
+                if (binding.rvCalls.getPaddingBottom() != listBottomPad) {
+                    binding.rvCalls.setPadding(
+                            binding.rvCalls.getPaddingLeft(),
+                            binding.rvCalls.getPaddingTop(),
+                            binding.rvCalls.getPaddingRight(),
+                            listBottomPad);
+                }
+
                 ViewGroup.MarginLayoutParams lp =
                         (ViewGroup.MarginLayoutParams) binding.btnSelectDelete.getLayoutParams();
                 int bottomMargin = getResources().getDimensionPixelSize(
@@ -1169,7 +1181,8 @@ public class CallsFragment extends Fragment {
         int anchorBottom = anchorTop + anchorButton.getHeight();
         int topSafe = (int) (12f * density);
         int gap = (int) (8f * density);
-        int bottomClearance = getResources().getDimensionPixelSize(R.dimen.ios_list_bottom_clearance);
+        int bottomClearance = getResources().getDimensionPixelSize(R.dimen.ios_list_bottom_clearance)
+                + lastSysBottom;
 
         int preferredBelowTop = anchorBottom + gap;
         int topMargin;

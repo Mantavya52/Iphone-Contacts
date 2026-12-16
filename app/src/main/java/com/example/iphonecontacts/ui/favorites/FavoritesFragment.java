@@ -10,6 +10,9 @@ import android.widget.RelativeLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -60,6 +63,23 @@ public class FavoritesFragment extends Fragment {
         IosAnimHelper.applySpringTouch(binding.btnEditFavorites);
         IosAnimHelper.applySpringTouch(binding.btnDoneFavorites);
         IosAnimHelper.applySpringTouch(binding.btnAddFavorite);
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            if (binding != null) {
+                int listBottomPad = getResources().getDimensionPixelSize(
+                        R.dimen.ios_list_bottom_clearance) + sys.bottom;
+                if (binding.rvFavorites.getPaddingBottom() != listBottomPad) {
+                    binding.rvFavorites.setPadding(
+                            binding.rvFavorites.getPaddingLeft(),
+                            binding.rvFavorites.getPaddingTop(),
+                            binding.rvFavorites.getPaddingRight(),
+                            listBottomPad);
+                }
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(binding.getRoot());
 
         adapter = new FavoritesListAdapter(new FavoritesListAdapter.OnFavoriteRowListener() {
             @Override

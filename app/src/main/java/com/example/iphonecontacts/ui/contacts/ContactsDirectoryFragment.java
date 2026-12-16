@@ -7,10 +7,14 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.databinding.FragmentContactsDirectoryBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
@@ -45,6 +49,31 @@ public class ContactsDirectoryFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         IosAnimHelper.applySpringTouch(binding.btnAddContact);
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            if (binding != null) {
+                int listBottomPad = getResources().getDimensionPixelSize(
+                        R.dimen.ios_list_bottom_clearance) + sys.bottom;
+                if (binding.rvContacts.getPaddingBottom() != listBottomPad) {
+                    binding.rvContacts.setPadding(
+                            binding.rvContacts.getPaddingLeft(),
+                            binding.rvContacts.getPaddingTop(),
+                            binding.rvContacts.getPaddingRight(),
+                            listBottomPad);
+                }
+                ViewGroup.MarginLayoutParams idxLp =
+                        (ViewGroup.MarginLayoutParams) binding.alphabetIndex.getLayoutParams();
+                int idxBottom = getResources().getDimensionPixelSize(
+                        R.dimen.alphabet_index_bottom_margin) + sys.bottom;
+                if (idxLp.bottomMargin != idxBottom) {
+                    idxLp.bottomMargin = idxBottom;
+                    binding.alphabetIndex.setLayoutParams(idxLp);
+                }
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(binding.getRoot());
 
         layoutManager = new LinearLayoutManager(requireContext());
         binding.rvContacts.setLayoutManager(layoutManager);

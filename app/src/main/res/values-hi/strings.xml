@@ -288,6 +288,9 @@
 
     <string name="settings_app_language">ऐप की भाषा</string>
     <string name="language_system_default">सिस्टम डिफ़ॉल्ट</string>
+    <string name="select_language">भाषा चुनें</string>
+    <string name="next">आगे</string>
+    <string name="tap_to_continue">जारी रखने के लिए टैप करें</string>
 
     <string name="add">जोड़ें</string>
     <string name="save">सहेजें</string>

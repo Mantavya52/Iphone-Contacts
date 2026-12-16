@@ -4,8 +4,7 @@
     android:id="@+id/settings_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ios_bg_grouped"
-    android:paddingVertical="15dp">
+    android:background="@color/ios_bg_grouped">
 
     <!-- Scrollable Liquid Glass Settings List -->
     <ScrollView
@@ -45,13 +44,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_button_style"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -66,7 +67,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_button_style"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -101,13 +102,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_change_wallpaper"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -122,7 +125,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_change_wallpaper"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -145,13 +148,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_theme"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:id="@+id/iv_settings_theme_icon"
@@ -167,7 +172,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_theme"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -191,13 +196,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_flash_on_call"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -212,7 +219,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_flash_on_call"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -289,13 +296,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_flip_to_silence"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -310,7 +319,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_flip_to_silence"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -387,13 +396,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_led_light_display"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -408,7 +419,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_led_light_display"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -431,13 +442,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_customize_call"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -452,7 +465,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_customize_call"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -487,13 +500,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_keypad_sound"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -508,7 +523,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_keypad_sound"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -543,13 +558,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_call_theme"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -564,7 +581,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_call_theme"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -599,13 +616,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_speed_dial"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -620,7 +639,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_manage_speed_dial"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -643,13 +662,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_duplicate_contacts"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -664,7 +685,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_check_duplicate_contacts"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -687,13 +708,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_app_language"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -708,7 +731,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_app_language"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -743,13 +766,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_default_sim"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -764,7 +789,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_default_sim"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -799,13 +824,15 @@
                 <LinearLayout
                     android:id="@+id/row_settings_home_country"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -820,7 +847,7 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="@string/settings_home_country"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
@@ -851,23 +878,25 @@
                     android:layout_marginStart="52dp"
                     android:background="@color/ios_divider" />
 
-                <!-- 9. Other -->
+                <!-- 9. Rate Us -->
                 <LinearLayout
-                    android:id="@+id/row_settings_other"
+                    android:id="@+id/row_settings_rate_us"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="54dp"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="18dp">
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
 
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:contentDescription="@null"
-                        android:src="@drawable/ic_other_settings"
+                        android:src="@drawable/ic_rate_us"
                         app:tint="@color/ios_text_primary" />
 
                     <TextView
@@ -876,8 +905,8 @@
                         android:layout_marginStart="14dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/settings_other"
+                        android:maxLines="2"
+                        android:text="@string/settings_rate_us"
                         android:textColor="@color/ios_text_primary"
                         android:textSize="16sp" />
 
@@ -887,6 +916,145 @@
                         android:contentDescription="@null"
                         android:src="@drawable/ic_chevron_right"
                         app:tint="@color/ios_chevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.6dp"
+                    android:layout_marginStart="52dp"
+                    android:background="@color/ios_divider" />
+
+                <!-- 10. Privacy Policy -->
+                <LinearLayout
+                    android:id="@+id/row_settings_privacy_policy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="54dp"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_privacy_policy"
+                        app:tint="@color/ios_text_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="@string/settings_privacy_policy"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="16sp" />
+
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/ios_chevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.6dp"
+                    android:layout_marginStart="52dp"
+                    android:background="@color/ios_divider" />
+
+                <!-- 11. Share App -->
+                <LinearLayout
+                    android:id="@+id/row_settings_share_app"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="54dp"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_share_app"
+                        app:tint="@color/ios_text_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="@string/settings_share_app"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="16sp" />
+
+                    <ImageView
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/ios_chevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0.6dp"
+                    android:layout_marginStart="52dp"
+                    android:background="@color/ios_divider" />
+
+                <!-- 12. App Version -->
+                <LinearLayout
+                    android:id="@+id/row_settings_app_version"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="54dp"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_info"
+                        app:tint="@color/ios_text_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="@string/settings_app_version"
+                        android:textColor="@color/ios_text_primary"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/tv_app_version"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/settings_app_version_value"
+                        android:textColor="@color/ios_text_secondary"
+                        android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -921,6 +1089,7 @@
         android:layout_height="68dp"
         android:clipChildren="false"
         android:clipToPadding="false"
+        android:layout_marginVertical="10dp"
         android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -952,7 +1121,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
+            android:layout_marginHorizontal="64dp"
+            android:ellipsize="end"
             android:letterSpacing="-0.01"
+            android:maxLines="1"
             android:text="@string/settings"
             android:textColor="@color/ios_text_primary"
             android:textSize="19sp"

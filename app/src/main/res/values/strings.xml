@@ -139,6 +139,14 @@
     <string name="keypad_sound_footer">Plays when you tap a key on the dialer keypad. For a custom sound, you trim the file to a clip of up to 1 second.</string>
     <string name="settings_call_theme">Call Theme</string>
     <string name="settings_other">Other</string>
+    <string name="settings_rate_us">Rate Us</string>
+    <string name="settings_privacy_policy">Privacy Policy</string>
+    <string name="settings_share_app">Share App</string>
+    <string name="settings_app_version">App Version</string>
+    <string name="settings_app_version_value" translatable="false">1.0</string>
+    <string name="settings_rate_us_toast">Rate Us clicked</string>
+    <string name="settings_privacy_policy_toast">Privacy Policy clicked</string>
+    <string name="settings_share_app_toast">Share App clicked</string>
     <string name="settings_manage_speed_dial">Manage speed dial</string>
     <string name="settings_home_country">Default home country</string>
     <string name="home_country_search_hint">Search country</string>
@@ -374,6 +382,9 @@
     <!-- App language -->
     <string name="settings_app_language">App language</string>
     <string name="language_system_default">System default</string>
+    <string name="select_language">Select Language</string>
+    <string name="next">Next</string>
+    <string name="tap_to_continue">Tap to continue</string>
 
     <!-- Previously hardcoded UI text -->
     <string name="add">Add</string>

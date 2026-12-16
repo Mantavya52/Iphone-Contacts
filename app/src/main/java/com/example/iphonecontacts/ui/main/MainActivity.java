@@ -38,11 +38,13 @@ import com.example.iphonecontacts.ui.detail.ContactDetailActivity;
 import com.example.iphonecontacts.ui.favorites.FavoriteContactsPickerFragment;
 import com.example.iphonecontacts.ui.favorites.FavoritesFragment;
 import com.example.iphonecontacts.ui.keypad.KeypadFragment;
+import com.example.iphonecontacts.ui.onboarding.LanguageSelectionActivity;
 import com.example.iphonecontacts.ui.search.SearchFragment;
 import com.example.iphonecontacts.ui.settings.ButtonStyleActivity;
 import com.example.iphonecontacts.ui.settings.LedLightActivity;
 import com.example.iphonecontacts.ui.settings.SettingsActivity;
 import com.example.iphonecontacts.ui.settings.WallpaperActivity;
+import com.example.iphonecontacts.util.AppLanguageStore;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
@@ -144,6 +146,21 @@ public class MainActivity extends AppCompatActivity {
         // Ensure saved theme is applied before super.onCreate/setContentView even if launched directly.
         ButtonStyleHelper.applySavedTheme(this);
         super.onCreate(savedInstanceState);
+        if (!AppLanguageStore.isOnboardingCompleted(this)) {
+            Intent onboarding = new Intent(this, LanguageSelectionActivity.class);
+            if (getIntent() != null) {
+                onboarding.putExtra(
+                        LanguageSelectionActivity.EXTRA_FORWARD_INTENT,
+                        new Intent(getIntent()));
+            }
+            startActivity(onboarding);
+            finish();
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                //noinspection deprecation
+                overridePendingTransition(0, 0);
+            }
+            return;
+        }
         WindowCompat.enableEdgeToEdge(getWindow());
         boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;

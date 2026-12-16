@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Liquid Glass Speed Dial popup. Hosted full-screen and morphed from the tapped keypad key. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/speed_dial_scrim"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -12,9 +13,9 @@
 
     <LinearLayout
         android:id="@+id/speed_dial_card"
-        android:layout_width="304dp"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
+        android:layout_marginHorizontal="20dp"
         android:background="@drawable/bg_popover_card"
         android:clickable="true"
         android:elevation="18dp"
@@ -22,7 +23,13 @@
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
         android:paddingTop="22dp"
-        android:paddingBottom="12dp">
+        android:paddingBottom="12dp"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintWidth_max="304dp">
 
         <TextView
             android:id="@+id/tv_speed_dial_title"
@@ -78,4 +85,4 @@
                 android:textSize="16sp" />
         </LinearLayout>
     </LinearLayout>
-</FrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

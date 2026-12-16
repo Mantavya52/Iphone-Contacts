@@ -9,6 +9,7 @@
     <dimen name="ios_dock_max_width">480dp</dimen>
     <dimen name="ios_dialog_max_width">460dp</dimen>
     <dimen name="ios_popover_width">264dp</dimen>
+    <dimen name="keypad_number_padding_h">56dp</dimen>
 
     <dimen name="calls_segment_width">172dp</dimen>
     <dimen name="favorite_tile_height">116dp</dimen>

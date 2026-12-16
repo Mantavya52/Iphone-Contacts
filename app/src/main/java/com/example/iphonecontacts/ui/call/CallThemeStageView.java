@@ -427,10 +427,16 @@ public class CallThemeStageView extends FrameLayout {
     private float computeScale() {
         float density = getResources().getDisplayMetrics().density;
         int w = getWidth();
+        int h = getHeight();
         if (w <= 0) {
             return thumbnailMode ? 0.44f : 1.0f;
         }
-        return Math.max(0.32f, Math.min(1.18f, w / (360f * density)));
+        float wScale = Math.max(0.32f, Math.min(1.18f, w / (360f * density)));
+        if (!thumbnailMode && h > 0 && h < w && h < 520f * density) {
+            float hScale = Math.max(0.42f, h / (680f * density));
+            return Math.min(wScale, hScale);
+        }
+        return wScale;
     }
 
     private void applyLayout() {

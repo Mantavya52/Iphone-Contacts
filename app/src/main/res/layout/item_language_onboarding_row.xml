@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:id="@+id/language_row_card"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_glass_list_row"
+        android:clickable="true"
+        android:elevation="2dp"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="62dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="35dp"
+            android:layout_height="25dp"
+            app:cardBackgroundColor="@android:color/transparent"
+            app:cardCornerRadius="5dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/ios_divider"
+            app:strokeWidth="0.7dp">
+
+            <ImageView
+                android:id="@+id/iv_language_flag"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/tv_language_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="start|center_vertical"
+            android:maxLines="1"
+            android:textAlignment="viewStart"
+            android:textColor="@color/ios_text_primary"
+            android:textDirection="locale"
+            android:textSize="16sp" />
+
+        <FrameLayout
+            android:id="@+id/checkbox_container"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/bg_language_checkbox_unselected">
+
+            <ImageView
+                android:id="@+id/iv_checkbox_check"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_check"
+                android:visibility="gone"
+                app:tint="@color/white" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Animated tapping hand guide shown on the first row until user selects a language -->
+    <FrameLayout
+        android:id="@+id/tap_hand_container"
+        android:layout_width="48dp"
+        android:layout_height="46dp"
+        android:clickable="false"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:elevation="6dp"
+        android:focusable="false"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/language_row_card"
+        app:layout_constraintEnd_toEndOf="@id/language_row_card"
+        app:layout_constraintHorizontal_bias="0.42"
+        app:layout_constraintStart_toStartOf="@id/language_row_card"
+        app:layout_constraintTop_toTopOf="@id/language_row_card"
+        app:layout_constraintVertical_bias="0.72">
+
+        <View
+            android:id="@+id/tap_ripple_ring"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="0dp"
+            android:background="@drawable/bg_tap_ripple_ring" />
+
+        <View
+            android:id="@+id/tap_ripple_dot"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginStart="19dp"
+            android:layout_marginTop="7dp"
+            android:background="@drawable/bg_tap_ripple_dot" />
+
+        <ImageView
+            android:id="@+id/iv_tap_hand"
+            android:layout_width="28dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="11dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_tap_hand" />
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

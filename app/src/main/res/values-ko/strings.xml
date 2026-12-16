@@ -288,6 +288,9 @@
 
     <string name="settings_app_language">앱 언어</string>
     <string name="language_system_default">시스템 기본값</string>
+    <string name="select_language">언어 선택</string>
+    <string name="next">다음</string>
+    <string name="tap_to_continue">계속하려면 탭하세요</string>
 
     <string name="add">추가</string>
     <string name="save">저장</string>

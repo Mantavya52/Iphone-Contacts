@@ -32,7 +32,7 @@
         app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Floating Liquid Glass Top Navigation Bar -->
-    <RelativeLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/wallpaper_preview_top_bar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -50,12 +50,13 @@
             android:id="@+id/btn_wallpaper_preview_back"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
             android:background="@drawable/bg_detail_circle"
             android:clickable="true"
             android:elevation="6dp"
-            android:focusable="true">
+            android:focusable="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
             <ImageView
                 android:layout_width="22dp"
@@ -68,29 +69,42 @@
 
         <TextView
             android:id="@+id/tv_wallpaper_preview_header_title"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
+            android:layout_marginHorizontal="10dp"
+            android:ellipsize="end"
+            android:gravity="center"
             android:letterSpacing="-0.01"
+            android:maxLines="1"
             android:shadowColor="#80000000"
             android:shadowDy="1"
             android:shadowRadius="4"
             android:text="@string/wallpaper_preview_incoming_title"
             android:textColor="@color/white"
             android:textSize="17sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            app:autoSizeMaxTextSize="17sp"
+            app:autoSizeMinTextSize="12sp"
+            app:autoSizeStepGranularity="0.5sp"
+            app:autoSizeTextType="uniform"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/badge_wallpaper_preview_applied"
+            app:layout_constraintStart_toEndOf="@id/btn_wallpaper_preview_back"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <LinearLayout
             android:id="@+id/badge_wallpaper_preview_applied"
             android:layout_width="wrap_content"
             android:layout_height="28dp"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
             android:background="@drawable/bg_glass_primary_pill"
             android:gravity="center"
             android:orientation="horizontal"
             android:paddingHorizontal="10dp"
-            android:visibility="gone">
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
             <ImageView
                 android:layout_width="12dp"
@@ -108,7 +122,7 @@
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
-    </RelativeLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Realistic Caller Header Stage Over Selected Wallpaper -->
     <ScrollView
@@ -420,7 +434,7 @@
     </LinearLayout>
 
     <!-- Glass Bottom Sheet: edit Caller Display Info / Caller Buttons live -->
-    <FrameLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/wp_sheet_overlay"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -432,99 +446,132 @@
 
         <View
             android:id="@+id/wp_sheet_dim"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="#33000000" />
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="#33000000"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <LinearLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/wp_sheet"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
+            android:layout_marginTop="48dp"
             android:background="@drawable/bg_detail_glass_modal"
             android:clickable="true"
             android:focusable="true"
-            android:orientation="vertical"
             android:paddingHorizontal="22dp"
             android:paddingTop="10dp"
-            android:paddingBottom="20dp">
+            android:paddingBottom="20dp"
+            app:layout_constrainedHeight="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="1.0"
+            app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
             <View
+                android:id="@+id/wp_sheet_handle"
                 android:layout_width="38dp"
                 android:layout_height="4dp"
-                android:layout_gravity="center_horizontal"
-                android:background="#66FFFFFF" />
+                android:background="#66FFFFFF"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <TextView
                 android:id="@+id/tv_wp_sheet_title"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:textColor="@color/white"
                 android:textSize="17sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/wp_sheet_handle" />
 
-            <HorizontalScrollView
-                android:layout_width="match_parent"
+            <ScrollView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:scrollbars="none">
+                android:scrollbars="none"
+                app:layout_constrainedHeight="true"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tv_wp_sheet_title">
 
                 <LinearLayout
-                    android:id="@+id/wp_sheet_chips"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
+                    android:orientation="vertical">
 
-            <LinearLayout
-                android:id="@+id/wp_sheet_display_toggles"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:scrollbars="none">
 
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/wp_switch_show_photo"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:text="@string/caller_display_toggle_photo"
-                    android:textColor="@color/white"
-                    android:textSize="15sp"
-                    app:thumbTint="@color/switch_flash_thumb_tint"
-                    app:trackTint="@color/switch_flash_track_tint" />
+                        <LinearLayout
+                            android:id="@+id/wp_sheet_chips"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
 
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/wp_switch_show_number"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:text="@string/caller_display_toggle_number"
-                    android:textColor="@color/white"
-                    android:textSize="15sp"
-                    app:thumbTint="@color/switch_flash_thumb_tint"
-                    app:trackTint="@color/switch_flash_track_tint" />
+                    <LinearLayout
+                        android:id="@+id/wp_sheet_display_toggles"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
 
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/wp_switch_show_sim"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:text="@string/caller_display_toggle_sim"
-                    android:textColor="@color/white"
-                    android:textSize="15sp"
-                    app:thumbTint="@color/switch_flash_thumb_tint"
-                    app:trackTint="@color/switch_flash_track_tint" />
-            </LinearLayout>
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/wp_switch_show_photo"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:text="@string/caller_display_toggle_photo"
+                            android:textColor="@color/white"
+                            android:textSize="15sp"
+                            app:thumbTint="@color/switch_flash_thumb_tint"
+                            app:trackTint="@color/switch_flash_track_tint" />
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/wp_switch_led_border"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:text="@string/caller_buttons_toggle_led_border"
-                android:textColor="@color/white"
-                android:textSize="15sp"
-                android:visibility="gone"
-                app:thumbTint="@color/switch_flash_thumb_tint"
-                app:trackTint="@color/switch_flash_track_tint" />
-        </LinearLayout>
-    </FrameLayout>
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/wp_switch_show_number"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:text="@string/caller_display_toggle_number"
+                            android:textColor="@color/white"
+                            android:textSize="15sp"
+                            app:thumbTint="@color/switch_flash_thumb_tint"
+                            app:trackTint="@color/switch_flash_track_tint" />
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/wp_switch_show_sim"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:text="@string/caller_display_toggle_sim"
+                            android:textColor="@color/white"
+                            android:textSize="15sp"
+                            app:thumbTint="@color/switch_flash_thumb_tint"
+                            app:trackTint="@color/switch_flash_track_tint" />
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/wp_switch_led_border"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:text="@string/caller_buttons_toggle_led_border"
+                        android:textColor="@color/white"
+                        android:textSize="15sp"
+                        android:visibility="gone"
+                        app:thumbTint="@color/switch_flash_thumb_tint"
+                        app:trackTint="@color/switch_flash_track_tint" />
+                </LinearLayout>
+            </ScrollView>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

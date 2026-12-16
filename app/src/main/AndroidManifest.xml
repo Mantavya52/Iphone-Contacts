@@ -90,6 +90,11 @@
         </activity>
 
         <activity
+            android:name=".ui.onboarding.LanguageSelectionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.IphoneContacts" />
+
+        <activity
             android:name=".ui.detail.ContactDetailActivity"
             android:exported="false"
             android:theme="@style/Theme.IphoneContacts"

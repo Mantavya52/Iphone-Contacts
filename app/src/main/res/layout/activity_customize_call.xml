@@ -59,7 +59,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
+                    android:layout_marginHorizontal="58dp"
+                    android:ellipsize="end"
                     android:letterSpacing="-0.01"
+                    android:maxLines="1"
                     android:text="@string/customize_call_title"
                     android:textColor="@color/ios_text_primary"
                     android:textSize="19sp"
@@ -114,6 +117,7 @@
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="10dp"
                             android:layout_weight="1"
                             android:text="@string/caller_display_section_title"
                             android:textColor="@color/ios_text_primary"
@@ -630,6 +634,7 @@
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="10dp"
                             android:layout_weight="1"
                             android:text="@string/caller_buttons_section_title"
                             android:textColor="@color/ios_text_primary"
@@ -1045,21 +1050,30 @@
             app:layout_constraintTop_toTopOf="parent" />
 
         <!-- Full-Scale Caller Display Stage matching InCallActivity header -->
-        <FrameLayout
-            android:id="@+id/full_preview_header_container"
+        <ScrollView
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="72dp"
+            android:layout_height="0dp"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            app:layout_constraintBottom_toTopOf="@id/caller_full_preview_bottom"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
-            <include
-                android:id="@+id/full_display_stage"
-                layout="@layout/view_caller_display_stage" />
-        </FrameLayout>
+            <FrameLayout
+                android:id="@+id/full_preview_header_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="24dp"
+                android:paddingTop="72dp"
+                android:paddingBottom="16dp">
+
+                <include
+                    android:id="@+id/full_display_stage"
+                    layout="@layout/view_caller_display_stage" />
+            </FrameLayout>
+        </ScrollView>
 
         <!-- Simulated Saved Incoming Buttons + Close/Apply Bar -->
         <LinearLayout
@@ -1097,13 +1111,13 @@
 
                     <FrameLayout
                         android:id="@+id/full_btn_decline"
-                        android:layout_width="76dp"
-                        android:layout_height="76dp">
+                        android:layout_width="@dimen/in_call_button_size"
+                        android:layout_height="@dimen/in_call_button_size">
 
                         <ImageView
                             android:id="@+id/full_iv_decline"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
+                            android:layout_width="@dimen/in_call_button_icon_size"
+                            android:layout_height="@dimen/in_call_button_icon_size"
                             android:layout_gravity="center"
                             android:contentDescription="@null" />
                     </FrameLayout>
@@ -1126,13 +1140,13 @@
 
                     <FrameLayout
                         android:id="@+id/full_btn_accept"
-                        android:layout_width="76dp"
-                        android:layout_height="76dp">
+                        android:layout_width="@dimen/in_call_button_size"
+                        android:layout_height="@dimen/in_call_button_size">
 
                         <ImageView
                             android:id="@+id/full_iv_accept"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
+                            android:layout_width="@dimen/in_call_button_icon_size"
+                            android:layout_height="@dimen/in_call_button_icon_size"
                             android:layout_gravity="center"
                             android:contentDescription="@null" />
                     </FrameLayout>

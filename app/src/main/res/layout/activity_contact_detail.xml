@@ -159,7 +159,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:ellipsize="end"
                 android:gravity="center"
+                android:maxLines="2"
                 android:textColor="#D9FFFFFF"
                 android:textSize="14sp"
                 android:visibility="gone" />
@@ -558,16 +560,21 @@
 
                     <TextView
                         android:id="@+id/tv_tab_favorites"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
+                        android:gravity="center"
                         android:maxLines="1"
                         android:paddingHorizontal="2dp"
                         android:text="@string/tab_favourites"
                         android:textColor="@color/white"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        app:autoSizeTextType="uniform" />
                 </LinearLayout>
 
                 <!-- Calls / Recents Tab -->
@@ -591,16 +598,21 @@
 
                     <TextView
                         android:id="@+id/tv_tab_calls"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
+                        android:gravity="center"
                         android:maxLines="1"
                         android:paddingHorizontal="2dp"
                         android:text="@string/tab_recents"
                         android:textColor="@color/ios_blue"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        app:autoSizeTextType="uniform" />
                 </LinearLayout>
 
                 <!-- Contacts Tab -->
@@ -624,16 +636,21 @@
 
                     <TextView
                         android:id="@+id/tv_tab_contacts"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
+                        android:gravity="center"
                         android:maxLines="1"
                         android:paddingHorizontal="2dp"
                         android:text="@string/tab_contacts"
                         android:textColor="@color/white"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        app:autoSizeTextType="uniform" />
                 </LinearLayout>
 
                 <!-- Keypad Tab -->
@@ -657,16 +674,21 @@
 
                     <TextView
                         android:id="@+id/tv_tab_keypad"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
+                        android:gravity="center"
                         android:maxLines="1"
                         android:paddingHorizontal="2dp"
                         android:text="@string/tab_keypad"
                         android:textColor="@color/white"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="11sp"
+                        app:autoSizeMinTextSize="8sp"
+                        app:autoSizeStepGranularity="0.5sp"
+                        app:autoSizeTextType="uniform" />
                 </LinearLayout>
             </LinearLayout>
         </RelativeLayout>
@@ -896,7 +918,7 @@
     </RelativeLayout>
 
     <!-- Centered iOS 26 Liquid Glass Block Confirmation Modal (Reference Image 1) -->
-    <FrameLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/block_confirm_scrim"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -912,9 +934,9 @@
 
         <LinearLayout
             android:id="@+id/block_confirm_card"
-            android:layout_width="304dp"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
+            android:layout_marginHorizontal="24dp"
             android:background="@drawable/bg_detail_glass_modal"
             android:clickable="true"
             android:elevation="22dp"
@@ -922,7 +944,13 @@
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
             android:paddingTop="20dp"
-            android:paddingBottom="18dp">
+            android:paddingBottom="18dp"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="304dp">
 
             <TextView
                 android:id="@+id/tv_block_confirm_msg"
@@ -952,9 +980,15 @@
                     android:focusable="true"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="6dp"
                     android:text="@string/cancel"
                     android:textColor="@color/white"
-                    android:textSize="15.5sp" />
+                    android:textSize="15.5sp"
+                    app:autoSizeMaxTextSize="15.5sp"
+                    app:autoSizeMinTextSize="11sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform" />
 
                 <TextView
                     android:id="@+id/btn_block_confirm_ok"
@@ -966,11 +1000,17 @@
                     android:focusable="true"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="6dp"
                     android:text="@string/block_contact"
                     android:textColor="#FFFF6961"
-                    android:textSize="15.5sp" />
+                    android:textSize="15.5sp"
+                    app:autoSizeMaxTextSize="15.5sp"
+                    app:autoSizeMinTextSize="11sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform" />
             </LinearLayout>
         </LinearLayout>
-    </FrameLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

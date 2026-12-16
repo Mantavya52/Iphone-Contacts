@@ -1,7 +1,9 @@
 package com.example.iphonecontacts.util;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
@@ -17,34 +19,39 @@ import java.util.Locale;
  */
 public final class AppLanguageStore {
 
+    private static final String KEY_LANGUAGE_ONBOARDING_DONE = "language_onboarding_done";
+
     /** A language the app is translated into. {@code tag} is a BCP-47 tag; names are endonyms. */
     public static final class Language {
         public final String tag;
         public final String nativeName;
+        @DrawableRes
+        public final int flagRes;
 
-        Language(String tag, String nativeName) {
+        Language(String tag, String nativeName, @DrawableRes int flagRes) {
             this.tag = tag;
             this.nativeName = nativeName;
+            this.flagRes = flagRes;
         }
     }
 
     /** Top 15 languages offered by the app (keep in sync with res/xml/locales_config.xml). */
     public static final Language[] LANGUAGES = {
-            new Language("en", "English"),
-            new Language("zh-CN", "中文（简体）"),
-            new Language("hi", "हिन्दी"),
-            new Language("es", "Español"),
-            new Language("fr", "Français"),
-            new Language("ar", "العربية"),
-            new Language("bn", "বাংলা"),
-            new Language("pt", "Português"),
-            new Language("ru", "Русский"),
-            new Language("ja", "日本語"),
-            new Language("de", "Deutsch"),
-            new Language("ko", "한국어"),
-            new Language("tr", "Türkçe"),
-            new Language("it", "Italiano"),
-            new Language("id", "Bahasa Indonesia"),
+            new Language("en", "English", R.drawable.ic_flag_us),
+            new Language("zh-CN", "中文（简体）", R.drawable.ic_flag_cn),
+            new Language("hi", "हिन्दी", R.drawable.ic_flag_in),
+            new Language("es", "Español", R.drawable.ic_flag_es),
+            new Language("fr", "Français", R.drawable.ic_flag_fr),
+            new Language("ar", "العربية", R.drawable.ic_flag_ae),
+            new Language("bn", "বাংলা", R.drawable.ic_flag_bd),
+            new Language("pt", "Português", R.drawable.ic_flag_pt),
+            new Language("ru", "Русский", R.drawable.ic_flag_ru),
+            new Language("ja", "日本語", R.drawable.ic_flag_jp),
+            new Language("de", "Deutsch", R.drawable.ic_flag_de),
+            new Language("ko", "한국어", R.drawable.ic_flag_kr),
+            new Language("tr", "Türkçe", R.drawable.ic_flag_tr),
+            new Language("it", "Italiano", R.drawable.ic_flag_it),
+            new Language("id", "Bahasa Indonesia", R.drawable.ic_flag_id),
     };
 
     private AppLanguageStore() {
@@ -85,5 +92,19 @@ public final class AppLanguageStore {
         return index < 0
                 ? context.getString(R.string.language_system_default)
                 : LANGUAGES[index].nativeName;
+    }
+
+    /** Returns whether the first-launch language onboarding screen has already been completed. */
+    public static boolean isOnboardingCompleted(@NonNull Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(ButtonStyleHelper.PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_LANGUAGE_ONBOARDING_DONE, false);
+    }
+
+    /** Persists synchronously that first-launch language onboarding is completed. */
+    public static void markOnboardingCompleted(@NonNull Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(ButtonStyleHelper.PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().putBoolean(KEY_LANGUAGE_ONBOARDING_DONE, true).commit();
     }
 }

@@ -113,11 +113,27 @@
                         app:tint="@color/white" />
                 </FrameLayout>
 
+                <androidx.constraintlayout.widget.Barrier
+                    android:id="@+id/barrier_header_start"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:barrierAllowsGoneWidgets="false"
+                    app:barrierDirection="end"
+                    app:constraint_referenced_ids="btn_edit_calls,btn_calls_edit_done" />
+
+                <androidx.constraintlayout.widget.Barrier
+                    android:id="@+id/barrier_header_end"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:barrierAllowsGoneWidgets="false"
+                    app:barrierDirection="start"
+                    app:constraint_referenced_ids="btn_calls_settings,btn_calls_add_favorite,btn_calls_clear_all" />
+
                 <TextView
                     android:id="@+id/tv_calls_title"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="108dp"
+                    android:layout_marginHorizontal="8dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:letterSpacing="-0.01"
@@ -127,10 +143,14 @@
                     android:textSize="19sp"
                     android:textStyle="bold"
                     android:visibility="gone"
+                    app:autoSizeMaxTextSize="19sp"
+                    app:autoSizeMinTextSize="14sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform"
                     app:layout_constrainedWidth="true"
                     app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/barrier_header_end"
+                    app:layout_constraintStart_toEndOf="@id/barrier_header_start"
                     app:layout_constraintTop_toTopOf="parent" />
 
                 <!-- Classic Mode All / Missed Liquid Glass Segmented Pill -->
@@ -177,7 +197,11 @@
                             android:text="@string/filter_all"
                             android:textColor="@color/ios_text_primary"
                             android:textSize="13.5sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            app:autoSizeMaxTextSize="13.5sp"
+                            app:autoSizeMinTextSize="9.5sp"
+                            app:autoSizeStepGranularity="0.5sp"
+                            app:autoSizeTextType="uniform" />
 
                         <TextView
                             android:id="@+id/btn_seg_missed"
@@ -193,7 +217,11 @@
                             android:text="@string/filter_missed"
                             android:textColor="@color/ios_text_secondary"
                             android:textSize="13.5sp"
-                            android:textStyle="bold" />
+                            android:textStyle="bold"
+                            app:autoSizeMaxTextSize="13.5sp"
+                            app:autoSizeMinTextSize="9.5sp"
+                            app:autoSizeStepGranularity="0.5sp"
+                            app:autoSizeTextType="uniform" />
                     </LinearLayout>
                 </RelativeLayout>
 
@@ -320,7 +348,7 @@
             android:textStyle="bold"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
+            app:layout_constraintEnd_toEndOf="@id/rv_calls" />
 
         <!-- Floating "+" Liquid Glass Button (Shown when Blocked filter is selected) -->
         <FrameLayout
@@ -336,7 +364,7 @@
             android:focusable="true"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent">
+            app:layout_constraintEnd_toEndOf="@id/rv_calls">
 
             <ImageView
                 android:layout_width="24dp"
@@ -359,7 +387,7 @@
         android:focusable="true"
         android:visibility="gone">
 
-        <RelativeLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:clipChildren="false"
@@ -374,17 +402,31 @@
             android:id="@+id/filter_popover_card"
             android:layout_width="@dimen/ios_popover_width"
             android:layout_height="wrap_content"
-            android:layout_alignParentTop="true"
-            android:layout_alignParentEnd="true"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="@dimen/ios_screen_horizontal_padding"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/bg_popover_card"
             android:clickable="true"
             android:elevation="18dp"
             android:focusable="true"
             android:orientation="vertical"
-            android:paddingTop="18dp"
-            android:paddingBottom="8dp">
+            app:layout_constrainedHeight="true"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0">
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="8dp">
 
             <!-- Classic vs Unified Mode Selector -->
             <LinearLayout
@@ -704,8 +746,10 @@
                 android:textColor="@color/ios_text_primary"
                 android:textSize="16sp" />
 
+                </LinearLayout>
+            </ScrollView>
         </LinearLayout>
-        </RelativeLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Animated Floating Liquid Glass Remind Me Popover (morphs from row Remind button) -->
@@ -968,7 +1012,7 @@
         layout="@layout/layout_recent_context_menu" />
 
     <!-- Animated Floating Liquid Glass Unified Edit Popover (Edit Favorites / Select) -->
-    <RelativeLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/edit_popover_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -978,13 +1022,24 @@
         android:focusable="true"
         android:visibility="gone">
 
+        <RelativeLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/ios_content_max_width">
+
         <LinearLayout
             android:id="@+id/edit_popover_card"
             android:layout_width="216dp"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_alignParentTop="true"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="@dimen/ios_screen_horizontal_padding"
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_popover_card"
             android:clickable="true"
@@ -1054,10 +1109,11 @@
                     android:textSize="16sp" />
             </LinearLayout>
         </LinearLayout>
-    </RelativeLayout>
+        </RelativeLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Animated Floating Liquid Glass Clear All Recents Popover -->
-    <RelativeLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/clear_all_popover_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -1067,6 +1123,17 @@
         android:focusable="true"
         android:visibility="gone">
 
+        <RelativeLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/ios_content_max_width">
+
         <LinearLayout
             android:id="@+id/clear_all_popover_card"
             android:layout_width="274dp"
@@ -1074,7 +1141,7 @@
             android:layout_alignParentTop="true"
             android:layout_alignParentEnd="true"
             android:layout_marginTop="12dp"
-            android:layout_marginEnd="16dp"
+            android:layout_marginEnd="@dimen/ios_screen_horizontal_padding"
             android:background="@drawable/bg_popover_card"
             android:clickable="true"
             android:elevation="18dp"
@@ -1107,10 +1174,11 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
-    </RelativeLayout>
+        </RelativeLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Animated Floating Liquid Glass Add Blocked Number Popover -->
-    <RelativeLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/add_block_popover_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -1119,6 +1187,17 @@
         android:elevation="14dp"
         android:focusable="true"
         android:visibility="gone">
+
+        <RelativeLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="@dimen/ios_content_max_width">
 
         <LinearLayout
             android:id="@+id/add_block_popover_card"
@@ -1196,6 +1275,7 @@
                     android:textSize="16sp" />
             </LinearLayout>
         </LinearLayout>
-    </RelativeLayout>
+        </RelativeLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </RelativeLayout>

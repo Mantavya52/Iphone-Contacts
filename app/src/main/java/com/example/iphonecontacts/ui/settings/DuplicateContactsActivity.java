@@ -146,7 +146,10 @@ public class DuplicateContactsActivity extends AppCompatActivity {
                 sysRight + horizPad,
                 sysBottom + Math.round(18f * density));
 
-        int listBottomPad = sysBottom + Math.round(112f * density);
+        int barHeight = binding.duplicateBottomBar.getVisibility() == View.VISIBLE
+                ? binding.duplicateBottomBar.getHeight()
+                : 0;
+        int listBottomPad = Math.max(sysBottom + Math.round(112f * density), barHeight + Math.round(16f * density));
         binding.rvDuplicateGroups.setPadding(
                 sysLeft + horizPad,
                 sysTop + headerHeight + Math.round(8f * density),
@@ -161,6 +164,21 @@ public class DuplicateContactsActivity extends AppCompatActivity {
     }
 
     private void setupViews() {
+        binding.duplicateBottomBar.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int barHeight = bottom - top;
+            int oldHeight = oldBottom - oldTop;
+            if (barHeight > 0 && barHeight != oldHeight && binding.duplicateBottomBar.getVisibility() == View.VISIBLE) {
+                float density = getResources().getDisplayMetrics().density;
+                int desiredBottom = Math.max(sysBottom + Math.round(112f * density), barHeight + Math.round(16f * density));
+                if (binding.rvDuplicateGroups.getPaddingBottom() != desiredBottom) {
+                    binding.rvDuplicateGroups.setPadding(
+                            binding.rvDuplicateGroups.getPaddingLeft(),
+                            binding.rvDuplicateGroups.getPaddingTop(),
+                            binding.rvDuplicateGroups.getPaddingRight(),
+                            desiredBottom);
+                }
+            }
+        });
         IosAnimHelper.applySpringTouch(binding.btnDuplicateBack);
         IosAnimHelper.applySpringTouch(binding.btnDuplicateRecheck);
         IosAnimHelper.applySpringTouch(binding.btnMergeAllDuplicates);

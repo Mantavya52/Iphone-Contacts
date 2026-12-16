@@ -88,16 +88,23 @@ public class PickExistingContactActivity extends AppCompatActivity {
     private void setupInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            float density = getResources().getDisplayMetrics().density;
             binding.pickTopContainer.setPadding(
-                    binding.pickTopContainer.getPaddingLeft(),
-                    sys.top + (int) (4 * getResources().getDisplayMetrics().density),
-                    binding.pickTopContainer.getPaddingRight(),
+                    sys.left,
+                    sys.top + (int) (4 * density),
+                    sys.right,
                     binding.pickTopContainer.getPaddingBottom());
             binding.rvPickContacts.setPadding(
                     sys.left,
                     binding.rvPickContacts.getPaddingTop(),
                     sys.right,
-                    sys.bottom + (int) (28 * getResources().getDisplayMetrics().density));
+                    sys.bottom + (int) (28 * density));
+            ViewGroup.LayoutParams idxLp = binding.pickAlphabetIndex.getLayoutParams();
+            if (idxLp instanceof ViewGroup.MarginLayoutParams) {
+                ((ViewGroup.MarginLayoutParams) idxLp).bottomMargin =
+                        Math.round(24f * density) + sys.bottom;
+                binding.pickAlphabetIndex.setLayoutParams(idxLp);
+            }
             return insets;
         });
     }

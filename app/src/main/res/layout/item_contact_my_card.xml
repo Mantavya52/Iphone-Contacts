@@ -5,6 +5,7 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="@dimen/ios_screen_horizontal_padding"
+    android:paddingEnd="22dp"
     android:paddingTop="6dp"
     android:paddingBottom="10dp">
 

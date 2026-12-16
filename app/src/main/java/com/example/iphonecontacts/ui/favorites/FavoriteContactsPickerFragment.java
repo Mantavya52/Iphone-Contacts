@@ -15,6 +15,9 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -71,6 +74,30 @@ public class FavoriteContactsPickerFragment extends Fragment {
 
         IosAnimHelper.applySpringTouch(binding.btnPickerCancel);
         IosAnimHelper.applySpringTouch(binding.btnPickerAdd);
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            if (binding != null) {
+                float density = getResources().getDisplayMetrics().density;
+                int bottomPad = Math.round(28f * density) + sys.bottom;
+                if (binding.rvPickerContacts.getPaddingBottom() != bottomPad) {
+                    binding.rvPickerContacts.setPadding(
+                            binding.rvPickerContacts.getPaddingLeft(),
+                            binding.rvPickerContacts.getPaddingTop(),
+                            binding.rvPickerContacts.getPaddingRight(),
+                            bottomPad);
+                }
+                ViewGroup.MarginLayoutParams idxLp =
+                        (ViewGroup.MarginLayoutParams) binding.pickerAlphabetIndex.getLayoutParams();
+                int idxBottom = Math.round(24f * density) + sys.bottom;
+                if (idxLp.bottomMargin != idxBottom) {
+                    idxLp.bottomMargin = idxBottom;
+                    binding.pickerAlphabetIndex.setLayoutParams(idxLp);
+                }
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(binding.getRoot());
 
         layoutManager = new LinearLayoutManager(requireContext());
         binding.rvPickerContacts.setLayoutManager(layoutManager);

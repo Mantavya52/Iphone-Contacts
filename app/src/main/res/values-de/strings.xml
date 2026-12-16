@@ -288,6 +288,9 @@
 
     <string name="settings_app_language">App-Sprache</string>
     <string name="language_system_default">Systemstandard</string>
+    <string name="select_language">Sprache auswählen</string>
+    <string name="next">Weiter</string>
+    <string name="tap_to_continue">Tippen, um fortzufahren</string>
 
     <string name="add">Hinzufügen</string>
     <string name="save">Sichern</string>

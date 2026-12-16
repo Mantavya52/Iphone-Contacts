@@ -49,7 +49,11 @@
     <dimen name="keypad_search_card_width">232dp</dimen>
     <dimen name="keypad_bottom_clearance">96dp</dimen>
     <dimen name="keypad_number_size">30sp</dimen>
-    <dimen name="keypad_number_padding_h">44dp</dimen>
+    <dimen name="keypad_number_padding_h">52dp</dimen>
+    <dimen name="keypad_key_digit_size">28sp</dimen>
+    <dimen name="keypad_key_star_size">33sp</dimen>
+    <dimen name="keypad_key_hash_size">26sp</dimen>
+    <dimen name="keypad_key_sub_size">10sp</dimen>
 
     <!-- Contact Detail & Call History -->
     <dimen name="detail_avatar_size">156dp</dimen>
@@ -90,7 +94,7 @@
     <dimen name="preview_avatar_size">96dp</dimen>
     <dimen name="preview_btn_pair_gap">40dp</dimen>
     <dimen name="preview_phone_frame_height">210dp</dimen>
-    <dimen name="preview_buttons_frame_height">250dp</dimen>
+    <dimen name="preview_buttons_frame_height">264dp</dimen>
     <dimen name="led_preview_stage_height">128dp</dimen>
     <dimen name="wallpaper_preview_avatar_size">72dp</dimen>
     <dimen name="wallpaper_preview_outgoing_btn_size">54dp</dimen>

@@ -62,13 +62,20 @@ public class KeypadSoundTrimActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            float density = getResources().getDisplayMetrics().density;
+            int horizPad = getResources().getDimensionPixelSize(R.dimen.ios_screen_horizontal_padding);
             binding.trimHeaderBar.getLayoutParams().height =
-                    sys.top + Math.round(68f * getResources().getDisplayMetrics().density);
+                    sys.top + Math.round(68f * density);
             binding.trimHeaderBar.setPadding(
-                    sys.left + binding.trimHeaderBar.getPaddingRight(),
+                    sys.left + horizPad,
                     sys.top,
-                    sys.right + binding.trimHeaderBar.getPaddingRight(),
+                    sys.right + horizPad,
                     0);
+            binding.trimScroll.setPadding(
+                    sys.left + horizPad,
+                    Math.round(24f * density),
+                    sys.right + horizPad,
+                    sys.bottom + Math.round(32f * density));
             return insets;
         });
 

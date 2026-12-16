@@ -17,7 +17,7 @@
         android:layout_height="52dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="18dp">
+        android:paddingHorizontal="@dimen/ios_card_padding_h">
 
         <ImageView
             android:id="@+id/btn_remove_phone"
@@ -39,6 +39,7 @@
             android:focusable="true"
             android:gravity="center_vertical"
             android:maxLines="1"
+            android:maxWidth="78dp"
             android:minWidth="60dp"
             android:paddingEnd="8dp"
             android:text="@string/label_mobile"

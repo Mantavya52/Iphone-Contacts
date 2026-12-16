@@ -22,6 +22,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -92,6 +95,23 @@ public class KeypadFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         soundPlayer = new KeypadSoundPlayer(requireContext());
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            if (binding != null) {
+                int bottomPad = getResources().getDimensionPixelSize(
+                        R.dimen.keypad_bottom_clearance) + sys.bottom;
+                if (binding.keypadScroll.getPaddingBottom() != bottomPad) {
+                    binding.keypadScroll.setPadding(
+                            binding.keypadScroll.getPaddingLeft(),
+                            binding.keypadScroll.getPaddingTop(),
+                            binding.keypadScroll.getPaddingRight(),
+                            bottomPad);
+                }
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(binding.getRoot());
 
         setupAddContactPopover();
         setupSpeedDial();
