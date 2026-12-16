@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">Сменить обои</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_flash_on_call">Вспышка при звонке</string>
+    <string name="settings_flash_silent_only">Вспышка только в беззвучном режиме</string>
     <string name="settings_flip_to_silence">Переверните, чтобы выключить звук</string>
     <string name="settings_led_light_display">LED-подсветка</string>
     <string name="settings_customize_call">Настроить звонок</string>

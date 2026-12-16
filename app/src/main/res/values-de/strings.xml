@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">Hintergrund ändern</string>
     <string name="settings_theme">Design</string>
     <string name="settings_flash_on_call">Blitz bei Anruf</string>
+    <string name="settings_flash_silent_only">Blitz nur im Lautlos-Modus</string>
     <string name="settings_flip_to_silence">Umdrehen zum Stummschalten</string>
     <string name="settings_led_light_display">LED-Lichtanzeige</string>
     <string name="settings_customize_call">Anruf anpassen</string>

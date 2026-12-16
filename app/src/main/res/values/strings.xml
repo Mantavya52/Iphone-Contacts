@@ -115,6 +115,7 @@
     <string name="settings_change_wallpaper">Change Wallpaper</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_flash_on_call">Flash on Call</string>
+    <string name="settings_flash_silent_only">Flash in Silent Mode Only</string>
     <string name="settings_flip_to_silence">Flip to Silence</string>
     <string name="settings_power_button_ends_call">Press power button to end calls</string>
     <string name="settings_led_light_display">LED Light Display</string>

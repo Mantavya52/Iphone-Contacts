@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">배경화면 변경</string>
     <string name="settings_theme">테마</string>
     <string name="settings_flash_on_call">통화 시 플래시</string>
+    <string name="settings_flash_silent_only">무음 모드에서만 플래시</string>
     <string name="settings_flip_to_silence">뒤집어서 무음</string>
     <string name="settings_led_light_display">LED 조명 표시</string>
     <string name="settings_customize_call">통화 사용자화</string>

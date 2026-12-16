@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">更换壁纸</string>
     <string name="settings_theme">主题</string>
     <string name="settings_flash_on_call">来电闪光灯</string>
+    <string name="settings_flash_silent_only">仅在静音模式下闪烁</string>
     <string name="settings_flip_to_silence">翻转静音</string>
     <string name="settings_led_light_display">LED 灯光显示</string>
     <string name="settings_customize_call">自定义通话</string>

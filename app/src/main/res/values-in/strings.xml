@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">Ganti Wallpaper</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_flash_on_call">Lampu Kilat saat Panggilan</string>
+    <string name="settings_flash_silent_only">Kilat Hanya dalam Mode Senyap</string>
     <string name="settings_flip_to_silence">Balik untuk Senyap</string>
     <string name="settings_led_light_display">Tampilan Lampu LED</string>
     <string name="settings_customize_call">Sesuaikan Panggilan</string>

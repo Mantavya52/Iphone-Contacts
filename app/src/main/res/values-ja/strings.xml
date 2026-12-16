@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">壁紙を変更</string>
     <string name="settings_theme">テーマ</string>
     <string name="settings_flash_on_call">着信時にフラッシュ</string>
+    <string name="settings_flash_silent_only">サイレントモード時のみフラッシュ</string>
     <string name="settings_flip_to_silence">裏返して消音</string>
     <string name="settings_led_light_display">LEDライト表示</string>
     <string name="settings_customize_call">通話をカスタマイズ</string>

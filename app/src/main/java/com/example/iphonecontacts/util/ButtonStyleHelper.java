@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.media.AudioManager;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -42,6 +43,8 @@ public final class ButtonStyleHelper {
     public static final String KEY_THEME_MODE = "theme_mode";
     /** Preference key storing whether Flash on Call is enabled (boolean). */
     public static final String KEY_FLASH_ON_CALL = "flash_on_call";
+    /** Preference key storing whether Flash in Silent Mode Only is enabled (boolean). */
+    public static final String KEY_FLASH_IN_SILENT_MODE_ONLY = "flash_in_silent_mode_only";
 
     /** Preference key storing whether Flip to Silence is enabled (boolean). */
     public static final String KEY_FLIP_TO_SILENCE = "flip_to_silence";
@@ -293,6 +296,66 @@ public final class ButtonStyleHelper {
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         prefs.edit().putBoolean(KEY_FLASH_ON_CALL, enabled).commit();
+    }
+
+    /**
+     * Retrieves whether Flash in Silent Mode Only is enabled from the existing SharedPreferences
+     * store ({@link #PREFS_NAME}). Defaults to OFF when no preference has been saved yet.
+     */
+    public static boolean isFlashInSilentModeOnlyEnabled(@NonNull Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_FLASH_IN_SILENT_MODE_ONLY, false);
+    }
+
+    /**
+     * Persists the Flash in Silent Mode Only ON/OFF state synchronously into
+     * {@link #PREFS_NAME}.
+     */
+    public static void setFlashInSilentModeOnlyEnabled(@NonNull Context context, boolean enabled) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().putBoolean(KEY_FLASH_IN_SILENT_MODE_ONLY, enabled).commit();
+    }
+
+    /**
+     * Returns whether an incoming call should blink the camera flash given the saved flash toggles
+     * and the device's current {@link AudioManager#getRingerMode()}.
+     */
+    public static boolean shouldFlashOnCall(@NonNull Context context) {
+        Context app = context.getApplicationContext();
+        boolean flashOnCall = isFlashOnCallEnabled(app);
+        boolean flashSilentOnly = isFlashInSilentModeOnlyEnabled(app);
+        if (flashOnCall) {
+            return true;
+        }
+        if (!flashSilentOnly) {
+            return false;
+        }
+        AudioManager audio = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+        int ringerMode = audio != null ? audio.getRingerMode() : AudioManager.RINGER_MODE_NORMAL;
+        return shouldFlashForRingerMode(false, true, ringerMode);
+    }
+
+    /**
+     * Evaluates whether flash should activate for the supplied toggle states and ringer mode.
+     *
+     * <p>"Flash on Call" applies across all ringer modes; "Flash in Silent Mode Only" operates
+     * independently and triggers only when the device is in {@link AudioManager#RINGER_MODE_SILENT}
+     * or {@link AudioManager#RINGER_MODE_VIBRATE}.
+     */
+    public static boolean shouldFlashForRingerMode(
+            boolean flashOnCallEnabled,
+            boolean flashSilentOnlyEnabled,
+            int ringerMode) {
+        if (flashOnCallEnabled) {
+            return true;
+        }
+        if (!flashSilentOnlyEnabled) {
+            return false;
+        }
+        return ringerMode == AudioManager.RINGER_MODE_SILENT
+                || ringerMode == AudioManager.RINGER_MODE_VIBRATE;
     }
 
     /** Returns whether Flip to Silence is enabled (default OFF). */

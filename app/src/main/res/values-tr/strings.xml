@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">Duvar Kağıdını Değiştir</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_flash_on_call">Aramada Flaş</string>
+    <string name="settings_flash_silent_only">Yalnızca Sessiz Modda Flaş</string>
     <string name="settings_flip_to_silence">Sessize Almak İçin Çevir</string>
     <string name="settings_led_light_display">LED Işık Ekranı</string>
     <string name="settings_customize_call">Aramayı Özelleştir</string>

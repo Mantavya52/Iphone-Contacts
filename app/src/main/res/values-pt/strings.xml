@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">Alterar papel de parede</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_flash_on_call">Flash na chamada</string>
+    <string name="settings_flash_silent_only">Flash apenas no modo silencioso</string>
     <string name="settings_flip_to_silence">Virar para silenciar</string>
     <string name="settings_led_light_display">Luz LED</string>
     <string name="settings_customize_call">Personalizar chamada</string>

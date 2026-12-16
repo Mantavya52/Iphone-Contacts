@@ -175,12 +175,14 @@ public final class FlashCallController {
     }
 
     /**
-     * Starts blinking the device flashlight if Flash on Call is enabled and the device
-     * exposes usable flash hardware. Safe against duplicate calls while already blinking.
+     * Starts blinking the device flashlight if flash alerts are active for the current ringer mode
+     * (either Flash on Call is enabled, or Flash in Silent Mode Only is enabled while the device
+     * is in silent/vibrate mode) and the device exposes usable flash hardware. Safe against
+     * duplicate calls while already blinking.
      */
     public void startFlashing(@NonNull Context context) {
         Context appContext = context.getApplicationContext();
-        if (!ButtonStyleHelper.isFlashOnCallEnabled(appContext)) {
+        if (!ButtonStyleHelper.shouldFlashOnCall(appContext)) {
             return;
         }
         if (!hasFlashHardware(appContext)) {

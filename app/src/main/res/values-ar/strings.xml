@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">تغيير الخلفية</string>
     <string name="settings_theme">المظهر</string>
     <string name="settings_flash_on_call">الفلاش عند المكالمة</string>
+    <string name="settings_flash_silent_only">الفلاش في الوضع الصامت فقط</string>
     <string name="settings_flip_to_silence">اقلب للكتم</string>
     <string name="settings_led_light_display">عرض إضاءة LED</string>
     <string name="settings_customize_call">تخصيص المكالمة</string>

@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">वॉलपेपर बदलें</string>
     <string name="settings_theme">थीम</string>
     <string name="settings_flash_on_call">कॉल पर फ़्लैश</string>
+    <string name="settings_flash_silent_only">केवल साइलेंट मोड में फ़्लैश</string>
     <string name="settings_flip_to_silence">साइलेंट के लिए पलटें</string>
     <string name="settings_led_light_display">LED लाइट डिस्प्ले</string>
     <string name="settings_customize_call">कॉल कस्टमाइज़ करें</string>

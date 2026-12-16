@@ -95,6 +95,7 @@
     <string name="settings_change_wallpaper">ওয়ালপেপার পরিবর্তন</string>
     <string name="settings_theme">থিম</string>
     <string name="settings_flash_on_call">কলে ফ্ল্যাশ</string>
+    <string name="settings_flash_silent_only">শুধুমাত্র সাইলেন্ট মোডে ফ্ল্যাশ</string>
     <string name="settings_flip_to_silence">নীরব করতে উল্টান</string>
     <string name="settings_led_light_display">LED আলো প্রদর্শন</string>
     <string name="settings_customize_call">কল কাস্টমাইজ</string>

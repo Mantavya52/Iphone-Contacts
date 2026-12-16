@@ -52,6 +52,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private ActivitySettingsBinding binding;
     private boolean isSyncingFlashToggle = false;
+    private boolean isSyncingFlashSilentToggle = false;
     private boolean isSyncingFlipToggle = false;
     private boolean isSyncingPowerEndCallToggle = false;
 
@@ -141,11 +142,24 @@ public class SettingsActivity extends AppCompatActivity {
                 return;
             }
             ButtonStyleHelper.setFlashOnCallEnabled(this, isChecked);
-            if (!isChecked) {
+            if (!ButtonStyleHelper.shouldFlashOnCall(this)) {
                 FlashCallController.getInstance().stopFlashing();
             }
         });
         binding.rowSettingsFlashOnCall.setOnClickListener(v -> binding.switchFlashOnCall.toggle());
+
+        // Flash in Silent Mode Only (SwitchCompat toggle)
+        binding.switchFlashSilentOnly.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isSyncingFlashSilentToggle) {
+                return;
+            }
+            ButtonStyleHelper.setFlashInSilentModeOnlyEnabled(this, isChecked);
+            if (!ButtonStyleHelper.shouldFlashOnCall(this)) {
+                FlashCallController.getInstance().stopFlashing();
+            }
+        });
+        binding.rowSettingsFlashSilentOnly.setOnClickListener(
+                v -> binding.switchFlashSilentOnly.toggle());
 
         // Flip to Silence (SwitchCompat toggle)
         binding.switchFlipToSilence.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -410,6 +424,12 @@ public class SettingsActivity extends AppCompatActivity {
             isSyncingFlashToggle = true;
             binding.switchFlashOnCall.setChecked(enabled);
             isSyncingFlashToggle = false;
+        }
+        boolean silentOnlyEnabled = ButtonStyleHelper.isFlashInSilentModeOnlyEnabled(this);
+        if (binding.switchFlashSilentOnly.isChecked() != silentOnlyEnabled) {
+            isSyncingFlashSilentToggle = true;
+            binding.switchFlashSilentOnly.setChecked(silentOnlyEnabled);
+            isSyncingFlashSilentToggle = false;
         }
     }
 
