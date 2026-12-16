@@ -11,6 +11,7 @@ import android.os.Looper;
 import android.provider.ContactsContract;
 import android.telecom.Call;
 import android.telecom.CallAudioState;
+import android.telecom.DisconnectCause;
 import android.telecom.InCallService;
 import android.telecom.PhoneAccount;
 import android.telecom.PhoneAccountHandle;
@@ -56,13 +57,46 @@ public final class CallManager {
 
     private static final CallManager INSTANCE = new CallManager();
 
+    public static final class AfterCallSummary {
+        @NonNull
+        public final String phoneNumber;
+        @NonNull
+        public final String callerName;
+        @Nullable
+        public final String photoUri;
+        public final long contactId;
+        public final long durationSeconds;
+        public final long timestampMillis;
+        @NonNull
+        public final String outcome;
+
+        AfterCallSummary(
+                @NonNull String phoneNumber,
+                @NonNull String callerName,
+                @Nullable String photoUri,
+                long contactId,
+                long durationSeconds,
+                long timestampMillis,
+                @NonNull String outcome) {
+            this.phoneNumber = phoneNumber;
+            this.callerName = callerName;
+            this.photoUri = photoUri;
+            this.contactId = contactId;
+            this.durationSeconds = durationSeconds;
+            this.timestampMillis = timestampMillis;
+            this.outcome = outcome;
+        }
+    }
+
     private static final class CachedCaller {
+        final long contactId;
         final String name;
         final String label;
         @Nullable
         final String photoUri;
 
-        CachedCaller(@NonNull String name, @NonNull String label, @Nullable String photoUri) {
+        CachedCaller(long contactId, @NonNull String name, @NonNull String label, @Nullable String photoUri) {
+            this.contactId = contactId;
             this.name = name;
             this.label = label;
             this.photoUri = photoUri;
@@ -88,6 +122,7 @@ public final class CallManager {
     @Nullable
     private CallListener listener;
 
+    private long callerContactId = -1L;
     private String callerName = "";
     private String callerLabel = "mobile";
     @Nullable
@@ -98,6 +133,14 @@ public final class CallManager {
     private boolean speakerOn = false;
     private boolean incomingCall = false;
     private boolean flashStoppedForCurrentCall = false;
+    private boolean currentCallWasConnected = false;
+    private boolean currentCallRejectedLocally = false;
+    private long currentCallConnectTimeMs = 0L;
+    private long currentCallStartTimeMs = 0L;
+    @Nullable
+    private Call lastAfterCallDispatchedCall = null;
+    @Nullable
+    private AfterCallSummary pendingAfterCallSummary = null;
 
     private final Call.Callback callCallback = new Call.Callback() {
         @Override
@@ -109,17 +152,33 @@ public final class CallManager {
                 if (state == Call.STATE_RINGING) {
                     incomingCall = true;
                 }
+                if (state == Call.STATE_ACTIVE) {
+                    currentCallWasConnected = true;
+                    long detailsConnect = call.getDetails() != null
+                            ? call.getDetails().getConnectTimeMillis()
+                            : 0L;
+                    if (detailsConnect > 0L) {
+                        currentCallConnectTimeMs = detailsConnect;
+                    } else if (currentCallConnectTimeMs <= 0L) {
+                        currentCallConnectTimeMs = System.currentTimeMillis();
+                    }
+                }
                 if (state != Call.STATE_RINGING) {
                     flashStoppedForCurrentCall = true;
                     if (service != null) {
                         service.cancelIncomingNotification();
                     }
                 }
+                if (state == Call.STATE_DISCONNECTED && allCalls.size() <= 1) {
+                    prepareAndMaybeDispatchAfterCall(call);
+                }
                 syncFlashForState(state);
                 notifyCallChanged(call, state);
             } else if (state == Call.STATE_ACTIVE && currentCall != null
                     && currentCall.getState() == Call.STATE_HOLDING) {
                 currentCall = call;
+                resetAfterCallTrackingForCall(call);
+                currentCallWasConnected = true;
                 incomingCall = resolveIsIncoming(call);
                 if (appContext != null) {
                     resolveCallerInfo(appContext, call);
@@ -232,9 +291,13 @@ public final class CallManager {
             resolvedCall = null;
             resolvedRawNumber = "";
             hasResolvedLookup = false;
+            resetAfterCallTrackingForCall(call);
         }
         currentCall = call;
         incomingCall = resolveIsIncoming(call);
+        if (call.getState() == Call.STATE_ACTIVE) {
+            currentCallWasConnected = true;
+        }
         flashStoppedForCurrentCall = call.getState() != Call.STATE_RINGING;
         syncFlashForState(call.getState());
         resolveCallerInfo(this.appContext, call);
@@ -250,6 +313,9 @@ public final class CallManager {
         call.unregisterCallback(callCallback);
         allCalls.remove(call);
         if (allCalls.isEmpty()) {
+            if (currentCall == call) {
+                prepareAndMaybeDispatchAfterCall(call);
+            }
             currentCall = null;
             incomingCall = false;
             flashStoppedForCurrentCall = true;
@@ -264,6 +330,9 @@ public final class CallManager {
             resolvedCall = null;
             resolvedRawNumber = "";
             hasResolvedLookup = false;
+            if (next != null) {
+                resetAfterCallTrackingForCall(next);
+            }
             incomingCall = next != null && resolveIsIncoming(next);
             flashStoppedForCurrentCall = next == null || next.getState() != Call.STATE_RINGING;
             if (next != null && appContext != null) {
@@ -372,6 +441,7 @@ public final class CallManager {
             return;
         }
         if (currentCall.getState() == Call.STATE_RINGING) {
+            currentCallRejectedLocally = true;
             currentCall.reject(false, null);
         } else {
             currentCall.disconnect();
@@ -385,6 +455,7 @@ public final class CallManager {
             return;
         }
         if (currentCall.getState() == Call.STATE_RINGING) {
+            currentCallRejectedLocally = true;
             currentCall.reject(true, message);
         } else {
             currentCall.disconnect();
@@ -396,6 +467,7 @@ public final class CallManager {
         FlashCallController.getInstance().stopFlashing();
         if (currentCall != null) {
             if (currentCall.getState() == Call.STATE_RINGING) {
+                currentCallRejectedLocally = true;
                 currentCall.reject(false, null);
             } else {
                 currentCall.disconnect();
@@ -616,6 +688,7 @@ public final class CallManager {
         resolvedCall = null;
         resolvedRawNumber = "";
         hasResolvedLookup = false;
+        resetAfterCallTrackingForCall(targetCall);
         incomingCall = resolveIsIncoming(targetCall);
         if (appContext != null) {
             resolveCallerInfo(appContext, targetCall);
@@ -738,10 +811,12 @@ public final class CallManager {
 
             CachedCaller cached = !TextUtils.isEmpty(rawNumber) ? callerCache.get(rawNumber) : null;
             if (cached != null) {
+                callerContactId = cached.contactId;
                 callerName = cached.name;
                 callerLabel = cached.label;
                 callerPhotoUri = cached.photoUri;
             } else {
+                callerContactId = -1L;
                 callerName = !TextUtils.isEmpty(cnapName)
                         ? cnapName
                         : (!TextUtils.isEmpty(formatted) ? formatted : "Unknown");
@@ -762,6 +837,7 @@ public final class CallManager {
                 ? cnapName
                 : (!TextUtils.isEmpty(formatted) ? formatted : "Unknown");
         lookupExecutor.execute(() -> {
+            long resolvedContactId = -1L;
             String resolvedName = fallbackName;
             String resolvedLabel = "mobile";
             String resolvedPhoto = null;
@@ -769,6 +845,7 @@ public final class CallManager {
                     ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
                     Uri.encode(rawNumber));
             String[] projection = {
+                    ContactsContract.PhoneLookup._ID,
                     ContactsContract.PhoneLookup.DISPLAY_NAME,
                     ContactsContract.PhoneLookup.TYPE,
                     ContactsContract.PhoneLookup.LABEL,
@@ -777,10 +854,11 @@ public final class CallManager {
             try (Cursor cursor = appContext.getContentResolver().query(
                     lookupUri, projection, null, null, null)) {
                 if (cursor != null && cursor.moveToFirst()) {
-                    String name = cursor.getString(0);
-                    int type = cursor.getInt(1);
-                    String customLabel = cursor.getString(2);
-                    resolvedPhoto = cursor.getString(3);
+                    resolvedContactId = cursor.getLong(0);
+                    String name = cursor.getString(1);
+                    int type = cursor.getInt(2);
+                    String customLabel = cursor.getString(3);
+                    resolvedPhoto = cursor.getString(4);
                     if (!TextUtils.isEmpty(name)) {
                         resolvedName = name;
                     }
@@ -793,11 +871,12 @@ public final class CallManager {
             } catch (Exception ignored) {
             }
 
-            callerCache.put(rawNumber, new CachedCaller(resolvedName, resolvedLabel, resolvedPhoto));
+            callerCache.put(rawNumber, new CachedCaller(resolvedContactId, resolvedName, resolvedLabel, resolvedPhoto));
             if (call != currentCall) {
                 return;
             }
             hasResolvedLookup = true;
+            callerContactId = resolvedContactId;
             callerName = resolvedName;
             callerLabel = resolvedLabel;
             callerPhotoUri = resolvedPhoto;
@@ -830,6 +909,105 @@ public final class CallManager {
         } catch (Exception ignored) {
         }
         return "";
+    }
+
+    @Nullable
+    public AfterCallSummary consumePendingAfterCallSummary() {
+        AfterCallSummary summary = pendingAfterCallSummary;
+        pendingAfterCallSummary = null;
+        return summary;
+    }
+
+    private void resetAfterCallTrackingForCall(@NonNull Call call) {
+        currentCallWasConnected = call.getState() == Call.STATE_ACTIVE;
+        currentCallRejectedLocally = false;
+        long detailsConnect = call.getDetails() != null ? call.getDetails().getConnectTimeMillis() : 0L;
+        currentCallConnectTimeMs = detailsConnect > 0L ? detailsConnect : 0L;
+        long creationMs = call.getDetails() != null ? call.getDetails().getCreationTimeMillis() : 0L;
+        currentCallStartTimeMs = creationMs > 0L ? creationMs : System.currentTimeMillis();
+        if (lastAfterCallDispatchedCall == call) {
+            lastAfterCallDispatchedCall = null;
+        }
+    }
+
+    private void prepareAndMaybeDispatchAfterCall(@NonNull Call call) {
+        if (lastAfterCallDispatchedCall == call) {
+            return;
+        }
+        lastAfterCallDispatchedCall = call;
+
+        Context ctx = appContext;
+        if (ctx == null || !com.example.iphonecontacts.util.ButtonStyleHelper.isAfterCallEnabled(ctx)) {
+            return;
+        }
+        if (isConferenceCall(call)) {
+            return;
+        }
+
+        Call.Details details = call.getDetails();
+        Uri handle = details != null ? details.getHandle() : null;
+        String rawNumber = handle != null && handle.getSchemeSpecificPart() != null
+                ? handle.getSchemeSpecificPart().trim()
+                : resolvedRawNumber;
+        if (TextUtils.isEmpty(rawNumber)) {
+            rawNumber = callerPhoneNumber;
+        }
+        if (!TextUtils.isEmpty(rawNumber)
+                && BlockedNumbersRepository.getInstance(ctx).isNumberBlocked(rawNumber)) {
+            return;
+        }
+
+        long nowMs = System.currentTimeMillis();
+        long detailsConnect = details != null ? details.getConnectTimeMillis() : 0L;
+        long effectiveConnect = detailsConnect > 0L ? detailsConnect : currentCallConnectTimeMs;
+        boolean wasConnected = currentCallWasConnected || effectiveConnect > 0L;
+        long durationSeconds = (wasConnected && effectiveConnect > 0L)
+                ? Math.max(0L, (nowMs - effectiveConnect) / 1000L)
+                : 0L;
+
+        DisconnectCause cause = details != null ? details.getDisconnectCause() : null;
+        String outcome;
+        if (wasConnected) {
+            outcome = AfterCallStateTracker.OUTCOME_COMPLETED;
+        } else if (cause != null && cause.getCode() == DisconnectCause.MISSED) {
+            outcome = AfterCallStateTracker.OUTCOME_MISSED;
+        } else if (cause != null && cause.getCode() == DisconnectCause.REJECTED) {
+            outcome = AfterCallStateTracker.OUTCOME_COMPLETED;
+        } else {
+            outcome = AfterCallStateTracker.resolveOutcomeFromCallState(
+                    incomingCall, false, currentCallRejectedLocally);
+        }
+
+        String displayName = !TextUtils.isEmpty(callerName)
+                ? callerName
+                : (!TextUtils.isEmpty(rawNumber) ? PhoneFormatUtils.formatPhoneDisplay(rawNumber) : "");
+        long callTimestamp = currentCallStartTimeMs > 0L ? currentCallStartTimeMs : nowMs;
+
+        AfterCallStateTracker.markHandledByInCall(ctx, rawNumber, nowMs);
+
+        AfterCallSummary summary = new AfterCallSummary(
+                rawNumber,
+                displayName,
+                callerPhotoUri,
+                callerContactId,
+                durationSeconds,
+                callTimestamp,
+                outcome);
+
+        if (listener != null) {
+            pendingAfterCallSummary = summary;
+        } else {
+            pendingAfterCallSummary = null;
+            AfterCallLauncher.launchAfterCall(
+                    ctx,
+                    summary.phoneNumber,
+                    summary.callerName,
+                    summary.photoUri,
+                    summary.contactId,
+                    summary.durationSeconds,
+                    summary.timestampMillis,
+                    summary.outcome);
+        }
     }
 
     private void postCallerInfo() {

@@ -38,6 +38,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.example.iphonecontacts.R;
+import com.example.iphonecontacts.call.AfterCallLauncher;
 import com.example.iphonecontacts.call.CallManager;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
@@ -90,6 +91,8 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
     private AlertDialog manageCallsDialog;
     @Nullable
     private LinearLayout manageCallsContainer;
+    @Nullable
+    private CallManager.AfterCallSummary pendingAfterCallSummary;
 
     private final Runnable timerRunnable = new Runnable() {
         @Override
@@ -164,6 +167,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         if (manageCallsDialog != null && manageCallsDialog.isShowing()) {
             manageCallsDialog.dismiss();
         }
+        dispatchPendingAfterCallIfNeeded(true);
         super.onDestroy();
     }
 
@@ -509,7 +513,13 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
             stopIncomingLedBorder();
             currentStatusText = getString(R.string.in_call_ended);
             renderCallerDisplayHeader();
+            CallManager.AfterCallSummary summary =
+                    CallManager.getInstance().consumePendingAfterCallSummary();
+            if (summary != null) {
+                pendingAfterCallSummary = summary;
+            }
             binding.getRoot().postDelayed(() -> {
+                dispatchPendingAfterCallIfNeeded(false);
                 if (!isFinishing()) {
                     finish();
                 }
@@ -605,6 +615,24 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         if (manageCallsDialog != null && manageCallsDialog.isShowing() && manageCallsContainer != null) {
             populateManageCallsRows(manageCallsContainer);
         }
+    }
+
+    private void dispatchPendingAfterCallIfNeeded(boolean fromDestroy) {
+        CallManager.AfterCallSummary summary = pendingAfterCallSummary;
+        if (summary == null) {
+            return;
+        }
+        pendingAfterCallSummary = null;
+        android.content.Context launchCtx = fromDestroy ? getApplicationContext() : this;
+        AfterCallLauncher.launchAfterCall(
+                launchCtx,
+                summary.phoneNumber,
+                summary.callerName,
+                summary.photoUri,
+                summary.contactId,
+                summary.durationSeconds,
+                summary.timestampMillis,
+                summary.outcome);
     }
 
     private void syncOngoingButtonStates() {

@@ -50,6 +50,8 @@ public final class ButtonStyleHelper {
     public static final String KEY_FLIP_TO_SILENCE = "flip_to_silence";
     /** Preference key storing whether pressing power button ends active calls (boolean). */
     public static final String KEY_POWER_BUTTON_ENDS_CALL = "power_button_ends_call";
+    /** Preference key storing whether the After-Call screen is enabled (boolean). */
+    public static final String KEY_AFTER_CALL_ENABLED = "after_call_enabled";
     /** Preference keys storing LED Light Display customization inside the single shared prefs file. */
     public static final String KEY_LED_ENABLED = "led_light_enabled";
     public static final String KEY_LED_COLOR_MODE = "led_color_mode";
@@ -384,6 +386,20 @@ public final class ButtonStyleHelper {
         context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit().putBoolean(KEY_POWER_BUTTON_ENDS_CALL, enabled).commit();
+    }
+
+    /** Returns whether the After-Call screen is enabled (default ON). */
+    public static boolean isAfterCallEnabled(@NonNull Context context) {
+        return context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_AFTER_CALL_ENABLED, true);
+    }
+
+    /** Persists the After-Call screen ON/OFF state synchronously. */
+    public static void setAfterCallEnabled(@NonNull Context context, boolean enabled) {
+        context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_AFTER_CALL_ENABLED, enabled).commit();
     }
 
     /**

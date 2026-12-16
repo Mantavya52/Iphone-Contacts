@@ -2,6 +2,9 @@ package com.example.iphonecontacts.ui.settings;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.view.View;
 import android.view.animation.AnimationUtils;
 import android.view.animation.LayoutAnimationController;
@@ -56,6 +59,7 @@ public class SettingsActivity extends AppCompatActivity {
     private boolean isSyncingFlashSilentToggle = false;
     private boolean isSyncingFlipToggle = false;
     private boolean isSyncingPowerEndCallToggle = false;
+    private boolean isSyncingAfterCallToggle = false;
 
     private final ActivityResultLauncher<Intent> childSettingsLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -180,6 +184,18 @@ public class SettingsActivity extends AppCompatActivity {
         });
         binding.rowSettingsPowerButtonEndsCall.setOnClickListener(
                 v -> binding.switchPowerButtonEndsCall.toggle());
+
+        // After-Call Screen (SwitchCompat toggle)
+        binding.switchAfterCall.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isSyncingAfterCallToggle) {
+                return;
+            }
+            ButtonStyleHelper.setAfterCallEnabled(this, isChecked);
+            if (isChecked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !Settings.canDrawOverlays(this)) {
+                promptOverlayPermissionForAfterCall();
+            }
+        });
+        binding.rowSettingsAfterCall.setOnClickListener(v -> binding.switchAfterCall.toggle());
 
         // 5. LED Light Display
         binding.rowSettingsLedLightDisplay.setOnClickListener(v -> {
@@ -416,6 +432,12 @@ public class SettingsActivity extends AppCompatActivity {
             binding.switchPowerButtonEndsCall.setChecked(powerEndCallEnabled);
             isSyncingPowerEndCallToggle = false;
         }
+        boolean afterCallEnabled = ButtonStyleHelper.isAfterCallEnabled(this);
+        if (binding.switchAfterCall.isChecked() != afterCallEnabled) {
+            isSyncingAfterCallToggle = true;
+            binding.switchAfterCall.setChecked(afterCallEnabled);
+            isSyncingAfterCallToggle = false;
+        }
     }
 
     private void updateThemeUi(boolean isDarkMode) {
@@ -443,6 +465,26 @@ public class SettingsActivity extends AppCompatActivity {
             binding.switchFlashSilentOnly.setChecked(silentOnlyEnabled);
             isSyncingFlashSilentToggle = false;
         }
+    }
+
+    private void promptOverlayPermissionForAfterCall() {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.after_call_overlay_prompt_title)
+                .setMessage(R.string.after_call_overlay_prompt_message)
+                .setNegativeButton(R.string.after_call_overlay_later, null)
+                .setPositiveButton(R.string.after_call_overlay_allow, (d, w) -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        Intent intent = new Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + getPackageName()));
+                        try {
+                            startActivity(intent);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                })
+                .create();
+        LiquidGlassHelper.showGlassDialog(dialog);
     }
 
     private void finishScreen() {

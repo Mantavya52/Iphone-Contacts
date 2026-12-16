@@ -22,6 +22,7 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <queries>
         <package android:name="com.whatsapp" />
@@ -201,6 +202,15 @@
             android:theme="@style/Theme.IphoneContacts"
             android:turnScreenOn="true" />
 
+        <activity
+            android:name=".ui.call.AfterCallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.IphoneContacts"
+            android:turnScreenOn="true" />
+
         <service
             android:name=".call.PhoneInCallService"
             android:exported="true"
@@ -239,6 +249,14 @@
         <receiver
             android:name=".util.CallReminderReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".call.AfterCallPhoneStateReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

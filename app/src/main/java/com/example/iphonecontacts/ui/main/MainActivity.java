@@ -55,6 +55,8 @@ import com.example.iphonecontacts.util.PermissionHelper;
  */
 public class MainActivity extends AppCompatActivity {
 
+    public static final String EXTRA_OPEN_CALLS_TAB = "extra_open_calls_tab";
+
     public enum Tab {
         FAVORITES,
         CALLS,
@@ -227,6 +229,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void handleDialIntent(Intent intent) {
         if (intent == null) {
+            return;
+        }
+        if (intent.getBooleanExtra(EXTRA_OPEN_CALLS_TAB, false)) {
+            selectTab(Tab.CALLS);
             return;
         }
         String action = intent.getAction();

@@ -462,4 +462,34 @@
     <string name="duplicate_no_name">No Name</string>
     <string name="duplicate_no_phone">No phone number</string>
     <string name="duplicate_primary_badge">Primary</string>
+
+    <!-- After-Call Screen -->
+    <string name="after_call_ended">Call Ended</string>
+    <string name="after_call_missed">Missed Call</string>
+    <string name="after_call_unanswered">Unanswered Call</string>
+    <string name="after_call_duration_label">Call Duration</string>
+    <string name="after_call_date_label">Date</string>
+    <string name="after_call_time_label">Time</string>
+    <string name="after_call_today">Today</string>
+    <string name="after_call_yesterday">Yesterday</string>
+    <string name="after_call_call_again">Call Again</string>
+    <string name="after_call_message">Message</string>
+    <string name="after_call_save_contact">Save Contact</string>
+    <string name="after_call_caller_info">Caller Info</string>
+    <string name="after_call_whatsapp">WhatsApp</string>
+    <string name="after_call_block_title">Block this number?</string>
+    <string name="after_call_block_subtitle">Stop unwanted calls and spam.</string>
+    <string name="after_call_blocked_title">Number is blocked</string>
+    <string name="after_call_blocked_subtitle">Calls from this number will be blocked.</string>
+    <string name="after_call_back_to_calls">Back to Calls</string>
+    <string name="after_call_apps_desc">Open app main screen</string>
+    <string name="after_call_unsaved_number">Unsaved Number</string>
+    <string name="after_call_notification_channel">After-Call Summary</string>
+    <string name="after_call_notification_channel_desc">Displays an after-call summary when a call ends.</string>
+    <string name="after_call_notification_tap">Tap to view summary</string>
+    <string name="settings_after_call">After-Call Screen</string>
+    <string name="after_call_overlay_prompt_title">Show Over Other Apps</string>
+    <string name="after_call_overlay_prompt_message">Allow \"Display over other apps\" so the After-Call screen opens automatically even after calls made with your system dialer.</string>
+    <string name="after_call_overlay_allow">Allow</string>
+    <string name="after_call_overlay_later">Later</string>
 </resources>
