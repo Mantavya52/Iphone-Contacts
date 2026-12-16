@@ -196,6 +196,12 @@ public class SettingsActivity extends AppCompatActivity {
             IosAnimHelper.applyOpenTransition(this);
         });
 
+        // Check Duplicate Contacts
+        binding.rowSettingsDuplicateContacts.setOnClickListener(v -> {
+            childSettingsLauncher.launch(new Intent(this, DuplicateContactsActivity.class));
+            IosAnimHelper.applyOpenTransition(this);
+        });
+
         // App language
         IosAnimHelper.applySpringTouch(binding.rowSettingsAppLanguage);
         binding.rowSettingsAppLanguage.setOnClickListener(v -> showAppLanguagePicker());

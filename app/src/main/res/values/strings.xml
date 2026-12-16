@@ -422,4 +422,32 @@
     <string name="toast_no_messaging_app">No messaging app found.</string>
     <string name="toast_save_first_notes">Save contact first to add notes.</string>
     <string name="toast_voice_search_unavailable">Voice search unavailable on this device.</string>
+
+    <!-- Duplicate Contacts -->
+    <string name="settings_check_duplicate_contacts">Check Duplicate Contacts</string>
+    <string name="duplicate_contacts_title">Duplicate Contacts</string>
+    <string name="duplicate_contacts_checking">Checking for duplicate contacts…</string>
+    <string name="duplicate_contacts_empty_title">No Duplicate Contacts</string>
+    <string name="duplicate_contacts_empty_desc">All your contacts are unique. No duplicate names or phone numbers were found.</string>
+    <string name="duplicate_contacts_check_again">Check Again</string>
+    <string name="duplicate_contacts_permission_desc">Contacts permission is required to detect and merge duplicate contacts.</string>
+    <string name="duplicate_contacts_grant_permission">Grant Permission</string>
+    <string name="duplicate_contacts_summary">%1$d duplicate groups · %2$d contacts</string>
+    <string name="merge_duplicate_contacts">Merge Duplicate Contacts</string>
+    <string name="merge_action">Merge</string>
+    <string name="merge_all_action">Merge All</string>
+    <string name="duplicate_reason_both">Same name &amp; number</string>
+    <string name="duplicate_reason_name">Same name</string>
+    <string name="duplicate_reason_phone">Same phone number</string>
+    <string name="duplicate_group_count">%1$d contacts</string>
+    <string name="duplicate_confirm_merge_one_title">Merge Duplicate Contacts</string>
+    <string name="duplicate_confirm_merge_one_msg">Merge %1$d contacts into \"%2$s\"? Unique phone numbers, emails, and details will be combined, and duplicate entries will be removed.</string>
+    <string name="duplicate_confirm_merge_all_msg">Merge all %1$d duplicate groups (%2$d contacts)? Unique phone numbers, emails, and details in each group will be combined, and redundant entries will be removed.</string>
+    <string name="duplicate_merging">Merging duplicate contacts…</string>
+    <string name="duplicate_merged_one_toast">Merged into %1$s</string>
+    <string name="duplicate_merged_all_toast">Merged %1$d groups (%2$d duplicates removed)</string>
+    <string name="duplicate_merge_failed_toast">Could not merge duplicate contacts.</string>
+    <string name="duplicate_no_name">No Name</string>
+    <string name="duplicate_no_phone">No phone number</string>
+    <string name="duplicate_primary_badge">Primary</string>
 </resources>

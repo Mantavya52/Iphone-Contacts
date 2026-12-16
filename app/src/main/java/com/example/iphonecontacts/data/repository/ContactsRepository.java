@@ -13,8 +13,12 @@ import android.util.LongSparseArray;
 
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.model.ContactAccountGroup;
+import com.example.iphonecontacts.util.DuplicateContactsHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -65,6 +69,14 @@ public class ContactsRepository {
 
     public interface MutationCallback {
         void onComplete(boolean success, long contactId, String errorMessage);
+    }
+
+    public interface DuplicateCheckCallback {
+        void onLoaded(List<DuplicateContactsHelper.DuplicateGroup> groups);
+    }
+
+    public interface MergeDuplicatesCallback {
+        void onComplete(boolean success, int mergedGroupsCount, int removedContactsCount, String errorMessage);
     }
 
     private static final String PREF_CUSTOM_LISTS = "ios_custom_lists";
@@ -174,6 +186,83 @@ public class ContactsRepository {
                 callback.onComplete(rows > 0, contactId, rows > 0 ? null : "Delete failed.");
             } catch (Exception e) {
                 callback.onComplete(false, contactId, e.getMessage());
+            }
+        });
+    }
+
+    public void findDuplicateContacts(DuplicateCheckCallback callback) {
+        executor.execute(() -> {
+            if (!PermissionHelper.hasReadContacts(appContext)) {
+                if (callback != null) {
+                    callback.onLoaded(Collections.emptyList());
+                }
+                return;
+            }
+            ContactsSnapshot snapshot = querySnapshotSync();
+            List<DuplicateContactsHelper.DuplicateGroup> groups =
+                    DuplicateContactsHelper.findDuplicates(snapshot.contacts);
+            if (callback != null) {
+                callback.onLoaded(groups);
+            }
+        });
+    }
+
+    public void mergeDuplicateGroup(List<Long> contactIds, MergeDuplicatesCallback callback) {
+        executor.execute(() -> {
+            if (!PermissionHelper.hasWriteContacts(appContext)) {
+                if (callback != null) {
+                    callback.onComplete(false, 0, 0, "WRITE_CONTACTS permission is required.");
+                }
+                return;
+            }
+            try {
+                int removed = mergeDuplicateGroupSync(contactIds);
+                if (callback != null) {
+                    callback.onComplete(removed > 0, removed > 0 ? 1 : 0, removed,
+                            removed > 0 ? null : "Could not merge duplicate contacts.");
+                }
+            } catch (Exception e) {
+                String msg = TextUtils.isEmpty(e.getMessage()) ? e.getClass().getSimpleName() : e.getMessage();
+                if (callback != null) {
+                    callback.onComplete(false, 0, 0, msg);
+                }
+            }
+        });
+    }
+
+    public void mergeAllDuplicateGroups(List<List<Long>> groups, MergeDuplicatesCallback callback) {
+        executor.execute(() -> {
+            if (!PermissionHelper.hasWriteContacts(appContext)) {
+                if (callback != null) {
+                    callback.onComplete(false, 0, 0, "WRITE_CONTACTS permission is required.");
+                }
+                return;
+            }
+            if (groups == null || groups.isEmpty()) {
+                if (callback != null) {
+                    callback.onComplete(false, 0, 0, "No duplicate groups to merge.");
+                }
+                return;
+            }
+            int mergedGroups = 0;
+            int totalRemoved = 0;
+            String lastError = null;
+            for (List<Long> ids : groups) {
+                try {
+                    int removed = mergeDuplicateGroupSync(ids);
+                    if (removed > 0) {
+                        mergedGroups++;
+                        totalRemoved += removed;
+                    }
+                } catch (Exception e) {
+                    lastError = TextUtils.isEmpty(e.getMessage())
+                            ? e.getClass().getSimpleName()
+                            : e.getMessage();
+                }
+            }
+            if (callback != null) {
+                callback.onComplete(mergedGroups > 0, mergedGroups, totalRemoved,
+                        mergedGroups > 0 ? null : (lastError != null ? lastError : "Could not merge duplicate contacts."));
             }
         });
     }
@@ -1023,6 +1112,345 @@ public class ContactsRepository {
             return ContactsContract.CommonDataKinds.Phone.TYPE_OTHER;
         }
         return ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE;
+    }
+
+    private int mapEmailLabelToType(String label) {
+        if (label == null) {
+            return ContactsContract.CommonDataKinds.Email.TYPE_HOME;
+        }
+        String lower = label.trim().toLowerCase();
+        if ("work".equals(lower)) {
+            return ContactsContract.CommonDataKinds.Email.TYPE_WORK;
+        }
+        if ("other".equals(lower)) {
+            return ContactsContract.CommonDataKinds.Email.TYPE_OTHER;
+        }
+        return ContactsContract.CommonDataKinds.Email.TYPE_HOME;
+    }
+
+    private static final class RawContactMeta {
+        final long writableRawId;
+        final List<Long> allRawIds = new ArrayList<>();
+        final List<Long> writableRawIds = new ArrayList<>();
+        boolean hasReadOnlyRaw = false;
+
+        RawContactMeta(long writableRawId) {
+            this.writableRawId = writableRawId;
+        }
+    }
+
+    private int mergeDuplicateGroupSync(List<Long> contactIds) throws Exception {
+        if (contactIds == null || contactIds.size() < 2) {
+            return 0;
+        }
+        List<Contact> detailed = new ArrayList<>();
+        Map<Long, RawContactMeta> rawMetaById = new HashMap<>();
+        Map<Long, Boolean> writableById = new HashMap<>();
+        Set<Long> seenIds = new HashSet<>();
+
+        for (Long idObj : contactIds) {
+            if (idObj == null || idObj <= 0 || ContactsContract.isProfileId(idObj) || !seenIds.add(idObj)) {
+                continue;
+            }
+            Contact contact = querySingleContactSync(idObj);
+            if (contact != null) {
+                detailed.add(contact);
+                RawContactMeta meta = queryRawContactMeta(contact.id);
+                rawMetaById.put(contact.id, meta);
+                writableById.put(contact.id, meta.writableRawId > 0);
+            }
+        }
+        if (detailed.size() < 2) {
+            return 0;
+        }
+
+        Contact primary = DuplicateContactsHelper.selectPrimaryContact(detailed, writableById);
+        DuplicateContactsHelper.MergedContactData merged =
+                DuplicateContactsHelper.buildMergedData(primary, detailed);
+
+        ContentResolver cr = appContext.getContentResolver();
+        RawContactMeta primaryMeta = rawMetaById.get(primary.id);
+        long primaryRawId = primaryMeta != null ? primaryMeta.writableRawId : -1;
+
+        if (primaryRawId > 0) {
+            byte[] primaryExistingPhoto = loadContactPhotoBytesSync(primary.id);
+            byte[] fallbackPhoto = null;
+            if (primaryExistingPhoto == null || primaryExistingPhoto.length == 0) {
+                for (Contact c : detailed) {
+                    if (c.id == primary.id) {
+                        continue;
+                    }
+                    byte[] candidatePhoto = loadContactPhotoBytesSync(c.id);
+                    if (candidatePhoto != null && candidatePhoto.length > 0) {
+                        fallbackPhoto = candidatePhoto;
+                        break;
+                    }
+                }
+            }
+
+            Uri dataUri = dataUriForRawContact(primaryRawId);
+            ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+
+            upsertMimeField(cr, ops, primaryRawId,
+                    ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE,
+                    new String[]{
+                            ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME,
+                            ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME
+                    },
+                    new String[]{merged.firstName, merged.lastName});
+
+            upsertSingleValue(cr, ops, primaryRawId,
+                    ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE,
+                    ContactsContract.CommonDataKinds.Organization.COMPANY,
+                    merged.company);
+
+            ops.add(ContentProviderOperation.newDelete(dataUri)
+                    .withSelection(ContactsContract.Data.RAW_CONTACT_ID + "=? AND "
+                                    + ContactsContract.Data.MIMETYPE + "=?",
+                            new String[]{String.valueOf(primaryRawId),
+                                    ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE})
+                    .build());
+
+            String selectedDefaultNumber = findSelectedDefaultNumber(merged.phones);
+            boolean defaultAssigned = false;
+            for (Contact.PhoneEntry entry : merged.phones) {
+                if (entry == null || TextUtils.isEmpty(entry.number)) {
+                    continue;
+                }
+                boolean markDefault = entry.isDefault && !defaultAssigned;
+                if (markDefault) {
+                    defaultAssigned = true;
+                }
+                ops.add(ContentProviderOperation.newInsert(dataUri)
+                        .withValue(ContactsContract.Data.RAW_CONTACT_ID, primaryRawId)
+                        .withValue(ContactsContract.Data.MIMETYPE,
+                                ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                        .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, entry.number.trim())
+                        .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, mapPhoneLabelToType(entry.label))
+                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_PRIMARY, markDefault ? 1 : 0)
+                        .withValue(ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY, markDefault ? 1 : 0)
+                        .build());
+            }
+
+            ops.add(ContentProviderOperation.newDelete(dataUri)
+                    .withSelection(ContactsContract.Data.RAW_CONTACT_ID + "=? AND "
+                                    + ContactsContract.Data.MIMETYPE + "=?",
+                            new String[]{String.valueOf(primaryRawId),
+                                    ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE})
+                    .build());
+            for (Contact.EmailEntry email : merged.emails) {
+                if (email == null || TextUtils.isEmpty(email.address)) {
+                    continue;
+                }
+                ops.add(ContentProviderOperation.newInsert(dataUri)
+                        .withValue(ContactsContract.Data.RAW_CONTACT_ID, primaryRawId)
+                        .withValue(ContactsContract.Data.MIMETYPE,
+                                ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE)
+                        .withValue(ContactsContract.CommonDataKinds.Email.ADDRESS, email.address.trim())
+                        .withValue(ContactsContract.CommonDataKinds.Email.TYPE, mapEmailLabelToType(email.label))
+                        .build());
+            }
+
+            upsertSingleValue(cr, ops, primaryRawId,
+                    ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
+                    ContactsContract.CommonDataKinds.Note.NOTE,
+                    merged.notes);
+
+            if (fallbackPhoto != null && fallbackPhoto.length > 0) {
+                appendReplacePhotoOps(ops, primaryRawId, fallbackPhoto);
+            }
+
+            if (!ops.isEmpty()) {
+                cr.applyBatch(ContactsContract.AUTHORITY, ops);
+            }
+
+            long resolvedPrimaryId = resolveUpdatedContactId(primary.id, primaryRawId);
+            if (merged.starred && resolvedPrimaryId > 0) {
+                android.content.ContentValues starValues = new android.content.ContentValues();
+                starValues.put(ContactsContract.Contacts.STARRED, 1);
+                cr.update(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, resolvedPrimaryId),
+                        starValues, null, null);
+            }
+            if (resolvedPrimaryId > 0 && !TextUtils.isEmpty(selectedDefaultNumber)) {
+                try {
+                    setDefaultPhoneSync(resolvedPrimaryId, selectedDefaultNumber);
+                } catch (Exception ignored) {
+                }
+            }
+
+            int removedCount = 0;
+            for (Long dupIdObj : merged.duplicateContactIds) {
+                long dupId = dupIdObj;
+                RawContactMeta dupMeta = rawMetaById.get(dupId);
+                if (dupMeta == null || !dupMeta.hasReadOnlyRaw) {
+                    int deleted = cr.delete(
+                            ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, dupId),
+                            null, null);
+                    if (deleted > 0) {
+                        removedCount++;
+                    }
+                } else {
+                    for (Long writableDupRaw : dupMeta.writableRawIds) {
+                        cr.delete(ContentUris.withAppendedId(
+                                ContactsContract.RawContacts.CONTENT_URI, writableDupRaw), null, null);
+                    }
+                    boolean linked = false;
+                    for (Long rawId : dupMeta.allRawIds) {
+                        if (!dupMeta.writableRawIds.contains(rawId)) {
+                            if (keepRawContactsTogether(cr, primaryRawId, rawId)) {
+                                linked = true;
+                            }
+                        }
+                    }
+                    if (linked) {
+                        removedCount++;
+                    }
+                }
+            }
+            return removedCount;
+        }
+
+        // All contacts in this group are read-only; aggregate them together under the primary contact.
+        long anchorRawId = findAnchorRawContactIdOrThrow(primary.id);
+        int linkedCount = 0;
+        for (Long dupId : merged.duplicateContactIds) {
+            RawContactMeta dupMeta = rawMetaById.get(dupId);
+            boolean linkedDup = false;
+            if (dupMeta != null) {
+                for (Long rawId : dupMeta.allRawIds) {
+                    if (keepRawContactsTogether(cr, anchorRawId, rawId)) {
+                        linkedDup = true;
+                    }
+                }
+            }
+            if (linkedDup) {
+                linkedCount++;
+            }
+        }
+        return linkedCount;
+    }
+
+    private RawContactMeta queryRawContactMeta(long contactId) {
+        long firstWritable = -1;
+        RawContactMeta meta = new RawContactMeta(-1);
+        ContentResolver cr = appContext.getContentResolver();
+        try (Cursor c = cr.query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                new String[]{
+                        ContactsContract.RawContacts._ID,
+                        ContactsContract.RawContacts.RAW_CONTACT_IS_READ_ONLY,
+                        ContactsContract.RawContacts.ACCOUNT_TYPE
+                },
+                ContactsContract.RawContacts.CONTACT_ID + "=? AND " + ContactsContract.RawContacts.DELETED + "=0",
+                new String[]{String.valueOf(contactId)},
+                null)) {
+            if (c != null) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0);
+                    boolean readOnly = c.getInt(1) != 0 || isThirdPartyReadOnlyAccount(c.getString(2));
+                    meta.allRawIds.add(id);
+                    if (readOnly) {
+                        meta.hasReadOnlyRaw = true;
+                    } else {
+                        meta.writableRawIds.add(id);
+                        if (firstWritable <= 0) {
+                            firstWritable = id;
+                        }
+                    }
+                }
+                RawContactMeta result = new RawContactMeta(firstWritable);
+                result.allRawIds.addAll(meta.allRawIds);
+                result.writableRawIds.addAll(meta.writableRawIds);
+                result.hasReadOnlyRaw = meta.hasReadOnlyRaw;
+                return result;
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+
+        try (Cursor c = cr.query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                new String[]{
+                        ContactsContract.RawContacts._ID,
+                        ContactsContract.RawContacts.ACCOUNT_TYPE
+                },
+                ContactsContract.RawContacts.CONTACT_ID + "=? AND " + ContactsContract.RawContacts.DELETED + "=0",
+                new String[]{String.valueOf(contactId)},
+                null)) {
+            if (c != null) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0);
+                    boolean readOnly = isThirdPartyReadOnlyAccount(c.getString(1));
+                    meta.allRawIds.add(id);
+                    if (readOnly) {
+                        meta.hasReadOnlyRaw = true;
+                    } else {
+                        meta.writableRawIds.add(id);
+                        if (firstWritable <= 0) {
+                            firstWritable = id;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        RawContactMeta result = new RawContactMeta(firstWritable);
+        result.allRawIds.addAll(meta.allRawIds);
+        result.writableRawIds.addAll(meta.writableRawIds);
+        result.hasReadOnlyRaw = meta.hasReadOnlyRaw;
+        return result;
+    }
+
+    private byte[] loadContactPhotoBytesSync(long contactId) {
+        ContentResolver cr = appContext.getContentResolver();
+        try (Cursor c = cr.query(
+                ContactsContract.Data.CONTENT_URI,
+                new String[]{ContactsContract.CommonDataKinds.Photo.PHOTO},
+                ContactsContract.Data.CONTACT_ID + "=? AND " + ContactsContract.Data.MIMETYPE + "=?",
+                new String[]{String.valueOf(contactId),
+                        ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE},
+                null)) {
+            if (c != null && c.moveToFirst()) {
+                byte[] blob = c.getBlob(0);
+                if (blob != null && blob.length > 0) {
+                    return blob;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        Uri contactUri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId);
+        try (InputStream is = ContactsContract.Contacts.openContactPhotoInputStream(cr, contactUri, true)) {
+            if (is != null) {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int read;
+                while ((read = is.read(buf)) != -1) {
+                    baos.write(buf, 0, read);
+                }
+                byte[] bytes = baos.toByteArray();
+                if (bytes.length > 0) {
+                    return bytes;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private boolean keepRawContactsTogether(ContentResolver cr, long rawId1, long rawId2) {
+        if (rawId1 <= 0 || rawId2 <= 0 || rawId1 == rawId2) {
+            return false;
+        }
+        android.content.ContentValues aggValues = new android.content.ContentValues();
+        aggValues.put(ContactsContract.AggregationExceptions.TYPE,
+                ContactsContract.AggregationExceptions.TYPE_KEEP_TOGETHER);
+        aggValues.put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID1, rawId1);
+        aggValues.put(ContactsContract.AggregationExceptions.RAW_CONTACT_ID2, rawId2);
+        try {
+            return cr.update(ContactsContract.AggregationExceptions.CONTENT_URI, aggValues, null, null) > 0;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     private void upsertSingleValue(
