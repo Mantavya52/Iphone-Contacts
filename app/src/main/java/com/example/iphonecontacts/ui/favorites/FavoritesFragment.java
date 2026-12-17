@@ -84,17 +84,12 @@ public class FavoritesFragment extends Fragment {
         adapter = new FavoritesListAdapter(new FavoritesListAdapter.OnFavoriteRowListener() {
             @Override
             public void onFavoriteCall(@NonNull FavoriteContact favorite) {
-                if (!TextUtils.isEmpty(favorite.phoneNumber)) {
-                    PhoneFormatUtils.placeCall(requireContext(), favorite.phoneNumber);
-                }
+                openFavoriteDetail(favorite);
             }
 
             @Override
             public void onFavoriteInfo(@NonNull FavoriteContact favorite) {
-                if (favorite.contact != null && getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).launchContactDetail(
-                            favorite.contact.id, favorite.phoneNumber);
-                }
+                openFavoriteDetail(favorite);
             }
 
             @Override
@@ -238,6 +233,13 @@ public class FavoritesFragment extends Fragment {
             editLp.setMarginEnd(0);
         }
         binding.btnEditFavorites.setLayoutParams(editLp);
+    }
+
+    private void openFavoriteDetail(@NonNull FavoriteContact favorite) {
+        if (favorite.contact != null && getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).launchContactDetail(
+                    favorite.contact.id, favorite.phoneNumber);
+        }
     }
 
     @Override

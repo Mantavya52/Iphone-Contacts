@@ -351,15 +351,13 @@ public class MainViewModel extends AndroidViewModel {
             return;
         }
         long contactId = fav.contact.id;
-        boolean hasRemaining = favoritesRepository.removeFavoriteNumber(contactId, fav.phoneNumber);
+        favoritesRepository.removeAllForContact(contactId);
         refreshFavoritesFromCurrentContacts();
-        if (!hasRemaining) {
-            contactsRepository.setContactStarred(contactId, false, null);
-        }
+        contactsRepository.setContactStarred(contactId, false, null);
     }
 
     public void moveFavorite(int fromPosition, int toPosition) {
-        favoritesRepository.moveEntry(fromPosition, toPosition);
+        favoritesRepository.moveGroupedContact(fromPosition, toPosition);
         refreshFavoritesFromCurrentContacts();
     }
 

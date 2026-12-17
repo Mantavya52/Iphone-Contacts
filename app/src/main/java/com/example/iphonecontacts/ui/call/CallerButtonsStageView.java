@@ -526,9 +526,11 @@ public class CallerButtonsStageView extends LinearLayout {
             case ADD:
                 return R.drawable.ic_add_call;
             case HOLD:
+                return R.drawable.ic_hold_pause;
+            /*case HOLD:
                 return currentConfig.style == ButtonLayoutStyle.DEFAULT
                         ? R.drawable.ic_more_dots
-                        : R.drawable.ic_hold_pause;
+                        : R.drawable.ic_hold_pause;*/
             case SPEAKER:
                 return R.drawable.ic_speaker;
             case MUTE:

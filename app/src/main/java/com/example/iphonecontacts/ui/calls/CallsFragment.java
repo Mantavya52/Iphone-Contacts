@@ -321,9 +321,7 @@ public class CallsFragment extends Fragment {
                 new FavoritesGridAdapter.OnFavoriteClickListener() {
                     @Override
                     public void onFavoriteCall(FavoriteContact favorite) {
-                        if (favorite != null && !TextUtils.isEmpty(favorite.phoneNumber)) {
-                            PhoneFormatUtils.placeCall(requireContext(), favorite.phoneNumber);
-                        }
+                        onFavoriteOpenDetail(favorite);
                     }
 
                     @Override

@@ -20,6 +20,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -313,6 +315,33 @@ public final class FavoritesRepository {
         saveState();
     }
 
+    /** Reorders grouped contact entries so dragging a deduplicated contact row moves all its numbers together. */
+    public synchronized void moveGroupedContact(int fromContactIndex, int toContactIndex) {
+        List<FavoriteEntry> entries = getEntriesInternal();
+        LinkedHashMap<Long, List<FavoriteEntry>> grouped = new LinkedHashMap<>();
+        for (FavoriteEntry entry : entries) {
+            List<FavoriteEntry> group = grouped.get(entry.contactId);
+            if (group == null) {
+                group = new ArrayList<>();
+                grouped.put(entry.contactId, group);
+            }
+            group.add(entry);
+        }
+        List<List<FavoriteEntry>> groups = new ArrayList<>(grouped.values());
+        if (fromContactIndex < 0 || toContactIndex < 0
+                || fromContactIndex >= groups.size() || toContactIndex >= groups.size()
+                || fromContactIndex == toContactIndex) {
+            return;
+        }
+        List<FavoriteEntry> movedGroup = groups.remove(fromContactIndex);
+        groups.add(toContactIndex, movedGroup);
+        entries.clear();
+        for (List<FavoriteEntry> group : groups) {
+            entries.addAll(group);
+        }
+        saveState();
+    }
+
     /**
      * Synchronizes stored entries with live device contacts (pruning deleted contacts/numbers,
      * refreshing labels & contact IDs, and importing starred contacts from device Contacts).
@@ -430,14 +459,46 @@ public final class FavoritesRepository {
             saveState();
         }
 
-        List<FavoriteContact> resolved = new ArrayList<>(entries.size());
+        LinkedHashMap<Long, List<FavoriteEntry>> groupedByContact = new LinkedHashMap<>();
         for (FavoriteEntry entry : entries) {
-            Contact c = byId.get(entry.contactId);
-            if (c != null) {
-                resolved.add(new FavoriteContact(c, entry.phoneNumber, entry.phoneLabel));
+            List<FavoriteEntry> group = groupedByContact.get(entry.contactId);
+            if (group == null) {
+                group = new ArrayList<>();
+                groupedByContact.put(entry.contactId, group);
+            }
+            group.add(entry);
+        }
+
+        List<FavoriteContact> resolved = new ArrayList<>(groupedByContact.size());
+        for (Map.Entry<Long, List<FavoriteEntry>> groupEntry : groupedByContact.entrySet()) {
+            Contact c = byId.get(groupEntry.getKey());
+            List<FavoriteEntry> contactEntries = groupEntry.getValue();
+            if (c != null && contactEntries != null && !contactEntries.isEmpty()) {
+                FavoriteEntry primaryEntry = contactEntries.get(0);
+                String combinedLabel = buildFavoriteLabelsSummary(contactEntries);
+                resolved.add(new FavoriteContact(c, primaryEntry.phoneNumber, combinedLabel));
             }
         }
         return resolved;
+    }
+
+    private String buildFavoriteLabelsSummary(@NonNull List<FavoriteEntry> contactEntries) {
+        if (contactEntries.size() == 1) {
+            return contactEntries.get(0).phoneLabel;
+        }
+        LinkedHashSet<String> distinctLabels = new LinkedHashSet<>();
+        for (FavoriteEntry entry : contactEntries) {
+            if (!TextUtils.isEmpty(entry.phoneLabel)) {
+                distinctLabels.add(entry.phoneLabel.trim());
+            }
+        }
+        if (distinctLabels.isEmpty()) {
+            return contactEntries.size() + " numbers";
+        }
+        if (distinctLabels.size() == 1) {
+            return distinctLabels.iterator().next() + " (" + contactEntries.size() + ")";
+        }
+        return TextUtils.join(", ", distinctLabels);
     }
 
     @Nullable

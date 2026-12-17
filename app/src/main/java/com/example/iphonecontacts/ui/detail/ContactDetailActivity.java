@@ -652,6 +652,9 @@ public class ContactDetailActivity extends AppCompatActivity {
         LayoutInflater inflater = LayoutInflater.from(this);
         int cardBgRes = hasContactPhoto ? R.drawable.bg_detail_card_photo : R.drawable.bg_detail_card;
         boolean hasMultiple = c.hasMultiplePhones();
+        boolean hasStoredEntries = favoritesRepository != null
+                && !favoritesRepository.getEntriesForContact(c.id).isEmpty();
+        String primaryPhone = c.getPrimaryPhone();
         for (int i = 0; i < c.phones.size(); i++) {
             Contact.PhoneEntry entry = c.phones.get(i);
             ItemDetailPhoneCardBinding card = ItemDetailPhoneCardBinding.inflate(
@@ -659,8 +662,10 @@ public class ContactDetailActivity extends AppCompatActivity {
             setCardBackgroundPreservingPadding(card.getRoot(), cardBgRes);
             card.tvPhoneLabel.setText(entry.label);
             card.tvPhoneNumber.setText(PhoneFormatUtils.formatPhoneDisplay(entry.number));
+            boolean isFavPhone = isPhoneEntryFavorite(c, entry, hasStoredEntries, primaryPhone);
+            card.ivFavoriteStar.setVisibility(isFavPhone ? View.VISIBLE : View.GONE);
             boolean showBadge = entry.isDefault;
-            card.ivRecentStar.setVisibility(showBadge ? View.VISIBLE : View.GONE);
+//            card.ivRecentStar.setVisibility(showBadge ? View.VISIBLE : View.GONE);
             card.tvRecentBadge.setText(R.string.default_badge);
             card.tvRecentBadge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
             IosAnimHelper.applySpringTouch(card.getRoot());
@@ -769,7 +774,7 @@ public class ContactDetailActivity extends AppCompatActivity {
             setCardBackgroundPreservingPadding(card.getRoot(), cardBgRes);
             card.tvPhoneLabel.setText(entry.label);
             card.tvPhoneNumber.setText(entry.address);
-            card.ivRecentStar.setVisibility(View.GONE);
+//            card.ivRecentStar.setVisibility(View.GONE);
             card.tvRecentBadge.setVisibility(View.GONE);
             card.ivPhoneQuickCall.setImageResource(R.drawable.ic_mail);
             IosAnimHelper.applySpringTouch(card.getRoot());
@@ -868,9 +873,22 @@ public class ContactDetailActivity extends AppCompatActivity {
             dataChanged = true;
             setResult(RESULT_OK);
             updateFavoriteButton();
+            renderPhoneCards(contact);
             return;
         }
         showMultiNumberFavoritesDialog(contact, validPhones);
+    }
+
+    private boolean isPhoneEntryFavorite(
+            @NonNull Contact contact,
+            @NonNull Contact.PhoneEntry entry,
+            boolean hasStoredEntries,
+            @Nullable String primaryPhone) {
+        if (favoritesRepository == null) {
+            return false;
+        }
+        return favoritesRepository.isFavoriteNumber(contact.id, entry.number)
+                || (!hasStoredEntries && contact.starred && TextUtils.equals(entry.number, primaryPhone));
     }
 
     private void showMultiNumberFavoritesDialog(
@@ -885,8 +903,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         for (int i = 0; i < validPhones.size(); i++) {
             Contact.PhoneEntry p = validPhones.get(i);
             items[i] = p.label + " • " + PhoneFormatUtils.formatPhoneDisplay(p.number);
-            checked[i] = favoritesRepository.isFavoriteNumber(contact.id, p.number)
-                    || (!hasStoredEntries && contact.starred && TextUtils.equals(p.number, primaryPhone));
+            checked[i] = isPhoneEntryFavorite(contact, p, hasStoredEntries, primaryPhone);
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
@@ -905,6 +922,7 @@ public class ContactDetailActivity extends AppCompatActivity {
                     dataChanged = true;
                     setResult(RESULT_OK);
                     updateFavoriteButton();
+                    renderPhoneCards(contact);
                 })
                 .setNegativeButton(R.string.cancel, null);
 
@@ -916,6 +934,7 @@ public class ContactDetailActivity extends AppCompatActivity {
                 dataChanged = true;
                 setResult(RESULT_OK);
                 updateFavoriteButton();
+                renderPhoneCards(contact);
             });
         }
 
