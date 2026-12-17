@@ -492,4 +492,10 @@
     <string name="after_call_overlay_prompt_message">Allow \"Display over other apps\" so the After-Call screen opens automatically even after calls made with your system dialer.</string>
     <string name="after_call_overlay_allow">Allow</string>
     <string name="after_call_overlay_later">Later</string>
+    <string name="after_call_disable_title">After call option</string>
+    <string name="after_call_disable_message">This feature provides details about the person you just had a call with.</string>
+    <string name="after_call_disable_confirm_title">Are you sure?</string>
+    <string name="after_call_disable_confirm_message">You won\u2019t be able to see any call information</string>
+    <string name="after_call_disable_proceed">Proceed</string>
+    <string name="after_call_disable_keep">Keep it</string>
 </resources>

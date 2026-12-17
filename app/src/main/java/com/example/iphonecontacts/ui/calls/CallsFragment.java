@@ -570,10 +570,10 @@ public class CallsFragment extends Fragment {
             hidePopover();
         });
 
-        binding.optManageFiltering.setOnClickListener(v -> {
+       /* binding.optManageFiltering.setOnClickListener(v -> {
             hidePopover();
             showManageFilteringDialog();
-        });
+        });*/
 
         binding.btnSegAll.setOnClickListener(v ->
                 viewModel.setCallFilterType(MainViewModel.CallFilterType.ALL));
@@ -1572,7 +1572,7 @@ public class CallsFragment extends Fragment {
         input.requestFocus();
     }
 
-    private void showManageFilteringDialog() {
+  /*  private void showManageFilteringDialog() {
         String[] options = {
                 "Silence Unknown Callers",
                 "Highlight Carrier Spam Alerts",
@@ -1585,7 +1585,7 @@ public class CallsFragment extends Fragment {
                 .setPositiveButton(R.string.done, null)
                 .create();
         LiquidGlassHelper.showGlassDialog(dialog);
-    }
+    }*/
 
     @Override
     public void onHiddenChanged(boolean hidden) {

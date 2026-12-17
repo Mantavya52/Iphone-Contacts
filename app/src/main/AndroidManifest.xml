@@ -57,10 +57,10 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@drawable/glossy_icon"
+        android:icon="@drawable/final_logo"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        android:roundIcon="@drawable/glossy_icon"
+        android:roundIcon="@drawable/final_logo"
         android:supportsRtl="true"
         android:theme="@style/Theme.IphoneContacts">
 

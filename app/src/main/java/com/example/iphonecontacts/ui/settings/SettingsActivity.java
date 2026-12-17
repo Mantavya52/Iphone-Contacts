@@ -24,8 +24,10 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -35,6 +37,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.call.FlashCallController;
 import com.example.iphonecontacts.databinding.ActivitySettingsBinding;
+import com.example.iphonecontacts.databinding.DialogAfterCallDisableConfirmBinding;
 import com.example.iphonecontacts.util.AppLanguageStore;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.CallThemeCatalog;
@@ -60,6 +63,8 @@ public class SettingsActivity extends AppCompatActivity {
     private boolean isSyncingFlipToggle = false;
     private boolean isSyncingPowerEndCallToggle = false;
     private boolean isSyncingAfterCallToggle = false;
+    @Nullable
+    private AlertDialog afterCallDisableDialog;
 
     private final ActivityResultLauncher<Intent> childSettingsLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -99,6 +104,14 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         refreshSettingsState();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (afterCallDisableDialog != null && afterCallDisableDialog.isShowing()) {
+            afterCallDisableDialog.dismiss();
+        }
+        super.onDestroy();
     }
 
     private void setupInsets() {
@@ -190,8 +203,14 @@ public class SettingsActivity extends AppCompatActivity {
             if (isSyncingAfterCallToggle) {
                 return;
             }
-            ButtonStyleHelper.setAfterCallEnabled(this, isChecked);
-            if (isChecked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !Settings.canDrawOverlays(this)) {
+            if (!isChecked) {
+                // Keep feature and toggle enabled until the user explicitly confirms "Proceed".
+                setAfterCallSwitchChecked(true);
+                showAfterCallDisableConfirmDialog();
+                return;
+            }
+            ButtonStyleHelper.setAfterCallEnabled(this, true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !Settings.canDrawOverlays(this)) {
                 promptOverlayPermissionForAfterCall();
             }
         });
@@ -464,6 +483,50 @@ public class SettingsActivity extends AppCompatActivity {
             isSyncingFlashSilentToggle = true;
             binding.switchFlashSilentOnly.setChecked(silentOnlyEnabled);
             isSyncingFlashSilentToggle = false;
+        }
+    }
+
+    private void setAfterCallSwitchChecked(boolean checked) {
+        if (binding == null || binding.switchAfterCall.isChecked() == checked) {
+            return;
+        }
+        isSyncingAfterCallToggle = true;
+        binding.switchAfterCall.setChecked(checked);
+        isSyncingAfterCallToggle = false;
+    }
+
+    private void showAfterCallDisableConfirmDialog() {
+        if (afterCallDisableDialog != null && afterCallDisableDialog.isShowing()) {
+            return;
+        }
+        DialogAfterCallDisableConfirmBinding dialogBinding =
+                DialogAfterCallDisableConfirmBinding.inflate(getLayoutInflater());
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogBinding.getRoot())
+                .setCancelable(true)
+                .create();
+        afterCallDisableDialog = dialog;
+
+        IosAnimHelper.applySpringTouch(dialogBinding.btnAfterCallProceed);
+        IosAnimHelper.applySpringTouch(dialogBinding.btnAfterCallKeep);
+
+        dialogBinding.btnAfterCallProceed.setOnClickListener(v -> {
+            ButtonStyleHelper.setAfterCallEnabled(this, false);
+            setAfterCallSwitchChecked(false);
+            dialog.dismiss();
+        });
+        dialogBinding.btnAfterCallKeep.setOnClickListener(v -> dialog.dismiss());
+        dialog.setOnDismissListener(d -> {
+            if (afterCallDisableDialog == dialog) {
+                afterCallDisableDialog = null;
+            }
+        });
+
+        LiquidGlassHelper.showGlassDialog(dialog);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(
+                    ContextCompat.getDrawable(this, R.drawable.bg_glass_dialog_opaque));
+            dialog.getWindow().setDimAmount(0.55f);
         }
     }
 

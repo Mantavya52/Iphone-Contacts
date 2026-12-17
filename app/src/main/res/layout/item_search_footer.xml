@@ -4,8 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center"
+    android:lineSpacingExtra="1dp"
     android:paddingHorizontal="24dp"
-    android:paddingVertical="18dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="10dp"
     android:text="@string/search_footer_hint"
     android:textColor="@color/ios_text_secondary"
     android:textSize="14sp" />

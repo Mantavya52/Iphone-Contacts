@@ -52,6 +52,7 @@ public class SearchFragment extends Fragment {
     private MainViewModel viewModel;
     private SearchResultsAdapter adapter;
     private boolean showAllResults = false;
+    private int initialCallPreviewLimit = 5;
 
     private final ActivityResultLauncher<Intent> voiceLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -93,7 +94,7 @@ public class SearchFragment extends Fragment {
                     binding.searchBarContainer.getPaddingLeft(),
                     binding.searchBarContainer.getPaddingTop(),
                     binding.searchBarContainer.getPaddingRight(),
-                    bottomMargin + (int) (8 * getResources().getDisplayMetrics().density));
+                    bottomMargin + (int) (6 * getResources().getDisplayMetrics().density));
             return insets;
         });
 
@@ -149,6 +150,30 @@ public class SearchFragment extends Fragment {
 
         binding.rvSearchResults.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvSearchResults.setAdapter(adapter);
+        binding.rvSearchResults.addOnLayoutChangeListener((rv, left, top, right, bottom,
+                                                         oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (binding == null || showAllResults) {
+                return;
+            }
+            int newHeight = bottom - top;
+            int oldHeight = oldBottom - oldTop;
+            if (newHeight > 0 && newHeight != oldHeight) {
+                String q = binding.etSearch.getText() == null
+                        ? ""
+                        : binding.etSearch.getText().toString().trim();
+                if (q.isEmpty()) {
+                    int newLimit = computeInitialPreviewLimit();
+                    if (newLimit != initialCallPreviewLimit) {
+                        initialCallPreviewLimit = newLimit;
+                        binding.rvSearchResults.post(() -> {
+                            if (binding != null && isAdded()) {
+                                updateSearchResults(binding.etSearch.getText().toString());
+                            }
+                        });
+                    }
+                }
+            }
+        });
 
         binding.etSearch.addTextChangedListener(new TextWatcher() {
             @Override
@@ -264,6 +289,27 @@ public class SearchFragment extends Fragment {
         }
     }
 
+    private int computeInitialPreviewLimit() {
+        if (binding == null) {
+            return 5;
+        }
+        int rvHeight = binding.rvSearchResults.getHeight();
+        if (rvHeight <= 0) {
+            return 5;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        float fontScale = Math.max(1f, getResources().getConfiguration().fontScale);
+        int vertPad = binding.rvSearchResults.getPaddingTop()
+                + binding.rvSearchResults.getPaddingBottom();
+        int footerHeight = Math.round(58f * density * fontScale);
+        int rowHeight = Math.round(64f * density * fontScale);
+        int availableForRows = rvHeight - vertPad - footerHeight;
+        if (availableForRows <= 0) {
+            return 1;
+        }
+        return Math.max(1, Math.min(5, availableForRows / rowHeight));
+    }
+
     private void updateSearchResults(String query) {
         if (binding == null) {
             return;
@@ -272,7 +318,11 @@ public class SearchFragment extends Fragment {
         if (trimmed.isEmpty()) {
             binding.tvSearchSectionTitle.setText(R.string.calls_title);
             List<CallLogItem> calls = viewModel.searchCalls("");
-            int limit = showAllResults ? calls.size() : Math.min(5, calls.size());
+            int maxPreview = showAllResults ? calls.size() : computeInitialPreviewLimit();
+            if (!showAllResults) {
+                initialCallPreviewLimit = maxPreview;
+            }
+            int limit = Math.min(maxPreview, calls.size());
             List<CallLogItem> preview = calls.subList(0, limit);
             adapter.submitResults(preview, Collections.emptyList(),
                     getString(R.string.search_footer_hint));

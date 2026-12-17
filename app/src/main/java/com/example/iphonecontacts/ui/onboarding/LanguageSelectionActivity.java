@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
 
 import androidx.annotation.NonNull;
@@ -102,22 +103,40 @@ public class LanguageSelectionActivity extends AppCompatActivity {
 
     private void setupInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
-            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets safe = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             float density = getResources().getDisplayMetrics().density;
             int horizPad = getResources().getDimensionPixelSize(R.dimen.ios_screen_horizontal_padding);
             int headerHeight = Math.round(68f * density);
 
-            binding.languageHeaderBar.getLayoutParams().height = sys.top + headerHeight;
-            binding.languageHeaderBar.setPadding(
-                    sys.left + horizPad,
-                    sys.top,
-                    sys.right + horizPad,
-                    0);
+            ViewGroup.MarginLayoutParams headerLp =
+                    (ViewGroup.MarginLayoutParams) binding.languageHeaderBar.getLayoutParams();
+            headerLp.height = safe.top + headerHeight;
+            headerLp.leftMargin = safe.left;
+            headerLp.rightMargin = safe.right;
+            binding.languageHeaderBar.setLayoutParams(headerLp);
+
+            ViewGroup.MarginLayoutParams titleLp =
+                    (ViewGroup.MarginLayoutParams) binding.tvSelectLanguageTitle.getLayoutParams();
+            titleLp.topMargin = safe.top;
+            binding.tvSelectLanguageTitle.setLayoutParams(titleLp);
+
+            ViewGroup.MarginLayoutParams nextLp =
+                    (ViewGroup.MarginLayoutParams) binding.btnNext.getLayoutParams();
+            nextLp.topMargin = safe.top;
+            binding.btnNext.setLayoutParams(nextLp);
+
+            ViewGroup.MarginLayoutParams listLp =
+                    (ViewGroup.MarginLayoutParams) binding.rvLanguages.getLayoutParams();
+            listLp.leftMargin = safe.left;
+            listLp.rightMargin = safe.right;
+            binding.rvLanguages.setLayoutParams(listLp);
+
             binding.rvLanguages.setPadding(
-                    sys.left + horizPad,
-                    sys.top + headerHeight + Math.round(8f * density),
-                    sys.right + horizPad,
-                    sys.bottom + Math.round(28f * density));
+                    horizPad,
+                    safe.top + headerHeight + Math.round(8f * density),
+                    horizPad,
+                    safe.bottom + Math.round(28f * density));
             return insets;
         });
     }
@@ -134,6 +153,26 @@ public class LanguageSelectionActivity extends AppCompatActivity {
     private void setupNextAction() {
         IosAnimHelper.applySpringTouch(binding.btnNext);
         binding.btnNext.setOnClickListener(v -> proceedToMainScreen());
+        View.OnLayoutChangeListener alignListener = (v, left, top, right, bottom,
+                                                    oldLeft, oldTop, oldRight, oldBottom) ->
+                alignTooltipCaretToNextButton();
+        binding.btnNext.addOnLayoutChangeListener(alignListener);
+        binding.ivTooltipCaret.addOnLayoutChangeListener(alignListener);
+    }
+
+    private void alignTooltipCaretToNextButton() {
+        int nextWidth = binding.btnNext.getWidth();
+        int caretWidth = binding.ivTooltipCaret.getWidth();
+        if (nextWidth <= 0 || caretWidth <= 0) {
+            return;
+        }
+        int targetEndMargin = Math.max(0, (nextWidth - caretWidth) / 2);
+        ViewGroup.MarginLayoutParams lp =
+                (ViewGroup.MarginLayoutParams) binding.ivTooltipCaret.getLayoutParams();
+        if (lp.getMarginEnd() != targetEndMargin) {
+            lp.setMarginEnd(targetEndMargin);
+            binding.ivTooltipCaret.setLayoutParams(lp);
+        }
     }
 
     private void onLanguageRowTapped(int position) {
@@ -151,6 +190,7 @@ public class LanguageSelectionActivity extends AppCompatActivity {
             binding.btnNext.setVisibility(View.VISIBLE);
             binding.tooltipTapToContinue.setVisibility(View.VISIBLE);
         }
+        binding.btnNext.post(this::alignTooltipCaretToNextButton);
         startTooltipFloatAnimation();
     }
 
