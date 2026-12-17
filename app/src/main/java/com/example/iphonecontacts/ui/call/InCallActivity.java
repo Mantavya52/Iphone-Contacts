@@ -317,7 +317,6 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         IosAnimHelper.applySpringTouch(binding.btnIncomingDecline);
         IosAnimHelper.applySpringTouch(binding.btnIncomingAccept);
         IosAnimHelper.applySpringTouch(binding.btnIncomingMessage);
-        IosAnimHelper.applySpringTouch(binding.btnIncomingVoicemail);
         IosAnimHelper.applySpringTouch(binding.btnKeypadEnd);
 
         binding.btnIncomingDecline.setOnClickListener(v -> {
@@ -333,10 +332,6 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
             CallManager.getInstance().answerCall();
         });
         binding.btnIncomingMessage.setOnClickListener(v -> showQuickReplyDialog());
-        binding.btnIncomingVoicemail.setOnClickListener(v -> {
-            stopIncomingLedBorder();
-            CallManager.getInstance().rejectCall();
-        });
 
         binding.callerButtonsStage.setActionListener(action -> {
             switch (action) {
@@ -388,12 +383,6 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
             @Override
             public void onMessageClicked() {
                 showQuickReplyDialog();
-            }
-
-            @Override
-            public void onVoicemailClicked() {
-                stopIncomingLedBorder();
-                CallManager.getInstance().rejectCall();
             }
 
             @Override

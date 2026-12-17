@@ -44,7 +44,6 @@
     <string name="unified">統合</string>
     <string name="filter_calls">通話</string>
     <string name="filter_missed">不在着信</string>
-    <string name="filter_voicemail">留守番電話</string>
     <string name="filter_spam">迷惑電話</string>
     <string name="filter_blocked">着信拒否</string>
     <string name="manage_filtering">フィルタを管理</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">スライドして応答</string>
     <string name="slide_to_answer">スライドして応答</string>
     <string name="in_call_message">メッセージ</string>
-    <string name="in_call_voicemail">留守電</string>
     <string name="in_call_speaker">スピーカー</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">消音</string>

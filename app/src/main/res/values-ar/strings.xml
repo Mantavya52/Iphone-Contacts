@@ -44,7 +44,6 @@
     <string name="unified">موحّد</string>
     <string name="filter_calls">المكالمات</string>
     <string name="filter_missed">الفائتة</string>
-    <string name="filter_voicemail">البريد الصوتي</string>
     <string name="filter_spam">المزعجة</string>
     <string name="filter_blocked">المحظورة</string>
     <string name="manage_filtering">إدارة التصفية</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">اسحب للرد</string>
     <string name="slide_to_answer">اسحب للرد</string>
     <string name="in_call_message">رسالة</string>
-    <string name="in_call_voicemail">بريد صوتي</string>
     <string name="in_call_speaker">مكبر الصوت</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">كتم</string>

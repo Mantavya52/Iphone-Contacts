@@ -60,7 +60,6 @@ public class CallThemeStageView extends FrameLayout {
         void onAcceptClicked();
         void onDeclineClicked();
         void onMessageClicked();
-        void onVoicemailClicked();
         void onMuteClicked();
         void onKeypadClicked();
         void onSpeakerClicked();
@@ -127,7 +126,6 @@ public class CallThemeStageView extends FrameLayout {
 
     private OngoingAction leftIncomingAction = OngoingAction.NONE;
     private OngoingAction centerIncomingAction = OngoingAction.NONE;
-    private OngoingAction extraIncomingAction = OngoingAction.NONE;
     private OngoingAction rightIncomingAction = OngoingAction.NONE;
 
     private final List<NeonGradientRimDrawable> activeAnimatedRims = new ArrayList<>();
@@ -274,14 +272,11 @@ public class CallThemeStageView extends FrameLayout {
 
     private void applySpringTouches() {
         IosAnimHelper.applySpringTouch(binding.btnOrbitalAccept);
-        IosAnimHelper.applySpringTouch(binding.btnAmberVoicemail);
         IosAnimHelper.applySpringTouch(binding.btnAmberMessage);
         IosAnimHelper.applySpringTouch(binding.btnThemeDecline);
         IosAnimHelper.applySpringTouch(binding.btnThemeMessage);
-        IosAnimHelper.applySpringTouch(binding.btnThemeExtra);
         IosAnimHelper.applySpringTouch(binding.btnThemeAccept);
         IosAnimHelper.applySpringTouch(binding.llBottomMessageWrap);
-        IosAnimHelper.applySpringTouch(binding.btnPastelVoicemail);
         IosAnimHelper.applySpringTouch(binding.btnPastelMessage);
         IosAnimHelper.applySpringTouch(binding.btnPastelDismiss);
         IosAnimHelper.applySpringTouch(binding.btnOngoingA);
@@ -305,11 +300,6 @@ public class CallThemeStageView extends FrameLayout {
                 actionListener.onAcceptClicked();
             }
         });
-        binding.btnAmberVoicemail.setOnClickListener(v -> {
-            if (!thumbnailMode && actionListener != null) {
-                actionListener.onVoicemailClicked();
-            }
-        });
         binding.btnAmberMessage.setOnClickListener(v -> {
             if (!thumbnailMode && actionListener != null) {
                 actionListener.onMessageClicked();
@@ -317,7 +307,6 @@ public class CallThemeStageView extends FrameLayout {
         });
         binding.btnThemeDecline.setOnClickListener(v -> dispatchIncomingButton(leftIncomingAction, false));
         binding.btnThemeMessage.setOnClickListener(v -> dispatchIncomingButton(centerIncomingAction, true));
-        binding.btnThemeExtra.setOnClickListener(v -> dispatchIncomingButton(extraIncomingAction, true));
         binding.btnThemeAccept.setOnClickListener(v -> dispatchIncomingButton(rightIncomingAction, false));
         binding.llBottomMessageWrap.setOnClickListener(v -> {
             if (!thumbnailMode && actionListener != null) {
@@ -325,11 +314,6 @@ public class CallThemeStageView extends FrameLayout {
             }
         });
 
-        binding.btnPastelVoicemail.setOnClickListener(v -> {
-            if (!thumbnailMode && actionListener != null) {
-                actionListener.onVoicemailClicked();
-            }
-        });
         binding.btnPastelMessage.setOnClickListener(v -> {
             if (!thumbnailMode && actionListener != null) {
                 actionListener.onMessageClicked();
@@ -378,8 +362,6 @@ public class CallThemeStageView extends FrameLayout {
             actionListener.onDeclineClicked();
         } else if (mapped == OngoingAction.SPEAKER) {
             actionListener.onAcceptClicked();
-        } else if (mapped == OngoingAction.MUTE) {
-            actionListener.onVoicemailClicked();
         } else if (mapped == OngoingAction.HOLD) {
             actionListener.onMessageClicked();
         } else if (isNeutral) {
@@ -472,7 +454,6 @@ public class CallThemeStageView extends FrameLayout {
         List<RectF> spots = new ArrayList<>();
         if (currentIncoming) {
             addFrostedSpot(spots, binding.btnThemeMessage);
-            addFrostedSpot(spots, binding.btnThemeExtra);
         } else {
             if (slotAAction != OngoingAction.NONE && slotAAction != OngoingAction.END) {
                 addFrostedSpot(spots, binding.btnOngoingA);
@@ -1068,13 +1049,13 @@ public class CallThemeStageView extends FrameLayout {
         binding.llAmberQuickRow.setVisibility(View.GONE);
         binding.llRainbowChevrons.setVisibility(View.GONE);
         binding.llBottomMessageWrap.setVisibility(View.GONE);
-        binding.btnThemeExtra.setVisibility(View.GONE);
         binding.tvAmberChevronsLeft.setVisibility(View.GONE);
         binding.tvAmberChevronsRight.setVisibility(View.GONE);
         binding.btnThemeMessage.setVisibility(View.VISIBLE);
+        binding.btnThemeAccept.setVisibility(View.VISIBLE);
         setSideMargins(binding.btnThemeDecline, 0);
+        setSideMargins(binding.btnThemeMessage, 0);
         setSideMargins(binding.btnThemeAccept, 0);
-        setSideMargins(binding.btnThemeExtra, 0);
 
         if (currentTheme == CallThemeOption.RAINBOW_BLOOM) {
             // Upward double chevrons + [Green Accept, Red Decline] + bottom Message icon/label
@@ -1159,7 +1140,7 @@ public class CallThemeStageView extends FrameLayout {
         }
 
         if (currentTheme == CallThemeOption.ORBITAL_DARK) {
-            // Top glowing green Accept circle + bottom row [Message, Red Decline, Voicemail]
+            // Top glowing green Accept circle + bottom row [Message, Red Decline]
             int acceptSize = Math.round(68f * scale * density);
             resizeSquare(binding.btnOrbitalAccept, acceptSize);
             resizeSquare(binding.ivOrbitalAccept, Math.round(24f * scale * density));
@@ -1169,73 +1150,61 @@ public class CallThemeStageView extends FrameLayout {
 
             int btnSize = Math.round(52f * scale * density);
             int iconSize = Math.round(21f * scale * density);
-            int gap = Math.round(26f * scale * density);
+            int gap = Math.round(34f * scale * density);
+            binding.btnThemeAccept.setVisibility(View.GONE);
             resizeSquare(binding.btnThemeDecline, btnSize);
             resizeSquare(binding.btnThemeMessage, btnSize);
-            resizeSquare(binding.btnThemeAccept, btnSize);
-            setSideMargins(binding.btnThemeMessage, gap);
+            setStartMargin(binding.btnThemeMessage, gap);
             resizeSquare(binding.ivThemeDecline, iconSize);
             resizeSquare(binding.ivThemeMessage, iconSize);
-            resizeSquare(binding.ivThemeAccept, iconSize);
 
             leftIncomingAction = OngoingAction.HOLD; // Message
             centerIncomingAction = OngoingAction.END; // Decline
-            rightIncomingAction = OngoingAction.MUTE; // Voicemail
+            rightIncomingAction = OngoingAction.NONE;
             binding.ivThemeDecline.setImageResource(R.drawable.ic_message_outline);
             binding.ivThemeMessage.setImageResource(R.drawable.ic_phone_decline);
-            binding.ivThemeAccept.setImageResource(R.drawable.ic_voicemail);
 
             applyOrbitalInteractiveButton(binding.btnThemeDecline, binding.ivThemeDecline,
                     0xFFD4D6DC, 0xFF8B1FFF, scale, density, false);
             applyOrbitalInteractiveButton(binding.btnThemeMessage, binding.ivThemeMessage,
                     0xFFE53935, 0xFFFF2B2B, scale, density, false);
-            applyOrbitalInteractiveButton(binding.btnThemeAccept, binding.ivThemeAccept,
-                    0xFFD4D6DC, 0xFF8B1FFF, scale, density, false);
             return;
         }
 
         if (currentTheme == CallThemeOption.FROSTED_GLASS) {
-            // 4-button row: [Blue Accept, Frosted Voicemail, Frosted Message, Red Decline]
+            // 3-button row: [Blue Accept, Frosted Message, Red Decline]
             int btnSize = Math.round(54f * scale * density);
             int iconSize = Math.round(22f * scale * density);
-            int gap = Math.round(16f * scale * density);
-            binding.btnThemeExtra.setVisibility(View.VISIBLE);
+            int gap = Math.round(24f * scale * density);
 
             resizeSquare(binding.btnThemeDecline, btnSize);
             resizeSquare(binding.btnThemeMessage, btnSize);
-            resizeSquare(binding.btnThemeExtra, btnSize);
             resizeSquare(binding.btnThemeAccept, btnSize);
             setSideMargins(binding.btnThemeMessage, gap);
-            setEndMargin(binding.btnThemeExtra, gap);
             setStartMargin(binding.btnThemeDecline, 0);
             setEndMargin(binding.btnThemeDecline, 0);
 
             resizeSquare(binding.ivThemeDecline, iconSize);
             resizeSquare(binding.ivThemeMessage, iconSize);
-            resizeSquare(binding.ivThemeExtra, iconSize);
             resizeSquare(binding.ivThemeAccept, iconSize);
 
             leftIncomingAction = OngoingAction.SPEAKER; // Accept
-            centerIncomingAction = OngoingAction.MUTE; // Voicemail
-            extraIncomingAction = OngoingAction.HOLD; // Message
+            centerIncomingAction = OngoingAction.HOLD; // Message
             rightIncomingAction = OngoingAction.END; // Decline
 
             binding.ivThemeDecline.setImageResource(R.drawable.ic_phone);
-            binding.ivThemeMessage.setImageResource(R.drawable.ic_voicemail);
-            binding.ivThemeExtra.setImageResource(R.drawable.ic_message_outline);
+            binding.ivThemeMessage.setImageResource(R.drawable.ic_message_outline);
             binding.ivThemeAccept.setImageResource(R.drawable.ic_phone_decline);
 
             applySolidCircle(binding.btnThemeDecline, binding.ivThemeDecline, 0xFF1F66FF, Color.WHITE, scale, density);
             applyThemedButtonVisual(binding.btnThemeMessage, binding.ivThemeMessage,
-                    ButtonShape.FROSTED_DARK_CIRCLE, Color.WHITE, 0x77FFFFFF, scale, density, false);
-            applyThemedButtonVisual(binding.btnThemeExtra, binding.ivThemeExtra,
                     ButtonShape.FROSTED_DARK_CIRCLE, Color.WHITE, 0x77FFFFFF, scale, density, false);
             applySolidCircle(binding.btnThemeAccept, binding.ivThemeAccept, 0xFFFF2B20, Color.WHITE, scale, density);
             return;
         }
 
         if (currentTheme == CallThemeOption.AMBER_HORIZON) {
-            // Quick row (Voicemail | Message) + [Green Hex Accept >>>> <<<< Red Hex Decline]
+            // Quick row (Message) + [Green Hex Accept >>>> <<<< Red Hex Decline]
             binding.llAmberQuickRow.setVisibility(View.VISIBLE);
             binding.btnThemeMessage.setVisibility(View.GONE);
             binding.tvAmberChevronsLeft.setVisibility(View.VISIBLE);
@@ -1243,11 +1212,8 @@ public class CallThemeStageView extends FrameLayout {
 
             int quickSize = Math.round(46f * scale * density);
             int quickIcon = Math.round(24f * scale * density);
-            resizeSquare(binding.btnAmberVoicemail, quickSize);
             resizeSquare(binding.btnAmberMessage, quickSize);
-            resizeSquare(binding.ivAmberVoicemail, quickIcon);
             resizeSquare(binding.ivAmberMessage, quickIcon);
-            ImageViewCompat.setImageTintList(binding.ivAmberVoicemail, ColorStateList.valueOf(Color.WHITE));
             ImageViewCompat.setImageTintList(binding.ivAmberMessage, ColorStateList.valueOf(0xFFE0E2E6));
             setBottomMargin(binding.llAmberQuickRow, Math.round(18f * scale * density));
 
@@ -1355,16 +1321,12 @@ public class CallThemeStageView extends FrameLayout {
         boolean isNeumorphic = currentTheme == CallThemeOption.NEUMORPHIC_WHITE;
         boolean isWhiteDock = currentTheme == CallThemeOption.WHITE_SIDE_DOCK;
 
-        binding.btnPastelVoicemail.setVisibility(isNeonCyber ? View.GONE : View.VISIBLE);
         binding.tvPastelMessageLabel.setVisibility(isNeonCyber ? View.VISIBLE : View.GONE);
 
         int smallSize = Math.round((isNeonCyber ? 42f : 48f) * scale * density);
         int smallIcon = Math.round(20f * scale * density);
-        resizeSquare(binding.btnPastelVoicemail, smallSize);
         resizeSquare(binding.btnPastelMessage, smallSize);
-        resizeSquare(binding.ivPastelVoicemail, smallIcon);
         resizeSquare(binding.ivPastelMessage, smallIcon);
-        setEndMargin(binding.btnPastelVoicemail, isNeonCyber ? 0 : Math.round(38f * scale * density));
 
         if (isNeonCyber) {
             setBottomMargin(binding.llPastelQuickRow, Math.round(14f * scale * density));
@@ -1374,21 +1336,15 @@ public class CallThemeStageView extends FrameLayout {
             binding.tvPastelMessageLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f * scale);
         } else if (isMidnight) {
             setBottomMargin(binding.llPastelQuickRow, Math.round(48f * scale * density));
-            applyThemedButtonVisual(binding.btnPastelVoicemail, binding.ivPastelVoicemail,
-                    ButtonShape.DARK_GLASS_CIRCLE, 0xFFB0B4BE, 0x26FFFFFF, scale, density, false);
             applyThemedButtonVisual(binding.btnPastelMessage, binding.ivPastelMessage,
                     ButtonShape.DARK_GLASS_CIRCLE, 0xFFB0B4BE, 0x26FFFFFF, scale, density, false);
         } else if (isNeumorphic || isWhiteDock) {
             setBottomMargin(binding.llPastelQuickRow, Math.round(34f * scale * density));
-            applyThemedButtonVisual(binding.btnPastelVoicemail, binding.ivPastelVoicemail,
-                    ButtonShape.NEUMORPHIC_LIGHT_CIRCLE, 0xFF6B7282, 0xAAFFFFFF, scale, density, false);
             applyThemedButtonVisual(binding.btnPastelMessage, binding.ivPastelMessage,
                     ButtonShape.NEUMORPHIC_LIGHT_CIRCLE, 0xFF6B7282, 0xAAFFFFFF, scale, density, false);
         } else {
             // Pastel Bloom
             setBottomMargin(binding.llPastelQuickRow, Math.round((thumbnailMode ? 18f : 44f) * scale * density));
-            applyThemedButtonVisual(binding.btnPastelVoicemail, binding.ivPastelVoicemail,
-                    ButtonShape.FROSTED_LIGHT_CIRCLE, 0xFF25252D, 0x99FFFFFF, scale, density, false);
             applyThemedButtonVisual(binding.btnPastelMessage, binding.ivPastelMessage,
                     ButtonShape.FROSTED_LIGHT_CIRCLE, 0xFF4A4A55, 0x99FFFFFF, scale, density, false);
         }

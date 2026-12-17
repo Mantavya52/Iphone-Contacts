@@ -128,10 +128,6 @@ public class CallThemePreviewActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onVoicemailClicked() {
-            }
-
-            @Override
             public void onMuteClicked() {
                 previewMuted = !previewMuted;
                 renderPreview();

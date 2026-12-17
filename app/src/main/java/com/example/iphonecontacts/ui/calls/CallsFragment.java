@@ -555,10 +555,6 @@ public class CallsFragment extends Fragment {
             viewModel.setCallFilterType(MainViewModel.CallFilterType.MISSED);
             hidePopover();
         });
-        binding.optFilterVoicemail.setOnClickListener(v -> {
-            viewModel.setCallFilterType(MainViewModel.CallFilterType.VOICEMAIL);
-            hidePopover();
-        });
         binding.optFilterSpam.setOnClickListener(v -> {
             viewModel.setCallFilterType(MainViewModel.CallFilterType.SPAM);
             hidePopover();
@@ -653,8 +649,6 @@ public class CallsFragment extends Fragment {
                     filter == MainViewModel.CallFilterType.ALL ? View.VISIBLE : View.INVISIBLE);
             binding.ivChkMissed.setVisibility(
                     filter == MainViewModel.CallFilterType.MISSED ? View.VISIBLE : View.INVISIBLE);
-            binding.ivChkVoicemail.setVisibility(
-                    filter == MainViewModel.CallFilterType.VOICEMAIL ? View.VISIBLE : View.INVISIBLE);
             binding.ivChkSpam.setVisibility(
                     filter == MainViewModel.CallFilterType.SPAM ? View.VISIBLE : View.INVISIBLE);
             binding.ivChkBlocked.setVisibility(
@@ -662,8 +656,6 @@ public class CallsFragment extends Fragment {
 
             if (filter == MainViewModel.CallFilterType.MISSED) {
                 binding.tvCallsTitle.setText(R.string.filter_missed);
-            } else if (filter == MainViewModel.CallFilterType.VOICEMAIL) {
-                binding.tvCallsTitle.setText(R.string.filter_voicemail);
             } else if (filter == MainViewModel.CallFilterType.SPAM) {
                 binding.tvCallsTitle.setText(R.string.filter_spam);
             } else if (filter == MainViewModel.CallFilterType.BLOCKED) {

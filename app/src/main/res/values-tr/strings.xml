@@ -44,7 +44,6 @@
     <string name="unified">Birleşik</string>
     <string name="filter_calls">Aramalar</string>
     <string name="filter_missed">Cevapsız</string>
-    <string name="filter_voicemail">Sesli Mesaj</string>
     <string name="filter_spam">Spam</string>
     <string name="filter_blocked">Engellenenler</string>
     <string name="manage_filtering">Filtrelemeyi Yönet</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">Yanıtlamak İçin Kaydır</string>
     <string name="slide_to_answer">yanıtlamak için kaydır</string>
     <string name="in_call_message">Mesaj</string>
-    <string name="in_call_voicemail">Sesli Mesaj</string>
     <string name="in_call_speaker">Hoparlör</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">Sessiz</string>

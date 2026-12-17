@@ -21,6 +21,7 @@ public class CallLogItem {
     public long dateMillis;
     public long durationSeconds;
     public String label;
+    public int simSlot = -1;
     public boolean isSpam;
     public boolean isBlocked;
     public boolean isSyntheticBlockedEntry;
@@ -52,6 +53,7 @@ public class CallLogItem {
         this.dateMillis = other.dateMillis;
         this.durationSeconds = other.durationSeconds;
         this.label = other.label;
+        this.simSlot = other.simSlot;
         this.isSpam = other.isSpam;
         this.isBlocked = other.isBlocked;
         this.isSyntheticBlockedEntry = other.isSyntheticBlockedEntry;
@@ -67,10 +69,6 @@ public class CallLogItem {
 
     public boolean isOutgoing() {
         return callType == CallLog.Calls.OUTGOING_TYPE;
-    }
-
-    public boolean isVoicemail() {
-        return callType == CallLog.Calls.VOICEMAIL_TYPE;
     }
 
     public boolean isUnknownCaller() {

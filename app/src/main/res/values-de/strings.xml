@@ -44,7 +44,6 @@
     <string name="unified">Vereinheitlicht</string>
     <string name="filter_calls">Anrufe</string>
     <string name="filter_missed">Verpasst</string>
-    <string name="filter_voicemail">Mailbox</string>
     <string name="filter_spam">Spam</string>
     <string name="filter_blocked">Blockiert</string>
     <string name="manage_filtering">Filter verwalten</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">Zum Annehmen wischen</string>
     <string name="slide_to_answer">zum Annehmen wischen</string>
     <string name="in_call_message">Nachricht</string>
-    <string name="in_call_voicemail">Mailbox</string>
     <string name="in_call_speaker">Lautsprecher</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">Stumm</string>

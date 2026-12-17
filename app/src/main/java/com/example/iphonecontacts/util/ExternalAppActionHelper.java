@@ -91,9 +91,11 @@ public final class ExternalAppActionHelper {
     }
 
     /**
-     * Opens the user's WhatsApp chat when tapping Audio Call or Video Call in the WhatsApp
-     * popover. Shows "App not found" if WhatsApp is not installed, or an unavailable error toast
-     * if the contact/number cannot be opened in WhatsApp.
+     * Launches the requested WhatsApp action:
+     * - {@link ActionCategory#MESSAGE}: opens the contact's WhatsApp chat directly.
+     * - {@link ActionCategory#CALL} / {@link ActionCategory#VIDEO}: places a WhatsApp audio/video
+     *   call using the synced contact Data row, falling back to WhatsApp chat if unsynced.
+     * Shows "App not found" if WhatsApp is not installed.
      */
     public static void performWhatsAppCallAction(
             @NonNull Context context,
@@ -129,26 +131,70 @@ public final class ExternalAppActionHelper {
             if (targetContactId <= 0 && !TextUtils.isEmpty(trimmedNumber)) {
                 targetContactId = lookupContactIdByPhone(appContext, trimmedNumber);
             }
+
+            DataRowMatch callMatch = null;
+            if (targetContactId > 0
+                    && (category == ActionCategory.CALL || category == ActionCategory.VIDEO)) {
+                String callMime = category == ActionCategory.VIDEO ? MIME_WA_VIDEO : MIME_WA_CALL;
+                callMatch = queryContactDataRow(appContext, targetContactId, callMime, false, trimmedNumber);
+            }
+
             DataRowMatch chatMatch = targetContactId > 0
-                    ? queryContactDataRow(appContext, targetContactId, MIME_WA_MESSAGE, false)
+                    ? queryContactDataRow(appContext, targetContactId, MIME_WA_MESSAGE, false, trimmedNumber)
                     : null;
-            String jidDigits = extractJidDigits(chatMatch != null ? chatMatch.data1 : null);
+            String jidDigits = extractJidDigits(
+                    chatMatch != null ? chatMatch.data1 : (callMatch != null ? callMatch.data1 : null));
             String bestDigits = !TextUtils.isEmpty(jidDigits)
                     ? jidDigits
                     : formatWhatsAppDigits(appContext, trimmedNumber);
+            String preferredPkg = resolvePreferredWhatsAppPackage(
+                    appContext,
+                    whatsappPkg,
+                    callMatch != null ? callMatch : chatMatch);
+            final DataRowMatch finalCallMatch = callMatch;
             final DataRowMatch finalChatMatch = chatMatch;
 
             MAIN_HANDLER.post(() -> {
                 Context launchCtx = getUsableLaunchContext(callerRef, appContext);
-                if (tryOpenWhatsAppChatByNumber(launchCtx, whatsappPkg, bestDigits)) {
+                if (finalCallMatch != null
+                        && tryLaunchWhatsAppDataRow(launchCtx, preferredPkg, finalCallMatch)) {
                     return;
                 }
-                if (finalChatMatch != null && tryLaunchDataRow(launchCtx, whatsappPkg, finalChatMatch)) {
+                if (tryOpenWhatsAppChatByNumber(launchCtx, preferredPkg, bestDigits)) {
+                    return;
+                }
+                if (finalChatMatch != null
+                        && tryLaunchWhatsAppDataRow(launchCtx, preferredPkg, finalChatMatch)) {
                     return;
                 }
                 showWhatsAppUnavailable(appContext, category);
             });
         });
+    }
+
+    @NonNull
+    private static String resolvePreferredWhatsAppPackage(
+            @NonNull Context appContext,
+            @NonNull String fallbackPkg,
+            @Nullable DataRowMatch match) {
+        if (match != null && !TextUtils.isEmpty(match.accountType)) {
+            if ((PKG_WHATSAPP.equals(match.accountType) || PKG_WHATSAPP_BUSINESS.equals(match.accountType))
+                    && isPackageInstalled(appContext, match.accountType)) {
+                return match.accountType;
+            }
+        }
+        return fallbackPkg;
+    }
+
+    private static boolean tryLaunchWhatsAppDataRow(
+            @NonNull Context context,
+            @NonNull String preferredPkg,
+            @NonNull DataRowMatch match) {
+        if (tryLaunchDataRow(context, preferredPkg, match)) {
+            return true;
+        }
+        String secondaryPkg = PKG_WHATSAPP.equals(preferredPkg) ? PKG_WHATSAPP_BUSINESS : PKG_WHATSAPP;
+        return isPackageInstalled(context, secondaryPkg) && tryLaunchDataRow(context, secondaryPkg, match);
     }
 
     @Nullable
@@ -332,7 +378,7 @@ public final class ExternalAppActionHelper {
 
         if (contactId > 0 && PermissionHelper.hasReadContacts(context)) {
             QUERY_EXECUTOR.execute(() -> {
-                DataRowMatch match = queryContactDataRow(context, contactId, mimeOrPrefix, prefixMatch);
+                DataRowMatch match = queryContactDataRow(context, contactId, mimeOrPrefix, prefixMatch, phoneNumber);
                 MAIN_HANDLER.post(() -> {
                     if (match != null && tryLaunchDataRow(context, packageName, match)) {
                         return;
@@ -408,7 +454,8 @@ public final class ExternalAppActionHelper {
             @NonNull Context context,
             long contactId,
             @NonNull String mimeOrPrefix,
-            boolean prefixMatch) {
+            boolean prefixMatch,
+            @Nullable String preferredPhone) {
         String selection = ContactsContract.Data.CONTACT_ID + "=? AND "
                 + ContactsContract.Data.MIMETYPE + (prefixMatch ? " LIKE ?" : "=?");
         String[] args = new String[]{
@@ -418,21 +465,45 @@ public final class ExternalAppActionHelper {
         String[] proj = new String[]{
                 ContactsContract.Data._ID,
                 ContactsContract.Data.MIMETYPE,
-                ContactsContract.Data.DATA1
+                ContactsContract.Data.DATA1,
+                ContactsContract.RawContacts.ACCOUNT_TYPE
         };
+        String targetMatchKey = TextUtils.isEmpty(preferredPhone) ? "" : PhoneFormatUtils.matchKey(preferredPhone);
+        String targetDigits = TextUtils.isEmpty(preferredPhone) ? "" : PhoneFormatUtils.normalizeDigits(preferredPhone);
+        DataRowMatch firstMatch = null;
+
         try (Cursor c = context.getContentResolver().query(
                 ContactsContract.Data.CONTENT_URI, proj, selection, args, null)) {
-            if (c != null && c.moveToFirst()) {
-                long id = c.getLong(0);
-                String mime = c.getString(1);
-                String data1 = c.getString(2);
-                if (id > 0 && !TextUtils.isEmpty(mime)) {
-                    return new DataRowMatch(id, mime, data1);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0);
+                    String mime = c.getString(1);
+                    String data1 = c.getString(2);
+                    String accountType = c.getString(3);
+                    if (id <= 0 || TextUtils.isEmpty(mime)) {
+                        continue;
+                    }
+                    DataRowMatch candidate = new DataRowMatch(id, mime, data1, accountType);
+                    if (firstMatch == null) {
+                        firstMatch = candidate;
+                    }
+                    if (!TextUtils.isEmpty(targetDigits)) {
+                        String rowDigits = extractJidDigits(data1);
+                        if (!TextUtils.isEmpty(rowDigits)) {
+                            String rowKey = PhoneFormatUtils.matchKey(rowDigits);
+                            if ((!TextUtils.isEmpty(targetMatchKey) && targetMatchKey.equals(rowKey))
+                                    || rowDigits.equals(targetDigits)) {
+                                return candidate;
+                            }
+                        }
+                    } else {
+                        return candidate;
+                    }
                 }
             }
         } catch (Exception ignored) {
         }
-        return null;
+        return firstMatch;
     }
 
     private static boolean tryStartActivity(@NonNull Context context, @NonNull Intent intent) {
@@ -477,9 +548,14 @@ public final class ExternalAppActionHelper {
     }
 
     private static void showWhatsAppUnavailable(@NonNull Context context, @NonNull ActionCategory category) {
-        int msgRes = category == ActionCategory.VIDEO
-                ? R.string.wa_video_unavailable
-                : R.string.wa_audio_unavailable;
+        int msgRes;
+        if (category == ActionCategory.VIDEO) {
+            msgRes = R.string.wa_video_unavailable;
+        } else if (category == ActionCategory.CALL) {
+            msgRes = R.string.wa_audio_unavailable;
+        } else {
+            msgRes = R.string.app_not_available;
+        }
         Toast.makeText(context, msgRes, Toast.LENGTH_SHORT).show();
     }
 
@@ -492,11 +568,14 @@ public final class ExternalAppActionHelper {
         final String mimeType;
         @Nullable
         final String data1;
+        @Nullable
+        final String accountType;
 
-        DataRowMatch(long dataId, String mimeType, @Nullable String data1) {
+        DataRowMatch(long dataId, String mimeType, @Nullable String data1, @Nullable String accountType) {
             this.dataId = dataId;
             this.mimeType = mimeType;
             this.data1 = data1;
+            this.accountType = accountType;
         }
     }
 }

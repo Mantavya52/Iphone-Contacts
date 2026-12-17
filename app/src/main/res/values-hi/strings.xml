@@ -44,7 +44,6 @@
     <string name="unified">एकीकृत</string>
     <string name="filter_calls">कॉल</string>
     <string name="filter_missed">छूटी हुई</string>
-    <string name="filter_voicemail">वॉइसमेल</string>
     <string name="filter_spam">स्पैम</string>
     <string name="filter_blocked">ब्लॉक किए गए</string>
     <string name="manage_filtering">फ़िल्टर प्रबंधित करें</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">उत्तर देने के लिए स्लाइड करें</string>
     <string name="slide_to_answer">उत्तर देने के लिए स्लाइड करें</string>
     <string name="in_call_message">संदेश</string>
-    <string name="in_call_voicemail">वॉइसमेल</string>
     <string name="in_call_speaker">स्पीकर</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">म्यूट</string>

@@ -44,7 +44,6 @@
     <string name="unified">Unificado</string>
     <string name="filter_calls">Chamadas</string>
     <string name="filter_missed">Perdidas</string>
-    <string name="filter_voicemail">Correio de voz</string>
     <string name="filter_spam">Spam</string>
     <string name="filter_blocked">Bloqueados</string>
     <string name="manage_filtering">Gerenciar filtros</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">Deslize para atender</string>
     <string name="slide_to_answer">deslize para atender</string>
     <string name="in_call_message">Mensagem</string>
-    <string name="in_call_voicemail">Correio de voz</string>
     <string name="in_call_speaker">Alto-falante</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">Mudo</string>

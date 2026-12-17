@@ -19,6 +19,7 @@ import com.example.iphonecontacts.databinding.ItemCallRecentBinding;
 import com.example.iphonecontacts.databinding.ItemSearchFooterBinding;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
+import com.example.iphonecontacts.util.SimSelector;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -148,6 +149,7 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<RecyclerView.View
             rh.binding.ivCallDirection.setImageResource(
                     item.isOutgoing() ? R.drawable.ic_call_outgoing : R.drawable.ic_call_incoming);
             rh.binding.ivSpamStop.setVisibility(item.isSpam ? View.VISIBLE : View.GONE);
+            SimSelector.bindSimBadge(rh.binding.tvSimBadge, item.simSlot);
             rh.binding.ivRecentBlocked.setVisibility(item.isBlocked ? View.VISIBLE : View.GONE);
             rh.binding.tvRecentSubtitle.setText(item.label);
             rh.binding.tvRecentTime.setVisibility(View.VISIBLE);
@@ -170,6 +172,7 @@ public class SearchResultsAdapter extends RecyclerView.Adapter<RecyclerView.View
 
             rh.binding.ivCallDirection.setVisibility(View.GONE);
             rh.binding.ivSpamStop.setVisibility(View.GONE);
+            rh.binding.tvSimBadge.setVisibility(View.GONE);
             rh.binding.ivRecentBlocked.setVisibility(
                     BlockedNumbersRepository.isContactInBlockedSets(c, blockedMatchKeys, blockedContactIds)
                             ? View.VISIBLE

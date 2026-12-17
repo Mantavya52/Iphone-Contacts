@@ -28,6 +28,7 @@ import com.example.iphonecontacts.databinding.ItemCallsSectionHeaderBinding;
 import com.example.iphonecontacts.util.CallReminderHelper;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
+import com.example.iphonecontacts.util.SimSelector;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -509,6 +510,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if (item.isSyntheticBlockedEntry) {
             rowBinding.ivCallDirection.setVisibility(View.GONE);
             rowBinding.ivSpamStop.setVisibility(View.GONE);
+            rowBinding.tvSimBadge.setVisibility(View.GONE);
             String formattedNum = PhoneFormatUtils.formatPhoneDisplay(item.number);
             rowBinding.tvRecentSubtitle.setText(
                     !TextUtils.isEmpty(formattedNum) && !TextUtils.equals(title, formattedNum)
@@ -522,6 +524,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             rowBinding.ivCallDirection.setImageResource(
                     item.isOutgoing() ? R.drawable.ic_call_outgoing : R.drawable.ic_call_incoming);
             rowBinding.ivSpamStop.setVisibility(item.isSpam ? View.VISIBLE : View.GONE);
+            SimSelector.bindSimBadge(rowBinding.tvSimBadge, item.simSlot);
             rowBinding.tvRecentSubtitle.setText(item.label);
             rowBinding.tvRecentTime.setVisibility(View.VISIBLE);
             rowBinding.tvRecentTime.setText(PhoneFormatUtils.formatRecentsTime(item.dateMillis));
@@ -649,6 +652,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                         && oldRow.reminderTriggerAtMillis == newRow.reminderTriggerAtMillis
                         && oldItem.callType == newItem.callType
                         && oldItem.dateMillis == newItem.dateMillis
+                        && oldItem.simSlot == newItem.simSlot
                         && oldItem.groupCount == newItem.groupCount
                         && oldItem.isSpam == newItem.isSpam
                         && oldItem.isBlocked == newItem.isBlocked
@@ -676,6 +680,7 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                                 || oldRow.reminderTriggerAtMillis != newRow.reminderTriggerAtMillis)
                                 && oldItem.callType == newItem.callType
                                 && oldItem.dateMillis == newItem.dateMillis
+                                && oldItem.simSlot == newItem.simSlot
                                 && oldItem.groupCount == newItem.groupCount
                                 && oldItem.isSpam == newItem.isSpam
                                 && oldItem.isBlocked == newItem.isBlocked

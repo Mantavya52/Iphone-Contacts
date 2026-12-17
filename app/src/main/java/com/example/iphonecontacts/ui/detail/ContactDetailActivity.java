@@ -67,6 +67,7 @@ import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.LiquidMorphPopoverHelper;
 import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
+import com.example.iphonecontacts.util.SimSelector;
 import com.example.iphonecontacts.util.VCardHelper;
 
 import java.util.Collections;
@@ -795,12 +796,14 @@ public class ContactDetailActivity extends AppCompatActivity {
             if (items.isEmpty()) {
                 binding.tvHistoryCallType.setText(R.string.no_calls);
                 binding.tvHistoryTimestamp.setText("");
+                binding.tvHistorySimBadge.setVisibility(View.GONE);
                 binding.tvHistoryDuration.setVisibility(View.GONE);
             } else {
                 CallLogItem latest = items.get(0);
                 binding.tvHistoryCallType.setText(describeCallType(latest.callType));
                 binding.tvHistoryTimestamp.setText(
                         PhoneFormatUtils.formatDetailTimestamp(latest.dateMillis));
+                SimSelector.bindSimBadge(binding.tvHistorySimBadge, latest.simSlot);
                 binding.tvHistoryDuration.setVisibility(View.VISIBLE);
                 binding.tvHistoryDuration.setText(
                         PhoneFormatUtils.formatDuration(latest.durationSeconds, latest.callType));
@@ -821,12 +824,14 @@ public class ContactDetailActivity extends AppCompatActivity {
         long[] dates = new long[count];
         long[] durations = new long[count];
         String[] numbers = new String[count];
+        int[] simSlots = new int[count];
         for (int i = 0; i < count; i++) {
             CallLogItem item = contactCallHistory.get(i);
             numbers[i] = item.number;
             types[i] = item.callType;
             dates[i] = item.dateMillis;
             durations[i] = item.durationSeconds;
+            simSlots[i] = item.simSlot;
         }
         Intent intent = new Intent(this, CallHistoryActivity.class);
         intent.putExtra(CallHistoryActivity.EXTRA_CONTACT_NAME, binding.tvDetailName.getText().toString());
@@ -837,6 +842,7 @@ public class ContactDetailActivity extends AppCompatActivity {
         intent.putExtra(CallHistoryActivity.EXTRA_CALL_DATES, dates);
         intent.putExtra(CallHistoryActivity.EXTRA_CALL_DURATIONS, durations);
         intent.putExtra(CallHistoryActivity.EXTRA_CALL_NUMBERS, numbers);
+        intent.putExtra(CallHistoryActivity.EXTRA_CALL_SIM_SLOTS, simSlots);
         startActivity(intent);
         IosAnimHelper.applyOpenTransition(this);
     }
@@ -1251,6 +1257,10 @@ public class ContactDetailActivity extends AppCompatActivity {
         binding.whatsappPopoverCard.setOnClickListener(v -> {
             // Consume clicks inside popover card so scrim does not dismiss it.
         });
+        binding.rowWaChat.setOnClickListener(v -> {
+            dismissWhatsappPopover();
+            launchWhatsAppAction(ExternalAppActionHelper.ActionCategory.MESSAGE);
+        });
         binding.rowWaAudioCall.setOnClickListener(v -> {
             dismissWhatsappPopover();
             launchWhatsAppAction(ExternalAppActionHelper.ActionCategory.CALL);
@@ -1321,12 +1331,15 @@ public class ContactDetailActivity extends AppCompatActivity {
     }
 
     private void launchWhatsAppAction(ExternalAppActionHelper.ActionCategory category) {
+        int pickerTitle = category == ExternalAppActionHelper.ActionCategory.MESSAGE
+                ? R.string.choose_number_to_message
+                : R.string.choose_number_to_call;
         if (loadedContact != null) {
             ContactActionHelper.resolveNumber(
                     this,
                     loadedContact,
                     fallbackPhone,
-                    R.string.choose_number_to_call,
+                    pickerTitle,
                     this::reloadAfterDefaultChange,
                     chosen -> ExternalAppActionHelper.performWhatsAppCallAction(this, category, contactId, chosen));
         } else {

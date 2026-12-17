@@ -44,7 +44,6 @@
     <string name="unified">Terpadu</string>
     <string name="filter_calls">Panggilan</string>
     <string name="filter_missed">Tak Terjawab</string>
-    <string name="filter_voicemail">Pesan Suara</string>
     <string name="filter_spam">Spam</string>
     <string name="filter_blocked">Diblokir</string>
     <string name="manage_filtering">Kelola Filter</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">Geser untuk Menjawab</string>
     <string name="slide_to_answer">geser untuk menjawab</string>
     <string name="in_call_message">Pesan</string>
-    <string name="in_call_voicemail">Pesan Suara</string>
     <string name="in_call_speaker">Speaker</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">Bisukan</string>

@@ -22,6 +22,7 @@ public class CallReminder {
     public final int callType;
     public final long callDateMillis;
     public final String label;
+    public final int simSlot;
     public final boolean isSpam;
     public final int groupCount;
     public final long triggerAtMillis;
@@ -43,6 +44,40 @@ public class CallReminder {
             long triggerAtMillis,
             int notificationId,
             long createdAtMillis) {
+        this(
+                callLogId,
+                number,
+                displayName,
+                cachedName,
+                contactId,
+                photoUri,
+                callType,
+                callDateMillis,
+                label,
+                -1,
+                isSpam,
+                groupCount,
+                triggerAtMillis,
+                notificationId,
+                createdAtMillis);
+    }
+
+    public CallReminder(
+            long callLogId,
+            @Nullable String number,
+            @Nullable String displayName,
+            @Nullable String cachedName,
+            long contactId,
+            @Nullable String photoUri,
+            int callType,
+            long callDateMillis,
+            @Nullable String label,
+            int simSlot,
+            boolean isSpam,
+            int groupCount,
+            long triggerAtMillis,
+            int notificationId,
+            long createdAtMillis) {
         this.callLogId = callLogId;
         this.number = number == null ? "" : number;
         this.displayName = displayName == null ? "" : displayName;
@@ -52,6 +87,7 @@ public class CallReminder {
         this.callType = callType;
         this.callDateMillis = callDateMillis;
         this.label = TextUtils.isEmpty(label) ? "mobile" : label;
+        this.simSlot = simSlot;
         this.isSpam = isSpam;
         this.groupCount = Math.max(1, groupCount);
         this.triggerAtMillis = triggerAtMillis;
@@ -75,6 +111,7 @@ public class CallReminder {
                 item.callType,
                 item.dateMillis,
                 item.label,
+                item.simSlot,
                 item.isSpam,
                 item.groupCount,
                 triggerAtMillis,
@@ -95,6 +132,7 @@ public class CallReminder {
         item.contactId = contactId;
         item.photoUri = photoUri;
         item.label = label;
+        item.simSlot = simSlot;
         item.isSpam = isSpam;
         item.groupCount = groupCount;
         return item;
@@ -112,6 +150,7 @@ public class CallReminder {
         obj.put("callType", callType);
         obj.put("callDateMillis", callDateMillis);
         obj.put("label", label);
+        obj.put("simSlot", simSlot);
         obj.put("isSpam", isSpam);
         obj.put("groupCount", groupCount);
         obj.put("triggerAtMillis", triggerAtMillis);
@@ -139,6 +178,7 @@ public class CallReminder {
                 obj.optInt("callType", 0),
                 obj.optLong("callDateMillis", 0L),
                 obj.optString("label", "mobile"),
+                obj.optInt("simSlot", -1),
                 obj.optBoolean("isSpam", false),
                 obj.optInt("groupCount", 1),
                 obj.optLong("triggerAtMillis", 0L),

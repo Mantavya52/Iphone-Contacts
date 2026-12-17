@@ -271,29 +271,6 @@
             android:visibility="gone">
 
             <FrameLayout
-                android:id="@+id/btn_amber_voicemail"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:clickable="true"
-                android:focusable="true">
-
-                <ImageView
-                    android:id="@+id/iv_amber_voicemail"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/in_call_voicemail"
-                    android:src="@drawable/ic_voicemail" />
-            </FrameLayout>
-
-            <View
-                android:id="@+id/view_amber_quick_divider"
-                android:layout_width="1dp"
-                android:layout_height="20dp"
-                android:layout_marginHorizontal="14dp"
-                android:background="#44FFFFFF" />
-
-            <FrameLayout
                 android:id="@+id/btn_amber_message"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
@@ -402,23 +379,6 @@
                     android:src="@drawable/ic_message_outline" />
             </FrameLayout>
 
-            <FrameLayout
-                android:id="@+id/btn_theme_extra"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:visibility="gone">
-
-                <ImageView
-                    android:id="@+id/iv_theme_extra"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/in_call_voicemail"
-                    android:src="@drawable/ic_voicemail" />
-            </FrameLayout>
-
             <TextView
                 android:id="@+id/tv_amber_chevrons_right"
                 android:layout_width="wrap_content"
@@ -503,23 +463,6 @@
             android:clipToPadding="false"
             android:gravity="center"
             android:orientation="horizontal">
-
-            <FrameLayout
-                android:id="@+id/btn_pastel_voicemail"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:layout_marginEnd="36dp"
-                android:clickable="true"
-                android:focusable="true">
-
-                <ImageView
-                    android:id="@+id/iv_pastel_voicemail"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/in_call_voicemail"
-                    android:src="@drawable/ic_voicemail" />
-            </FrameLayout>
 
             <LinearLayout
                 android:id="@+id/ll_pastel_message_wrap"

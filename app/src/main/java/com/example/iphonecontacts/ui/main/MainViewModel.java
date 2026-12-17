@@ -50,7 +50,6 @@ public class MainViewModel extends AndroidViewModel {
     public enum CallFilterType {
         ALL,
         MISSED,
-        VOICEMAIL,
         SPAM,
         BLOCKED
     }
@@ -714,11 +713,6 @@ public class MainViewModel extends AndroidViewModel {
                 case MISSED:
                     if (item.callType == CallLog.Calls.MISSED_TYPE
                             || item.callType == CallLog.Calls.REJECTED_TYPE) {
-                        filtered.add(item);
-                    }
-                    break;
-                case VOICEMAIL:
-                    if (item.callType == CallLog.Calls.VOICEMAIL_TYPE) {
                         filtered.add(item);
                     }
                     break;

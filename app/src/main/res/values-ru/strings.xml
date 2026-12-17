@@ -44,7 +44,6 @@
     <string name="unified">Единый</string>
     <string name="filter_calls">Звонки</string>
     <string name="filter_missed">Пропущенные</string>
-    <string name="filter_voicemail">Голосовая почта</string>
     <string name="filter_spam">Спам</string>
     <string name="filter_blocked">Заблокированные</string>
     <string name="manage_filtering">Управление фильтрами</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">Сдвиньте для ответа</string>
     <string name="slide_to_answer">сдвиньте для ответа</string>
     <string name="in_call_message">Сообщение</string>
-    <string name="in_call_voicemail">Голос. почта</string>
     <string name="in_call_speaker">Динамик</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">Без звука</string>

@@ -44,7 +44,6 @@
     <string name="unified">Unificato</string>
     <string name="filter_calls">Chiamate</string>
     <string name="filter_missed">Perse</string>
-    <string name="filter_voicemail">Segreteria</string>
     <string name="filter_spam">Spam</string>
     <string name="filter_blocked">Bloccati</string>
     <string name="manage_filtering">Gestisci filtri</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">Scorri per rispondere</string>
     <string name="slide_to_answer">scorri per rispondere</string>
     <string name="in_call_message">Messaggio</string>
-    <string name="in_call_voicemail">Segreteria</string>
     <string name="in_call_speaker">Altoparlante</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">Muto</string>

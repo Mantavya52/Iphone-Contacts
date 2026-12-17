@@ -32,6 +32,7 @@ import com.example.iphonecontacts.databinding.ItemCallHistoryRowBinding;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
+import com.example.iphonecontacts.util.SimSelector;
 
 /**
  * Full-screen iOS 26 style Call History screen pushed from ContactDetailActivity.
@@ -44,6 +45,7 @@ public class CallHistoryActivity extends AppCompatActivity {
     public static final String EXTRA_CALL_DATES = "extra_call_dates";
     public static final String EXTRA_CALL_DURATIONS = "extra_call_durations";
     public static final String EXTRA_CALL_NUMBERS = "extra_call_numbers";
+    public static final String EXTRA_CALL_SIM_SLOTS = "extra_call_sim_slots";
 
     private ActivityCallHistoryBinding binding;
 
@@ -132,6 +134,7 @@ public class CallHistoryActivity extends AppCompatActivity {
         long[] dates = getIntent().getLongArrayExtra(EXTRA_CALL_DATES);
         long[] durations = getIntent().getLongArrayExtra(EXTRA_CALL_DURATIONS);
         String[] numbers = getIntent().getStringArrayExtra(EXTRA_CALL_NUMBERS);
+        int[] simSlots = getIntent().getIntArrayExtra(EXTRA_CALL_SIM_SLOTS);
 
         binding.historyCardContainer.removeAllViews();
         if (types == null || dates == null || durations == null) {
@@ -148,6 +151,8 @@ public class CallHistoryActivity extends AppCompatActivity {
                 row.tvRowNumber.setText(PhoneFormatUtils.formatPhoneDisplay(numbers[i]));
                 row.tvRowNumber.setVisibility(View.VISIBLE);
             }
+            int simSlot = (simSlots != null && i < simSlots.length) ? simSlots[i] : -1;
+            SimSelector.bindSimBadge(row.tvRowSimBadge, simSlot);
             row.tvRowDuration.setText(PhoneFormatUtils.formatDuration(durations[i], types[i]));
             row.rowDivider.setVisibility(i < count - 1 ? View.VISIBLE : View.GONE);
             binding.historyCardContainer.addView(row.getRoot());

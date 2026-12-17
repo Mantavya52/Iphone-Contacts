@@ -3,6 +3,7 @@ package com.example.iphonecontacts.util;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
@@ -34,7 +35,12 @@ import com.example.iphonecontacts.R;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Dual-SIM helper: lists the call-capable SIMs (ordered by slot, SIM 1 first) and, when more than
@@ -246,6 +252,169 @@ public final class SimSelector {
             number = account.getAddress().getSchemeSpecificPart();
         }
         return number == null ? "" : PhoneFormatUtils.formatPhoneDisplay(number);
+    }
+
+    /**
+     * Reusable lookup mapping CallLog {@code PHONE_ACCOUNT_COMPONENT_NAME} and
+     * {@code PHONE_ACCOUNT_ID} values to zero-based SIM slot indexes (0 = SIM 1, 1 = SIM 2).
+     */
+    public static final class SimSlotLookup {
+        private final Map<String, Integer> exactKeys;
+        private final Map<String, Integer> idKeys;
+        private final Set<String> simComponents;
+
+        SimSlotLookup(
+                @NonNull Map<String, Integer> exactKeys,
+                @NonNull Map<String, Integer> idKeys,
+                @NonNull Set<String> simComponents) {
+            this.exactKeys = exactKeys;
+            this.idKeys = idKeys;
+            this.simComponents = simComponents;
+        }
+
+        /** Returns 0-based SIM slot index, or -1 if the call account does not match a SIM. */
+        public int resolve(@Nullable String accountComponent, @Nullable String accountId) {
+            if (accountId == null || accountId.isEmpty()) {
+                return -1;
+            }
+            String normComp = normalizeComponentName(accountComponent);
+            if (!normComp.isEmpty()) {
+                Integer exact = exactKeys.get(normComp + "|" + accountId);
+                if (exact != null) {
+                    return exact;
+                }
+            }
+            if (isTelephonyAccount(normComp)) {
+                Integer byId = idKeys.get(accountId);
+                if (byId != null) {
+                    return byId;
+                }
+            }
+            return -1;
+        }
+
+        private boolean isTelephonyAccount(@NonNull String normComp) {
+            if (normComp.isEmpty() || simComponents.contains(normComp)) {
+                return true;
+            }
+            String lower = normComp.toLowerCase(Locale.ROOT);
+            return lower.contains("telephony")
+                    || lower.contains("com.android.phone")
+                    || lower.contains("telecom");
+        }
+    }
+
+    @NonNull
+    static String normalizeComponentName(@Nullable String rawComponent) {
+        if (rawComponent == null || rawComponent.isEmpty()) {
+            return "";
+        }
+        try {
+            ComponentName cn = ComponentName.unflattenFromString(rawComponent);
+            if (cn != null) {
+                return cn.flattenToString();
+            }
+        } catch (RuntimeException ignored) {
+            // Unit tests on JVM without Android ComponentName implementation fall back to raw string.
+        }
+        return rawComponent;
+    }
+
+    /** Builds a {@link SimSlotLookup} once for a CallLog query batch. */
+    @SuppressLint({"MissingPermission", "HardwareIds"})
+    @NonNull
+    public static SimSlotLookup createSimSlotLookup(@NonNull Context context) {
+        Map<String, Integer> exactKeys = new HashMap<>();
+        Map<String, Integer> idKeys = new HashMap<>();
+        Set<String> simComponents = new HashSet<>();
+
+        if (!PermissionHelper.hasReadPhoneState(context)) {
+            return new SimSlotLookup(exactKeys, idKeys, simComponents);
+        }
+
+        try {
+            TelecomManager telecom = context.getSystemService(TelecomManager.class);
+            TelephonyManager telephony = context.getSystemService(TelephonyManager.class);
+            SubscriptionManager subs = context.getSystemService(SubscriptionManager.class);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    && telecom != null && telephony != null) {
+                List<PhoneAccountHandle> handles = telecom.getCallCapablePhoneAccounts();
+                if (handles != null) {
+                    for (PhoneAccountHandle handle : handles) {
+                        int subId = telephony.createForPhoneAccountHandle(handle).getSubscriptionId();
+                        SubscriptionInfo info = (subs != null
+                                && subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+                                ? subs.getActiveSubscriptionInfo(subId) : null;
+                        if (info == null) {
+                            continue;
+                        }
+                        int slot = info.getSimSlotIndex();
+                        if (slot < 0) {
+                            continue;
+                        }
+                        String comp = normalizeComponentName(
+                                handle.getComponentName().flattenToString());
+                        simComponents.add(comp);
+                        String handleId = handle.getId();
+                        if (handleId != null && !handleId.isEmpty()) {
+                            exactKeys.put(comp + "|" + handleId, slot);
+                            idKeys.put(handleId, slot);
+                        }
+                        if (subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                            idKeys.put(String.valueOf(subId), slot);
+                        }
+                        String iccId = info.getIccId();
+                        if (!TextUtils.isEmpty(iccId)) {
+                            idKeys.put(iccId, slot);
+                        }
+                    }
+                }
+            }
+
+            if (subs != null) {
+                List<SubscriptionInfo> activeSubs = subs.getActiveSubscriptionInfoList();
+                if (activeSubs != null) {
+                    for (SubscriptionInfo info : activeSubs) {
+                        int slot = info.getSimSlotIndex();
+                        if (slot < 0) {
+                            continue;
+                        }
+                        int subId = info.getSubscriptionId();
+                        if (subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                            idKeys.putIfAbsent(String.valueOf(subId), slot);
+                        }
+                        String iccId = info.getIccId();
+                        if (!TextUtils.isEmpty(iccId)) {
+                            idKeys.putIfAbsent(iccId, slot);
+                        }
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+        }
+
+        return new SimSlotLookup(exactKeys, idKeys, simComponents);
+    }
+
+    /** Binds a compact colored "SIM 1" / "SIM 2" badge onto {@code badgeView}, or hides it when unset. */
+    public static void bindSimBadge(@Nullable TextView badgeView, int simSlot) {
+        if (badgeView == null) {
+            return;
+        }
+        if (simSlot < 0) {
+            badgeView.setVisibility(View.GONE);
+            return;
+        }
+        float d = badgeView.getResources().getDisplayMetrics().density;
+        badgeView.setText(badgeView.getContext().getString(
+                R.string.default_sim_slot_label, simSlot + 1));
+        badgeView.setTextColor(Color.WHITE);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(5f * d);
+        bg.setColor(SIM_BADGE_COLORS[simSlot % SIM_BADGE_COLORS.length]);
+        badgeView.setBackground(bg);
+        badgeView.setVisibility(View.VISIBLE);
     }
 
     /**

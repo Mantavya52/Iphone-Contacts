@@ -11,6 +11,7 @@ import com.example.iphonecontacts.data.model.CallLogItem;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.util.PermissionHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
+import com.example.iphonecontacts.util.SimSelector;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -148,7 +149,7 @@ public class CallLogRepository {
 
     /**
      * Deletes only standard recent call logs (incoming and outgoing, excluding missed,
-     * rejected, voicemail, blocked, and spam entries).
+     * rejected, blocked, and spam entries).
      */
     public void clearNonMissedRecentCalls(Runnable onDone) {
         executor.execute(() -> {
@@ -206,8 +207,11 @@ public class CallLogRepository {
                 CallLog.Calls.DATE,
                 CallLog.Calls.DURATION,
                 CallLog.Calls.CACHED_NUMBER_LABEL,
-                CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME
+                CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME,
+                CallLog.Calls.PHONE_ACCOUNT_ID
         };
+
+        SimSelector.SimSlotLookup simLookup = SimSelector.createSimSlotLookup(appContext);
 
         try (Cursor c = cr.query(
                 CallLog.Calls.CONTENT_URI,
@@ -224,6 +228,7 @@ public class CallLogRepository {
                 int durIdx = c.getColumnIndex(CallLog.Calls.DURATION);
                 int lblIdx = c.getColumnIndex(CallLog.Calls.CACHED_NUMBER_LABEL);
                 int compIdx = c.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME);
+                int accIdIdx = c.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID);
 
                 int count = 0;
                 while (c.moveToNext() && count < limit) {
@@ -235,6 +240,7 @@ public class CallLogRepository {
                     long duration = durIdx >= 0 ? c.getLong(durIdx) : 0;
                     String cachedLbl = lblIdx >= 0 ? c.getString(lblIdx) : "";
                     String accountComp = compIdx >= 0 ? c.getString(compIdx) : "";
+                    String accountId = accIdIdx >= 0 ? c.getString(accIdIdx) : "";
 
                     CallLogItem item = new CallLogItem(id, number, cachedName, type, date, duration);
 
@@ -251,6 +257,7 @@ public class CallLogRepository {
                     boolean isBlockedOrSpam = type == CallLog.Calls.BLOCKED_TYPE
                             || (cachedName != null && cachedName.toLowerCase().contains("spam"));
                     item.isSpam = isBlockedOrSpam;
+                    item.simSlot = isBlockedOrSpam ? -1 : simLookup.resolve(accountComp, accountId);
 
                     if (isBlockedOrSpam) {
                         item.label = TextUtils.isEmpty(cachedName) ? appContext.getString(R.string.spam_alert) : cachedName;
@@ -271,7 +278,7 @@ public class CallLogRepository {
         return result;
     }
 
-    private List<CallLogItem> groupConsecutiveCalls(List<CallLogItem> raw) {
+    static List<CallLogItem> groupConsecutiveCalls(List<CallLogItem> raw) {
         if (raw.isEmpty()) {
             return raw;
         }
@@ -287,7 +294,8 @@ public class CallLogRepository {
             boolean sameNumber = !TextUtils.isEmpty(prevKey) && prevKey.equals(currKey);
             boolean sameType = prev.callType == current.callType;
             boolean sameLabel = TextUtils.equals(prev.label, current.label);
-            if (sameNumber && sameType && sameLabel) {
+            boolean sameSim = prev.simSlot == current.simSlot;
+            if (sameNumber && sameType && sameLabel && sameSim) {
                 prev.groupCount++;
                 prev.groupedIds.add(current.id);
                 prev.groupedDates.add(current.dateMillis);

@@ -62,7 +62,6 @@
     <string name="unified">Unified</string>
     <string name="filter_calls">Calls</string>
     <string name="filter_missed">Missed</string>
-    <string name="filter_voicemail">Voicemail</string>
     <string name="filter_spam">Spam</string>
     <string name="filter_blocked">Blocked</string>
     <string name="manage_filtering">Manage Filtering</string>
@@ -178,7 +177,6 @@
     <string name="button_style_slide_to_answer">Slide to Answer</string>
     <string name="slide_to_answer">slide to answer</string>
     <string name="in_call_message">Message</string>
-    <string name="in_call_voicemail">Voicemail</string>
     <string name="in_call_speaker">Speaker</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">Mute</string>

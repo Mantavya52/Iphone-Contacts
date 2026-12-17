@@ -44,7 +44,6 @@
     <string name="unified">统一</string>
     <string name="filter_calls">通话</string>
     <string name="filter_missed">未接</string>
-    <string name="filter_voicemail">语音信箱</string>
     <string name="filter_spam">骚扰</string>
     <string name="filter_blocked">已屏蔽</string>
     <string name="manage_filtering">管理过滤</string>
@@ -139,7 +138,6 @@
     <string name="button_style_slide_to_answer">滑动接听</string>
     <string name="slide_to_answer">滑动接听</string>
     <string name="in_call_message">信息</string>
-    <string name="in_call_voicemail">语音信箱</string>
     <string name="in_call_speaker">扬声器</string>
     <string name="in_call_facetime">FaceTime</string>
     <string name="in_call_mute">静音</string>
