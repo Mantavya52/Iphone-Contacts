@@ -44,17 +44,14 @@ public class ContactsRepository {
     public static class ContactsSnapshot {
         public final List<Contact> contacts;
         public final List<ContactAccountGroup> accountGroups;
-        public final Contact myCard;
         public final Map<String, Contact> phoneLookupMap;
 
         public ContactsSnapshot(
                 List<Contact> contacts,
                 List<ContactAccountGroup> accountGroups,
-                Contact myCard,
                 Map<String, Contact> phoneLookupMap) {
             this.contacts = contacts;
             this.accountGroups = accountGroups;
-            this.myCard = myCard;
             this.phoneLookupMap = phoneLookupMap;
         }
     }
@@ -95,7 +92,6 @@ public class ContactsRepository {
                 callback.onLoaded(new ContactsSnapshot(
                         Collections.emptyList(),
                         buildEmptyAllGroup(),
-                        null,
                         Collections.emptyMap()));
                 return;
             }
@@ -744,33 +740,7 @@ public class ContactsRepository {
                     -1));
         }
 
-        Contact myCard = queryMyCardSync();
-        return new ContactsSnapshot(ordered, groups, myCard, phoneLookup);
-    }
-
-    private Contact queryMyCardSync() {
-        ContentResolver cr = appContext.getContentResolver();
-        String[] proj = new String[]{
-                ContactsContract.Profile._ID,
-                ContactsContract.Profile.DISPLAY_NAME_PRIMARY,
-                ContactsContract.Profile.PHOTO_URI,
-                ContactsContract.Profile.PHOTO_THUMBNAIL_URI
-        };
-        try (Cursor c = cr.query(ContactsContract.Profile.CONTENT_URI, proj, null, null, null)) {
-            if (c != null && c.moveToFirst()) {
-                long id = c.getLong(0);
-                String name = c.getString(1);
-                String fullPhoto = c.getString(2);
-                String thumbPhoto = c.getString(3);
-                if (!TextUtils.isEmpty(name)) {
-                    Contact profile = new Contact(id, "", name);
-                    profile.photoUri = !TextUtils.isEmpty(fullPhoto) ? fullPhoto : thumbPhoto;
-                    return profile;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return null;
+        return new ContactsSnapshot(ordered, groups, phoneLookup);
     }
 
     private Contact querySingleContactSync(long contactId) {

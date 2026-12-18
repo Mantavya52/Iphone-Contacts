@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.model.MyCard;
 import com.example.iphonecontacts.databinding.FragmentContactsDirectoryBinding;
 import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.ui.main.MainViewModel;
@@ -94,11 +95,9 @@ public class ContactsDirectoryFragment extends Fragment {
             }
 
             @Override
-            public void onMyCardClick(Contact myCard) {
-                if (myCard != null && myCard.id > 0 && getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).launchContactDetail(myCard.id, myCard.getPrimaryPhone());
-                } else if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).launchCreateContact(null);
+            public void onMyCardClick(MyCard myCard) {
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).launchMyCard();
                 }
             }
         });
@@ -161,9 +160,20 @@ public class ContactsDirectoryFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        if (viewModel != null) {
+            viewModel.refreshMyCard();
+        }
+    }
+
+    @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
         if (!hidden && binding != null) {
+            if (viewModel != null) {
+                viewModel.refreshMyCard();
+            }
             binding.topHeaderContainer.post(this::syncHeaderSpacing);
         }
     }
@@ -234,7 +244,7 @@ public class ContactsDirectoryFragment extends Fragment {
 
     private void renderContacts() {
         List<Contact> filtered = viewModel.getContactsForActiveAccount();
-        Contact myCard = viewModel.getMyCard().getValue();
+        MyCard myCard = viewModel.getMyCard().getValue();
         adapter.submitData(myCard, filtered);
         binding.tvContactsEmpty.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
     }

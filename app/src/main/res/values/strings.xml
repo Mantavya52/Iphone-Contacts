@@ -496,4 +496,33 @@
     <string name="after_call_disable_confirm_message">You won\u2019t be able to see any call information</string>
     <string name="after_call_disable_proceed">Proceed</string>
     <string name="after_call_disable_keep">Keep it</string>
+
+    <!-- My Card -->
+    <string name="my_card_empty_desc">Save your own name, phone number, email, pronouns, address, birthday, and notes here to share with others.</string>
+    <string name="my_card_setup_cta">Set Up My Card</string>
+    <string name="edit_my_card">Edit My Card</string>
+    <string name="hint_pronouns">Pronouns (e.g. they/them)</string>
+    <string name="section_address">ADDRESS</string>
+    <string name="section_birthday">BIRTHDAY</string>
+    <string name="hint_street">Street</string>
+    <string name="hint_city">City</string>
+    <string name="hint_state">State / Province</string>
+    <string name="hint_postal_code">Postal Code</string>
+    <string name="hint_country">Country</string>
+    <string name="add_email">add email</string>
+    <string name="remove_email">Remove email</string>
+    <string name="add_birthday">Add birthday</string>
+    <string name="clear_birthday">Clear birthday</string>
+    <string name="label_pronouns">pronouns</string>
+    <string name="label_address">address</string>
+    <string name="label_birthday">birthday</string>
+    <string name="label_home">home</string>
+    <string name="remove_photo">Remove Photo</string>
+    <string name="clear_my_card">Clear My Card</string>
+    <string name="confirm_clear_my_card">Are you sure you want to clear all personal details from My Card?</string>
+    <string name="toast_my_card_empty_share">Add your details before sharing My Card.</string>
+    <string name="toast_my_card_cleared">My Card cleared</string>
+    <string name="toast_enter_my_card_detail">Enter at least one personal detail to save.</string>
+    <string name="copy_address">Copy Address</string>
+    <string name="copy_email">Copy Email</string>
 </resources>

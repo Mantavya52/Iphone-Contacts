@@ -35,6 +35,7 @@ import com.example.iphonecontacts.ui.contacts.ContactsDirectoryFragment;
 import com.example.iphonecontacts.ui.create.CreateEditContactActivity;
 import com.example.iphonecontacts.ui.create.PickExistingContactActivity;
 import com.example.iphonecontacts.ui.detail.ContactDetailActivity;
+import com.example.iphonecontacts.ui.detail.MyCardActivity;
 import com.example.iphonecontacts.ui.favorites.FavoriteContactsPickerFragment;
 import com.example.iphonecontacts.ui.favorites.FavoritesFragment;
 import com.example.iphonecontacts.ui.keypad.KeypadFragment;
@@ -795,6 +796,12 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_ID, contactId);
         intent.putExtra(ContactDetailActivity.EXTRA_PHONE_NUMBER, fallbackNumber);
         intent.putExtra(ContactDetailActivity.EXTRA_ACTIVE_TAB, currentTab.name());
+        launchChildActivity(intent);
+    }
+
+    public void launchMyCard() {
+        Intent intent = new Intent(this, MyCardActivity.class);
+        intent.putExtra(MyCardActivity.EXTRA_ACTIVE_TAB, currentTab.name());
         launchChildActivity(intent);
     }
 

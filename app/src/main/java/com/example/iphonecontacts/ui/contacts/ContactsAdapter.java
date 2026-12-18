@@ -10,12 +10,17 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.signature.ObjectKey;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.data.model.Contact;
+import com.example.iphonecontacts.data.model.MyCard;
 import com.example.iphonecontacts.data.repository.BlockedNumbersRepository;
 import com.example.iphonecontacts.databinding.ItemContactMyCardBinding;
 import com.example.iphonecontacts.databinding.ItemContactRowBinding;
 import com.example.iphonecontacts.databinding.ItemContactSectionBinding;
+import com.example.iphonecontacts.util.PhoneFormatUtils;
+
+import java.io.File;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,7 +37,7 @@ public class ContactsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
     public interface OnContactClickListener {
         void onContactClick(Contact contact);
-        void onMyCardClick(Contact myCard);
+        void onMyCardClick(MyCard myCard);
     }
 
     private static final int VIEW_MY_CARD = 0;
@@ -56,7 +61,7 @@ public class ContactsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private final List<RowItem> rows = new ArrayList<>();
     private final Map<String, Integer> sectionPositions = new HashMap<>();
     private final OnContactClickListener listener;
-    private Contact myCard;
+    private MyCard myCard;
     private Set<String> blockedMatchKeys = Collections.emptySet();
     private Set<Long> blockedContactIds = Collections.emptySet();
 
@@ -74,12 +79,12 @@ public class ContactsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         return BlockedNumbersRepository.isContactInBlockedSets(c, blockedMatchKeys, blockedContactIds);
     }
 
-    public void submitData(Contact myCard, List<Contact> contacts) {
+    public void submitData(MyCard myCard, List<Contact> contacts) {
         this.myCard = myCard;
         rows.clear();
         sectionPositions.clear();
 
-        rows.add(new RowItem(VIEW_MY_CARD, null, myCard, false));
+        rows.add(new RowItem(VIEW_MY_CARD, null, null, false));
 
         if (contacts != null && !contacts.isEmpty()) {
             String currentLetter = null;
@@ -127,21 +132,33 @@ public class ContactsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         RowItem item = rows.get(position);
         if (holder instanceof MyCardHolder) {
             MyCardHolder mh = (MyCardHolder) holder;
-            if (myCard != null && !TextUtils.isEmpty(myCard.displayName)) {
-                mh.binding.tvMyCardName.setText(myCard.displayName);
-                mh.binding.tvMyCardInitials.setText(myCard.getInitials());
-                if (!TextUtils.isEmpty(myCard.photoUri)) {
-                    mh.binding.ivMyCardPhoto.setVisibility(View.VISIBLE);
-                    Glide.with(mh.binding.ivMyCardPhoto)
-                            .load(Uri.parse(myCard.photoUri))
-                            .circleCrop()
-                            .into(mh.binding.ivMyCardPhoto);
-                } else {
-                    mh.binding.ivMyCardPhoto.setVisibility(View.GONE);
-                }
+            String displayName = myCard != null ? myCard.getDisplayName() : "";
+            String initials = myCard != null ? myCard.getInitials() : "";
+            String primaryPhone = myCard != null ? myCard.getPrimaryPhone() : "";
+
+            if (!TextUtils.isEmpty(displayName)) {
+                mh.binding.tvMyCardName.setText(displayName);
+                mh.binding.tvMyCardInitials.setText(
+                        TextUtils.isEmpty(initials)
+                                ? mh.itemView.getContext().getString(R.string.my_card_initials)
+                                : initials);
+            } else if (!TextUtils.isEmpty(primaryPhone)) {
+                mh.binding.tvMyCardName.setText(PhoneFormatUtils.formatPhoneDisplay(primaryPhone));
+                mh.binding.tvMyCardInitials.setText(R.string.my_card_initials);
             } else {
                 mh.binding.tvMyCardName.setText(R.string.my_card);
                 mh.binding.tvMyCardInitials.setText(R.string.my_card_initials);
+            }
+
+            if (myCard != null && !TextUtils.isEmpty(myCard.photoPath) && new File(myCard.photoPath).exists()) {
+                mh.binding.ivMyCardPhoto.setVisibility(View.VISIBLE);
+                Glide.with(mh.binding.ivMyCardPhoto)
+                        .load(new File(myCard.photoPath))
+                        .signature(new ObjectKey(myCard.photoUpdatedAt))
+                        .circleCrop()
+                        .into(mh.binding.ivMyCardPhoto);
+            } else {
+                Glide.with(mh.binding.ivMyCardPhoto).clear(mh.binding.ivMyCardPhoto);
                 mh.binding.ivMyCardPhoto.setVisibility(View.GONE);
             }
             mh.binding.getRoot().setOnClickListener(v -> {

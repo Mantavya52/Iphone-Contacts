@@ -1,7 +1,6 @@
 package com.example.iphonecontacts.data.model;
 
 import android.provider.CallLog;
-import android.text.TextUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,22 +71,20 @@ public class CallLogItem {
     }
 
     public boolean isUnknownCaller() {
-        return TextUtils.isEmpty(displayName) && TextUtils.isEmpty(cachedName);
+        return isEmpty(displayName);
     }
 
     public String getTitleText() {
-        String base = !TextUtils.isEmpty(displayName)
-                ? displayName
-                : (!TextUtils.isEmpty(cachedName) ? cachedName : number);
-        if (TextUtils.isEmpty(base)) {
+        String base = !isEmpty(displayName) ? displayName : number;
+        if (isEmpty(base)) {
             return "Unknown";
         }
         return base;
     }
 
     public String getInitials() {
-        String source = !TextUtils.isEmpty(displayName) ? displayName : cachedName;
-        if (TextUtils.isEmpty(source)) {
+        String source = displayName;
+        if (isEmpty(source)) {
             return "";
         }
         String[] parts = source.trim().split("\\s+");
@@ -100,6 +97,10 @@ public class CallLogItem {
         }
         char a = firstAlphaNum(source);
         return a == 0 ? "" : String.valueOf(a).toUpperCase();
+    }
+
+    private static boolean isEmpty(String s) {
+        return s == null || s.isEmpty();
     }
 
     private char firstAlphaNum(String s) {

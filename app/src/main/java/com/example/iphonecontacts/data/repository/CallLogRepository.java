@@ -242,7 +242,10 @@ public class CallLogRepository {
                     String accountComp = compIdx >= 0 ? c.getString(compIdx) : "";
                     String accountId = accIdIdx >= 0 ? c.getString(accIdIdx) : "";
 
-                    CallLogItem item = new CallLogItem(id, number, cachedName, type, date, duration);
+                    boolean isBlockedOrSpam = type == CallLog.Calls.BLOCKED_TYPE
+                            || (cachedName != null && cachedName.toLowerCase().contains("spam"));
+
+                    CallLogItem item = new CallLogItem(id, number, "", type, date, duration);
 
                     if (phoneLookup != null) {
                         String key = PhoneFormatUtils.matchKey(number);
@@ -254,8 +257,6 @@ public class CallLogRepository {
                         }
                     }
 
-                    boolean isBlockedOrSpam = type == CallLog.Calls.BLOCKED_TYPE
-                            || (cachedName != null && cachedName.toLowerCase().contains("spam"));
                     item.isSpam = isBlockedOrSpam;
                     item.simSlot = isBlockedOrSpam ? -1 : simLookup.resolve(accountComp, accountId);
 
