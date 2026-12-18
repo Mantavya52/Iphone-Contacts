@@ -452,6 +452,11 @@ public class CallsFragment extends Fragment {
                     }
                 });
 
+        adapter.setSectionTitles(
+                getString(R.string.reminders_title),
+                getString(R.string.recents_title),
+                getString(R.string.filter_blocked));
+
         callsLm = new LinearLayoutManager(requireContext());
         binding.rvCalls.setLayoutManager(callsLm);
         binding.rvCalls.setItemAnimator(new IosListItemAnimator());
@@ -664,6 +669,7 @@ public class CallsFragment extends Fragment {
                 binding.tvCallsTitle.setText(R.string.calls_title);
             }
 
+            adapter.setBlockedFilterActive(filter == MainViewModel.CallFilterType.BLOCKED);
             updateSegmentIndicator(filter, true);
             updateEmptyState();
             updateAddBlockedButtonVisibility();

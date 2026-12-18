@@ -131,6 +131,8 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private boolean hasLoadedInitialCalls = false;
     private String remindersSectionTitle = "Reminders";
     private String recentsSectionTitle = "Recents";
+    private String blockedSectionTitle = "Blocked";
+    private boolean blockedFilterActive = false;
     private Set<String> blockedMatchKeys = Collections.emptySet();
     private Set<Long> blockedContactIds = Collections.emptySet();
     private boolean hasBlockedState = false;
@@ -247,6 +249,28 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         return result;
     }
 
+    public void setSectionTitles(
+            @NonNull String remindersTitle,
+            @NonNull String recentsTitle,
+            @NonNull String blockedTitle) {
+        this.remindersSectionTitle = remindersTitle;
+        this.recentsSectionTitle = recentsTitle;
+        this.blockedSectionTitle = blockedTitle;
+        rebuildRows(false);
+        notifyDataSetChanged();
+    }
+
+    public void setBlockedFilterActive(boolean blockedFilterActive) {
+        if (this.blockedFilterActive == blockedFilterActive) {
+            return;
+        }
+        this.blockedFilterActive = blockedFilterActive;
+        if (showHeader && !rows.isEmpty()) {
+            notifyItemChanged(0);
+        }
+        rebuildRows(true);
+    }
+
     public void setBlockedState(Set<String> matchKeys, Set<Long> contactIds) {
         this.blockedMatchKeys = matchKeys != null ? new HashSet<>(matchKeys) : Collections.emptySet();
         this.blockedContactIds = contactIds != null ? new HashSet<>(contactIds) : Collections.emptySet();
@@ -292,9 +316,13 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if (viewType == VIEW_HEADER) {
             remindersSectionTitle = parent.getContext().getString(R.string.reminders_title);
             recentsSectionTitle = parent.getContext().getString(R.string.recents_title);
+            blockedSectionTitle = parent.getContext().getString(R.string.filter_blocked);
             return new HeaderHolder(ItemCallsHeaderBinding.inflate(inflater, parent, false), headerSearchListener);
         }
         if (viewType == VIEW_SECTION) {
+            remindersSectionTitle = parent.getContext().getString(R.string.reminders_title);
+            recentsSectionTitle = parent.getContext().getString(R.string.recents_title);
+            blockedSectionTitle = parent.getContext().getString(R.string.filter_blocked);
             return new SectionHeaderHolder(ItemCallsSectionHeaderBinding.inflate(inflater, parent, false));
         }
         return new RecentHolder(ItemCallRecentBinding.inflate(inflater, parent, false));
@@ -325,6 +353,8 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if (holder instanceof HeaderHolder) {
             HeaderHolder hh = (HeaderHolder) holder;
             hh.binding.tvRecentsClassicTitle.setVisibility(showFavoritesGrid ? View.GONE : View.VISIBLE);
+            hh.binding.tvRecentsClassicTitle.setText(
+                    blockedFilterActive ? R.string.filter_blocked : R.string.recents_title);
             hh.binding.inlineSearchCalls.setVisibility(showFavoritesGrid ? View.GONE : View.VISIBLE);
             if (showFavoritesGrid && !favorites.isEmpty()) {
                 hh.binding.rvFavoritesGrid.setVisibility(View.VISIBLE);
@@ -587,7 +617,8 @@ public class RecentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     newRows.add(AdapterRow.reminder(displayItem, reminder.triggerAtMillis));
                 }
             }
-            newRows.add(AdapterRow.section(recentsSectionTitle));
+            newRows.add(AdapterRow.section(
+                    blockedFilterActive ? blockedSectionTitle : recentsSectionTitle));
         }
 
         for (CallLogItem item : calls) {

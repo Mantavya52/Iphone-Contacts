@@ -103,9 +103,35 @@ public final class CallManager {
         }
     }
 
+    public static final class NotificationSnapshot {
+        @NonNull
+        public final OngoingCallNotificationState.Mode mode;
+        @Nullable
+        public final Call call;
+        @NonNull
+        public final String displayName;
+        public final int state;
+        public final long connectTimeMs;
+
+        NotificationSnapshot(
+                @NonNull OngoingCallNotificationState.Mode mode,
+                @Nullable Call call,
+                @NonNull String displayName,
+                int state,
+                long connectTimeMs) {
+            this.mode = mode;
+            this.call = call;
+            this.displayName = displayName;
+            this.state = state;
+            this.connectTimeMs = connectTimeMs;
+        }
+    }
+
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService lookupExecutor = Executors.newSingleThreadExecutor();
     private final Map<String, CachedCaller> callerCache = new ConcurrentHashMap<>();
+    private final Map<Call, Long> callConnectTimes = new ConcurrentHashMap<>();
+    private final Map<Call, Boolean> callWasConnectedMap = new ConcurrentHashMap<>();
     private final List<Call> allCalls = new CopyOnWriteArrayList<>();
 
     @Nullable
@@ -148,43 +174,45 @@ public final class CallManager {
             if (state == Call.STATE_DISCONNECTED) {
                 playCallEndBeep();
             }
+            if (state == Call.STATE_ACTIVE) {
+                callWasConnectedMap.put(call, Boolean.TRUE);
+                long recorded = recordConnectTimeForCall(call);
+                if (call == currentCall) {
+                    currentCallWasConnected = true;
+                    if (recorded > 0L) {
+                        currentCallConnectTimeMs = recorded;
+                    }
+                }
+            }
             if (call == currentCall) {
                 if (state == Call.STATE_RINGING) {
                     incomingCall = true;
                 }
-                if (state == Call.STATE_ACTIVE) {
-                    currentCallWasConnected = true;
-                    long detailsConnect = call.getDetails() != null
-                            ? call.getDetails().getConnectTimeMillis()
-                            : 0L;
-                    if (detailsConnect > 0L) {
-                        currentCallConnectTimeMs = detailsConnect;
-                    } else if (currentCallConnectTimeMs <= 0L) {
-                        currentCallConnectTimeMs = System.currentTimeMillis();
-                    }
-                }
                 if (state != Call.STATE_RINGING) {
                     flashStoppedForCurrentCall = true;
-                    if (service != null) {
-                        service.cancelIncomingNotification();
+                }
+                if (state == Call.STATE_DISCONNECTED) {
+                    Call next = pickPrimaryRemainingCallExcluding(call);
+                    if (next != null) {
+                        switchToPrimaryCallInternal(next);
+                    } else {
+                        prepareAndMaybeDispatchAfterCall(call);
+                        syncFlashForState(state);
+                        notifyCallChanged(call, state);
                     }
+                } else {
+                    syncFlashForState(state);
+                    notifyCallChanged(call, state);
                 }
-                if (state == Call.STATE_DISCONNECTED && allCalls.size() <= 1) {
-                    prepareAndMaybeDispatchAfterCall(call);
-                }
-                syncFlashForState(state);
-                notifyCallChanged(call, state);
             } else if (state == Call.STATE_ACTIVE && currentCall != null
-                    && currentCall.getState() == Call.STATE_HOLDING) {
-                currentCall = call;
-                resetAfterCallTrackingForCall(call);
-                currentCallWasConnected = true;
-                incomingCall = resolveIsIncoming(call);
-                if (appContext != null) {
-                    resolveCallerInfo(appContext, call);
-                }
-                notifyCallChanged(call, state);
+                    && (currentCall.getState() == Call.STATE_HOLDING
+                    || currentCall.getState() == Call.STATE_DISCONNECTED)) {
+                switchToPrimaryCallInternal(call);
             }
+            if (!hasRingingCall()) {
+                IncomingRingtonePlayer.getInstance().stop();
+            }
+            syncNotificationIfServiceAttached();
             notifyMultiCallChanged();
         }
 
@@ -200,15 +228,22 @@ public final class CallManager {
                     }
                 }
                 syncFlashForState(call.getState());
-                if (service != null) {
-                    resolveCallerInfo(service.getApplicationContext(), call);
+                if (appContext != null) {
+                    resolveCallerInfo(appContext, call);
                 }
             }
+            syncNotificationIfServiceAttached();
             notifyMultiCallChanged();
         }
 
         @Override
         public void onChildrenChanged(Call call, List<Call> children) {
+            if (call == currentCall && appContext != null) {
+                resolvedCall = null;
+                hasResolvedLookup = false;
+                resolveCallerInfo(appContext, call);
+            }
+            syncNotificationIfServiceAttached();
             notifyMultiCallChanged();
         }
 
@@ -297,10 +332,16 @@ public final class CallManager {
         incomingCall = resolveIsIncoming(call);
         if (call.getState() == Call.STATE_ACTIVE) {
             currentCallWasConnected = true;
+            callWasConnectedMap.put(call, Boolean.TRUE);
+            long recorded = recordConnectTimeForCall(call);
+            if (recorded > 0L) {
+                currentCallConnectTimeMs = recorded;
+            }
         }
         flashStoppedForCurrentCall = call.getState() != Call.STATE_RINGING;
         syncFlashForState(call.getState());
         resolveCallerInfo(this.appContext, call);
+        syncNotificationIfServiceAttached();
         notifyCallChanged(call, call.getState());
         notifyMultiCallChanged();
         return true;
@@ -316,46 +357,77 @@ public final class CallManager {
             if (currentCall == call) {
                 prepareAndMaybeDispatchAfterCall(call);
             }
+            callConnectTimes.remove(call);
+            callWasConnectedMap.remove(call);
             currentCall = null;
             incomingCall = false;
             flashStoppedForCurrentCall = true;
             FlashCallController.getInstance().stopFlashing();
+            IncomingRingtonePlayer.getInstance().stop();
+            syncNotificationIfServiceAttached();
             notifyCallChanged(null, Call.STATE_DISCONNECTED);
             notifyMultiCallChanged();
             return;
         }
+        callConnectTimes.remove(call);
+        callWasConnectedMap.remove(call);
         if (currentCall == call) {
-            Call next = pickPrimaryRemainingCall();
-            currentCall = next;
-            resolvedCall = null;
-            resolvedRawNumber = "";
-            hasResolvedLookup = false;
+            Call next = pickPrimaryRemainingCallExcluding(null);
             if (next != null) {
-                resetAfterCallTrackingForCall(next);
+                switchToPrimaryCallInternal(next);
+            } else {
+                prepareAndMaybeDispatchAfterCall(call);
+                currentCall = null;
+                incomingCall = false;
+                flashStoppedForCurrentCall = true;
+                FlashCallController.getInstance().stopFlashing();
+                notifyCallChanged(null, Call.STATE_DISCONNECTED);
             }
-            incomingCall = next != null && resolveIsIncoming(next);
-            flashStoppedForCurrentCall = next == null || next.getState() != Call.STATE_RINGING;
-            if (next != null && appContext != null) {
-                resolveCallerInfo(appContext, next);
-            }
-            notifyCallChanged(next, next != null ? next.getState() : Call.STATE_DISCONNECTED);
         }
+        if (!hasRingingCall()) {
+            IncomingRingtonePlayer.getInstance().stop();
+        }
+        syncNotificationIfServiceAttached();
         notifyMultiCallChanged();
     }
 
+    private void switchToPrimaryCallInternal(@NonNull Call next) {
+        currentCall = next;
+        resolvedCall = null;
+        resolvedRawNumber = "";
+        hasResolvedLookup = false;
+        resetAfterCallTrackingForCall(next);
+        incomingCall = resolveIsIncoming(next);
+        flashStoppedForCurrentCall = next.getState() != Call.STATE_RINGING;
+        if (appContext != null) {
+            resolveCallerInfo(appContext, next);
+        }
+        syncFlashForState(next.getState());
+        notifyCallChanged(next, next.getState());
+    }
+
     @Nullable
-    private Call pickPrimaryRemainingCall() {
-        for (Call candidate : allCalls) {
-            if (candidate.getState() == Call.STATE_RINGING) {
-                return candidate;
-            }
+    private Call pickPrimaryRemainingCallExcluding(@Nullable Call excluded) {
+        List<OngoingCallNotificationState.CallSnapshot> snapshots = buildCallSnapshots();
+        int excludedIdx = excluded != null ? allCalls.indexOf(excluded) : -1;
+        int pickedIdx = OngoingCallNotificationState.pickPrimaryIndex(snapshots, excludedIdx);
+        if (pickedIdx >= 0 && pickedIdx < allCalls.size()) {
+            return allCalls.get(pickedIdx);
         }
-        for (Call candidate : allCalls) {
-            if (candidate.getState() == Call.STATE_ACTIVE) {
-                return candidate;
-            }
+        return null;
+    }
+
+    @NonNull
+    private List<OngoingCallNotificationState.CallSnapshot> buildCallSnapshots() {
+        List<OngoingCallNotificationState.CallSnapshot> snapshots = new ArrayList<>(allCalls.size());
+        for (int i = 0; i < allCalls.size(); i++) {
+            Call c = allCalls.get(i);
+            snapshots.add(new OngoingCallNotificationState.CallSnapshot(
+                    i,
+                    c.getState(),
+                    c.getParent() == null));
         }
-        return allCalls.isEmpty() ? null : allCalls.get(0);
+        return snapshots;
     }
 
     public boolean isIncomingCall() {
@@ -434,6 +506,21 @@ public final class CallManager {
         }
     }
 
+    public void answerRingingCall() {
+        flashStoppedForCurrentCall = true;
+        FlashCallController.getInstance().stopFlashing();
+        if (currentCall != null && currentCall.getState() == Call.STATE_RINGING) {
+            currentCall.answer(VideoProfile.STATE_AUDIO_ONLY);
+            return;
+        }
+        for (Call call : allCalls) {
+            if (call.getState() == Call.STATE_RINGING) {
+                call.answer(VideoProfile.STATE_AUDIO_ONLY);
+                return;
+            }
+        }
+    }
+
     public void rejectCall() {
         flashStoppedForCurrentCall = true;
         FlashCallController.getInstance().stopFlashing();
@@ -445,6 +532,22 @@ public final class CallManager {
             currentCall.reject(false, null);
         } else {
             currentCall.disconnect();
+        }
+    }
+
+    public void rejectRingingCall() {
+        flashStoppedForCurrentCall = true;
+        FlashCallController.getInstance().stopFlashing();
+        if (currentCall != null && currentCall.getState() == Call.STATE_RINGING) {
+            currentCallRejectedLocally = true;
+            currentCall.reject(false, null);
+            return;
+        }
+        for (Call call : allCalls) {
+            if (call.getState() == Call.STATE_RINGING) {
+                call.reject(false, null);
+                return;
+            }
         }
     }
 
@@ -487,6 +590,15 @@ public final class CallManager {
         return false;
     }
 
+    public boolean hasAnyLiveCall() {
+        for (Call call : allCalls) {
+            if (OngoingCallNotificationState.isLiveCallState(call.getState())) {
+                return true;
+            }
+        }
+        return currentCall != null && OngoingCallNotificationState.isLiveCallState(currentCall.getState());
+    }
+
     private boolean hasOngoingCall() {
         if (currentCall != null && isOngoingState(currentCall.getState())) {
             return true;
@@ -500,10 +612,88 @@ public final class CallManager {
     }
 
     private static boolean isOngoingState(int state) {
-        return state == Call.STATE_ACTIVE
-                || state == Call.STATE_DIALING
-                || state == Call.STATE_CONNECTING
-                || state == Call.STATE_HOLDING;
+        return OngoingCallNotificationState.isOngoingCallState(state);
+    }
+
+    private long recordConnectTimeForCall(@NonNull Call call) {
+        long detailsConnect = call.getDetails() != null ? call.getDetails().getConnectTimeMillis() : 0L;
+        if (detailsConnect > 0L) {
+            callConnectTimes.put(call, detailsConnect);
+            return detailsConnect;
+        }
+        Long existing = callConnectTimes.get(call);
+        if (existing != null && existing > 0L) {
+            return existing;
+        }
+        long now = System.currentTimeMillis();
+        callConnectTimes.put(call, now);
+        return now;
+    }
+
+    public long getEffectiveConnectTimeMillis(@Nullable Call call) {
+        if (call == null) {
+            return 0L;
+        }
+        long detailsConnect = call.getDetails() != null ? call.getDetails().getConnectTimeMillis() : 0L;
+        if (detailsConnect > 0L) {
+            return detailsConnect;
+        }
+        Long recorded = callConnectTimes.get(call);
+        if (recorded != null && recorded > 0L) {
+            return recorded;
+        }
+        return call == currentCall ? currentCallConnectTimeMs : 0L;
+    }
+
+    @NonNull
+    public NotificationSnapshot getNotificationSnapshot(@NonNull Context context) {
+        List<OngoingCallNotificationState.CallSnapshot> snapshots = buildCallSnapshots();
+        int preferredIndex = currentCall != null ? allCalls.indexOf(currentCall) : -1;
+        OngoingCallNotificationState.Decision decision =
+                OngoingCallNotificationState.resolveNotificationDecision(snapshots, preferredIndex);
+        if (decision.mode == OngoingCallNotificationState.Mode.NONE
+                || decision.callIndex < 0
+                || decision.callIndex >= allCalls.size()) {
+            return new NotificationSnapshot(
+                    OngoingCallNotificationState.Mode.NONE,
+                    null,
+                    "",
+                    Call.STATE_DISCONNECTED,
+                    0L);
+        }
+        Call target = allCalls.get(decision.callIndex);
+        String name;
+        if (target == currentCall && !TextUtils.isEmpty(callerName)) {
+            name = callerName;
+        } else {
+            name = resolveDisplayTitleForCall(context, target);
+        }
+        if (TextUtils.isEmpty(name)) {
+            name = context.getString(com.example.iphonecontacts.R.string.unknown);
+        }
+        long connectTime = getEffectiveConnectTimeMillis(target);
+        return new NotificationSnapshot(
+                decision.mode,
+                target,
+                name,
+                target.getState(),
+                connectTime);
+    }
+
+    private void syncNotificationIfServiceAttached() {
+        PhoneInCallService activeService = service;
+        if (activeService == null) {
+            return;
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            activeService.syncCallNotification();
+        } else {
+            mainHandler.post(() -> {
+                if (service != null) {
+                    service.syncCallNotification();
+                }
+            });
+        }
     }
 
     /**
@@ -693,6 +883,7 @@ public final class CallManager {
         if (appContext != null) {
             resolveCallerInfo(appContext, targetCall);
         }
+        syncNotificationIfServiceAttached();
         notifyCallChanged(targetCall, targetCall.getState());
         notifyMultiCallChanged();
     }
@@ -781,6 +972,19 @@ public final class CallManager {
     }
 
     private void resolveCallerInfo(@NonNull Context appContext, @NonNull Call call) {
+        if (isConferenceCall(call)) {
+            resolvedCall = call;
+            resolvedRawNumber = "";
+            hasResolvedLookup = true;
+            callerContactId = -1L;
+            callerName = appContext.getString(com.example.iphonecontacts.R.string.in_call_state_conference);
+            callerLabel = "";
+            callerPhotoUri = null;
+            callerPhoneNumber = "";
+            callerSimLabel = resolveSimLabel(appContext, call.getDetails());
+            postCallerInfo();
+            return;
+        }
         Call.Details details = call.getDetails();
         Uri handle = details != null ? details.getHandle() : null;
         String rawNumber = handle != null && handle.getSchemeSpecificPart() != null
@@ -919,10 +1123,11 @@ public final class CallManager {
     }
 
     private void resetAfterCallTrackingForCall(@NonNull Call call) {
-        currentCallWasConnected = call.getState() == Call.STATE_ACTIVE;
+        Boolean wasConn = callWasConnectedMap.get(call);
+        currentCallWasConnected = (wasConn != null && wasConn) || call.getState() == Call.STATE_ACTIVE;
         currentCallRejectedLocally = false;
-        long detailsConnect = call.getDetails() != null ? call.getDetails().getConnectTimeMillis() : 0L;
-        currentCallConnectTimeMs = detailsConnect > 0L ? detailsConnect : 0L;
+        long recordedConnect = getEffectiveConnectTimeMillis(call);
+        currentCallConnectTimeMs = recordedConnect > 0L ? recordedConnect : 0L;
         long creationMs = call.getDetails() != null ? call.getDetails().getCreationTimeMillis() : 0L;
         currentCallStartTimeMs = creationMs > 0L ? creationMs : System.currentTimeMillis();
         if (lastAfterCallDispatchedCall == call) {
@@ -1020,6 +1225,7 @@ public final class CallManager {
                         callerPhoneNumber,
                         callerSimLabel);
             }
+            syncNotificationIfServiceAttached();
         });
     }
 }

@@ -1,6 +1,7 @@
 package com.example.iphonecontacts.ui.call;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -65,6 +66,8 @@ import java.util.Locale;
  */
 public class InCallActivity extends AppCompatActivity implements CallManager.CallListener {
 
+    public static final String EXTRA_ANSWER_CALL = "extra_answer_call";
+
     private ActivityInCallBinding binding;
     private final Handler timerHandler = new Handler(Looper.getMainLooper());
     private final StringBuilder dtmfBuffer = new StringBuilder();
@@ -104,6 +107,16 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         }
     };
 
+    private final Runnable finishCallScreenRunnable = () -> {
+        if (CallManager.getInstance().hasAnyLiveCall()) {
+            return;
+        }
+        dispatchPendingAfterCallIfNeeded(false);
+        if (!isFinishing()) {
+            finish();
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -123,6 +136,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         applySavedButtonStyle();
         buildDtmfKeypad();
         setupListeners();
+        handleActionIntent(getIntent());
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -132,6 +146,22 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
                 }
             }
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleActionIntent(intent);
+        CallManager.getInstance().setListener(this);
+    }
+
+    private void handleActionIntent(@Nullable Intent intent) {
+        if (intent != null && intent.getBooleanExtra(EXTRA_ANSWER_CALL, false)) {
+            intent.removeExtra(EXTRA_ANSWER_CALL);
+            stopIncomingLedBorder();
+            CallManager.getInstance().answerRingingCall();
+        }
     }
 
     @Override
@@ -162,6 +192,7 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
     protected void onDestroy() {
         stopIncomingLedBorder();
         if (binding != null) {
+            binding.getRoot().removeCallbacks(finishCallScreenRunnable);
             binding.callerButtonsStage.stopAnimation();
         }
         if (manageCallsDialog != null && manageCallsDialog.isShowing()) {
@@ -499,6 +530,9 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
         timerHandler.removeCallbacks(timerRunnable);
 
         if (call == null || state == Call.STATE_DISCONNECTED) {
+            if (CallManager.getInstance().hasAnyLiveCall()) {
+                return;
+            }
             stopIncomingLedBorder();
             currentStatusText = getString(R.string.in_call_ended);
             renderCallerDisplayHeader();
@@ -507,14 +541,11 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
             if (summary != null) {
                 pendingAfterCallSummary = summary;
             }
-            binding.getRoot().postDelayed(() -> {
-                dispatchPendingAfterCallIfNeeded(false);
-                if (!isFinishing()) {
-                    finish();
-                }
-            }, 450L);
+            binding.getRoot().removeCallbacks(finishCallScreenRunnable);
+            binding.getRoot().postDelayed(finishCallScreenRunnable, 450L);
             return;
         }
+        binding.getRoot().removeCallbacks(finishCallScreenRunnable);
 
         boolean customTheme = activeCallTheme.isCustomTheme();
         if (!customTheme) {
@@ -941,10 +972,10 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
 
     private void updateCallTimerText() {
         Call call = CallManager.getInstance().getCurrentCall();
-        if (call == null || call.getDetails() == null) {
+        if (call == null) {
             return;
         }
-        long connectTime = call.getDetails().getConnectTimeMillis();
+        long connectTime = CallManager.getInstance().getEffectiveConnectTimeMillis(call);
         if (connectTime <= 0L) {
             currentStatusText = "00:00";
             renderCallerDisplayHeader();

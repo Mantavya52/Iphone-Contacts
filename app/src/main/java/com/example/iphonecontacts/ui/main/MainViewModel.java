@@ -762,82 +762,34 @@ public class MainViewModel extends AndroidViewModel {
             }
         }
 
-        List<CallLogItem> filtered = new ArrayList<>();
-        Set<Long> coveredContactIds = new HashSet<>();
-        Set<String> coveredPhoneKeys = new HashSet<>();
-
-        for (CallLogItem rawItem : allCallsCache) {
-            boolean blocked = isCallItemBlocked(rawItem, blockedKeys, blockedIds);
-            CallLogItem item = new CallLogItem(rawItem);
-            item.isBlocked = blocked;
-            switch (filter) {
-                case ALL:
-                    filtered.add(item);
-                    break;
-                case MISSED:
-                    if (item.callType == CallLog.Calls.MISSED_TYPE
-                            || item.callType == CallLog.Calls.REJECTED_TYPE) {
-                        filtered.add(item);
-                    }
-                    break;
-                case SPAM:
-                    if (item.isSpam || item.callType == CallLog.Calls.BLOCKED_TYPE) {
-                        filtered.add(item);
-                    }
-                    break;
-                case BLOCKED:
-                    if (blocked) {
-                        filtered.add(item);
-                        if (item.contactId > 0) {
-                            coveredContactIds.add(item.contactId);
-                        }
-                        String key = normalizeMatchKey(item.number);
-                        if (!TextUtils.isEmpty(key)) {
-                            coveredPhoneKeys.add(key);
-                        }
-                    }
-                    break;
-            }
-        }
-
+        List<CallLogItem> filtered;
         if (filter == CallFilterType.BLOCKED) {
-            for (int i = 0; i < blockedEntries.size(); i++) {
-                BlockedNumbersRepository.BlockedEntry entry = blockedEntries.get(i);
-                String key = normalizeMatchKey(entry.number);
-                boolean alreadyCovered = (entry.contactId > 0 && coveredContactIds.contains(entry.contactId))
-                        || (!TextUtils.isEmpty(key) && coveredPhoneKeys.contains(key));
-                if (alreadyCovered) {
-                    continue;
-                }
-                CallLogItem synthetic = new CallLogItem(
-                        -1000L - i,
-                        entry.number,
-                        "",
-                        CallLog.Calls.BLOCKED_TYPE,
-                        entry.blockedAtMillis,
-                        0L);
-                Contact matched = findContactByIdOrPhone(entry.contactId, entry.number);
-                if (matched != null) {
-                    synthetic.contactId = matched.id;
-                    synthetic.displayName = matched.displayName;
-                    synthetic.photoUri = matched.photoUri;
-                    if (TextUtils.isEmpty(synthetic.number)) {
-                        synthetic.number = matched.getPrimaryPhone();
-                    }
-                } else if (TextUtils.isEmpty(entry.number)) {
-                    synthetic.contactId = entry.contactId;
-                    synthetic.displayName = entry.displayName;
-                }
-                synthetic.label = getApplication().getString(R.string.blocked_subtitle);
-                synthetic.isBlocked = true;
-                synthetic.isSyntheticBlockedEntry = true;
-                filtered.add(synthetic);
-
-                if (synthetic.contactId > 0) {
-                    coveredContactIds.add(synthetic.contactId);
-                }
-                if (!TextUtils.isEmpty(key)) {
-                    coveredPhoneKeys.add(key);
+            filtered = buildBlockedFilterItems(
+                    blockedEntries,
+                    allContactsLive.getValue(),
+                    phoneLookupCache,
+                    getApplication().getString(R.string.blocked_subtitle));
+        } else {
+            filtered = new ArrayList<>();
+            for (CallLogItem rawItem : allCallsCache) {
+                boolean blocked = isCallItemBlocked(rawItem, blockedKeys, blockedIds);
+                CallLogItem item = new CallLogItem(rawItem);
+                item.isBlocked = blocked;
+                switch (filter) {
+                    case ALL:
+                        filtered.add(item);
+                        break;
+                    case MISSED:
+                        if (item.callType == CallLog.Calls.MISSED_TYPE
+                                || item.callType == CallLog.Calls.REJECTED_TYPE) {
+                            filtered.add(item);
+                        }
+                        break;
+                    case SPAM:
+                        if (item.isSpam || item.callType == CallLog.Calls.BLOCKED_TYPE) {
+                            filtered.add(item);
+                        }
+                        break;
                 }
             }
         }
@@ -847,6 +799,87 @@ public class MainViewModel extends AndroidViewModel {
         } else {
             filteredCallsLive.postValue(filtered);
         }
+    }
+
+    /**
+     * Builds the Blocked Contacts list exclusively from blocked entries (contacts and numbers),
+     * excluding their call log history.
+     */
+    @NonNull
+    static List<CallLogItem> buildBlockedFilterItems(
+            @Nullable List<BlockedNumbersRepository.BlockedEntry> blockedEntries,
+            @Nullable List<Contact> allContacts,
+            @Nullable Map<String, Contact> phoneLookup,
+            @NonNull String blockedSubtitle) {
+        if (blockedEntries == null || blockedEntries.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<CallLogItem> result = new ArrayList<>();
+        Set<Long> coveredContactIds = new HashSet<>();
+        Set<String> coveredPhoneKeys = new HashSet<>();
+        for (int i = 0; i < blockedEntries.size(); i++) {
+            BlockedNumbersRepository.BlockedEntry entry = blockedEntries.get(i);
+            if (entry == null) {
+                continue;
+            }
+            Contact matched = resolveBlockedEntryContact(entry.contactId, entry.number, allContacts, phoneLookup);
+            long effectiveContactId = matched != null ? matched.id : entry.contactId;
+            String key = normalizeMatchKey(entry.number);
+            boolean alreadyCovered = (effectiveContactId > 0 && coveredContactIds.contains(effectiveContactId))
+                    || (!TextUtils.isEmpty(key) && coveredPhoneKeys.contains(key));
+            if (alreadyCovered) {
+                continue;
+            }
+            CallLogItem synthetic = new CallLogItem(
+                    -1000L - i,
+                    entry.number,
+                    "",
+                    CallLog.Calls.BLOCKED_TYPE,
+                    entry.blockedAtMillis,
+                    0L);
+            if (matched != null) {
+                synthetic.contactId = matched.id;
+                synthetic.displayName = matched.displayName;
+                synthetic.photoUri = matched.photoUri;
+                if (TextUtils.isEmpty(synthetic.number)) {
+                    synthetic.number = matched.getPrimaryPhone();
+                }
+            } else if (TextUtils.isEmpty(entry.number)) {
+                synthetic.contactId = entry.contactId;
+                synthetic.displayName = entry.displayName;
+            }
+            synthetic.label = blockedSubtitle;
+            synthetic.isBlocked = true;
+            synthetic.isSyntheticBlockedEntry = true;
+            result.add(synthetic);
+
+            if (synthetic.contactId > 0) {
+                coveredContactIds.add(synthetic.contactId);
+            }
+            if (!TextUtils.isEmpty(key)) {
+                coveredPhoneKeys.add(key);
+            }
+        }
+        return result;
+    }
+
+    @Nullable
+    private static Contact resolveBlockedEntryContact(
+            long contactId,
+            @Nullable String phone,
+            @Nullable List<Contact> allContacts,
+            @Nullable Map<String, Contact> phoneLookup) {
+        if (contactId > 0 && allContacts != null) {
+            for (Contact c : allContacts) {
+                if (c.id == contactId) {
+                    return c;
+                }
+            }
+        }
+        if (!TextUtils.isEmpty(phone) && phoneLookup != null) {
+            return phoneLookup.get(PhoneFormatUtils.matchKey(phone));
+        }
+        return null;
     }
 
     private boolean isCallItemBlocked(
@@ -861,12 +894,12 @@ public class MainViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    private String normalizeMatchKey(String number) {
-        if (TextUtils.isEmpty(number)) {
+    private static String normalizeMatchKey(String number) {
+        if (number == null || number.isEmpty()) {
             return "";
         }
         String key = PhoneFormatUtils.matchKey(number);
-        return !TextUtils.isEmpty(key) ? key : PhoneFormatUtils.normalizeDigits(number);
+        return (key != null && !key.isEmpty()) ? key : PhoneFormatUtils.normalizeDigits(number);
     }
 
     private void buildFavorites(List<Contact> contacts) {

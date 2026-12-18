@@ -194,6 +194,10 @@
     <string name="in_call_quick_reply_3">In a meeting. Text me?</string>
     <string name="in_call_notification_channel">Incoming Calls</string>
     <string name="in_call_notification_channel_desc">Alerts for incoming phone calls</string>
+    <string name="ongoing_call_notification_channel">Ongoing Calls</string>
+    <string name="ongoing_call_notification_channel_desc">Notification card for active and ongoing phone calls</string>
+    <string name="in_call_ongoing_status">Ongoing call</string>
+    <string name="in_call_hang_up">Hang up</string>
     <string name="button_style_cyber_glow">Cyber Glow</string>
     <string name="button_style_classic_gradient">Classic Gradient</string>
     <string name="button_style_ocean_echo">Ocean Echo</string>
