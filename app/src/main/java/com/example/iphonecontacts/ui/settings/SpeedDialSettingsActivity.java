@@ -26,7 +26,6 @@ import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.databinding.ActivitySpeedDialSettingsBinding;
 import com.example.iphonecontacts.ui.create.PickExistingContactActivity;
 import com.example.iphonecontacts.util.IosAnimHelper;
-import com.example.iphonecontacts.util.PhoneFormatUtils;
 import com.example.iphonecontacts.util.SpeedDialPopupController;
 import com.example.iphonecontacts.util.SpeedDialStore;
 
@@ -34,7 +33,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * "Manage speed dial" screen: a keypad where tapping a key assigns, edits or calls its speed dial.
+ * "Manage speed dial" screen: a keypad where tapping a key assigns, edits or removes its speed dial.
  */
 public class SpeedDialSettingsActivity extends AppCompatActivity {
 
@@ -139,8 +138,9 @@ public class SpeedDialSettingsActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onCall(String number) {
-                        PhoneFormatUtils.placeCall(SpeedDialSettingsActivity.this, number);
+                    public void onRemove(String key) {
+                        SpeedDialStore.clear(SpeedDialSettingsActivity.this, key);
+                        refreshKeys();
                     }
                 });
         refreshKeys();
@@ -206,7 +206,10 @@ public class SpeedDialSettingsActivity extends AppCompatActivity {
 
     private void onKeyClicked(String key, View keyView) {
         if (!SpeedDialStore.isAssignable(key)) {
-            Toast.makeText(this, R.string.speed_dial_zero_reserved, Toast.LENGTH_SHORT).show();
+            int msgRes = "0".equals(key)
+                    ? R.string.speed_dial_zero_reserved
+                    : R.string.speed_dial_key_restricted;
+            Toast.makeText(this, msgRes, Toast.LENGTH_SHORT).show();
             return;
         }
         popupController.show(keyView, key);

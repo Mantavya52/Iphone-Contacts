@@ -1,11 +1,17 @@
 package com.example.iphonecontacts.ui.settings;
 
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -17,6 +23,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.core.widget.ImageViewCompat;
 
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.databinding.ActivityWallpaperPreviewBinding;
@@ -42,7 +49,7 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
     public static final String EXTRA_WALLPAPER_URL = "extra_wallpaper_url";
     public static final String EXTRA_IS_INCOMING = "extra_is_incoming";
 
-    private enum SheetMode { DISPLAY, BUTTONS }
+    private enum SheetMode { DISPLAY, BUTTONS, BUTTON_STYLE }
 
     private ActivityWallpaperPreviewBinding binding;
     private WallpaperCatalog.WallpaperOption previewWallpaper =
@@ -51,6 +58,7 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
 
     private CallerDisplayConfig draftDisplay;
     private CallerButtonsConfig draftButtons;
+    private ButtonStyleHelper.ButtonStyle draftButtonStyle;
     private SheetMode sheetMode = SheetMode.DISPLAY;
     private boolean sheetVisible = false;
     private boolean isSyncingToggles = false;
@@ -82,6 +90,7 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
 
         draftDisplay = ButtonStyleHelper.getCallerDisplayConfig(this);
         draftButtons = ButtonStyleHelper.getCallerButtonsConfig(this);
+        draftButtonStyle = ButtonStyleHelper.getSavedStyle(this);
         binding.previewOutgoingControls.setInteractive(false);
         binding.previewOutgoingControls.setPreviewScale(0.92f);
 
@@ -154,37 +163,43 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
 
         renderDisplayStage();
 
-        ButtonStyleHelper.ButtonStyle buttonStyle = ButtonStyleHelper.getSavedStyle(this);
         if (isIncomingPreview) {
             binding.previewIncomingControls.setVisibility(View.VISIBLE);
             binding.previewOutgoingControls.setVisibility(View.GONE);
             binding.chipWpButtons.setVisibility(View.VISIBLE);
-            if (buttonStyle == ButtonStyleHelper.ButtonStyle.SLIDE_TO_ANSWER) {
-                binding.previewIncomingTwoButtonRow.setVisibility(View.GONE);
-                binding.previewWpSlideToAnswer.setVisibility(View.VISIBLE);
-                binding.previewWpSlideToAnswer.setOnSlideCompleteListener(() ->
-                        binding.previewWpSlideToAnswer.postDelayed(
-                                () -> binding.previewWpSlideToAnswer.reset(), 400L));
-            } else {
-                binding.previewIncomingTwoButtonRow.setVisibility(View.VISIBLE);
-                binding.previewWpSlideToAnswer.setVisibility(View.GONE);
-                ButtonStyleHelper.applyPreviewButtonPair(
-                        binding.btnWpPreviewAccept,
-                        binding.ivWpPreviewAccept,
-                        binding.btnWpPreviewDecline,
-                        binding.ivWpPreviewDecline,
-                        buttonStyle,
-                        32,
-                        8f);
-            }
+            binding.chipWpButtons.setText(R.string.button_style_title);
+            renderIncomingButtonStyleStage();
         } else {
             binding.previewIncomingControls.setVisibility(View.GONE);
             binding.previewOutgoingControls.setVisibility(View.VISIBLE);
             binding.chipWpButtons.setVisibility(View.VISIBLE);
+            binding.chipWpButtons.setText(R.string.caller_buttons_section_title);
             renderButtonsStage();
         }
 
         refreshApplyState();
+    }
+
+    private void renderIncomingButtonStyleStage() {
+        if (draftButtonStyle == ButtonStyleHelper.ButtonStyle.SLIDE_TO_ANSWER) {
+            binding.previewIncomingTwoButtonRow.setVisibility(View.GONE);
+            binding.previewWpSlideToAnswer.setVisibility(View.VISIBLE);
+            binding.previewWpSlideToAnswer.reset();
+            binding.previewWpSlideToAnswer.setOnSlideCompleteListener(() ->
+                    binding.previewWpSlideToAnswer.postDelayed(
+                            () -> binding.previewWpSlideToAnswer.reset(), 400L));
+        } else {
+            binding.previewIncomingTwoButtonRow.setVisibility(View.VISIBLE);
+            binding.previewWpSlideToAnswer.setVisibility(View.GONE);
+            ButtonStyleHelper.applyPreviewButtonPair(
+                    binding.btnWpPreviewAccept,
+                    binding.ivWpPreviewAccept,
+                    binding.btnWpPreviewDecline,
+                    binding.ivWpPreviewDecline,
+                    draftButtonStyle,
+                    32,
+                    8f);
+        }
     }
 
     private void renderDisplayStage() {
@@ -209,8 +224,13 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
     }
 
     private boolean hasUnsavedCallSettings() {
-        return !draftDisplay.configEquals(ButtonStyleHelper.getCallerDisplayConfig(this))
-                || !draftButtons.configEquals(ButtonStyleHelper.getCallerButtonsConfig(this));
+        if (!draftDisplay.configEquals(ButtonStyleHelper.getCallerDisplayConfig(this))) {
+            return true;
+        }
+        if (isIncomingPreview) {
+            return draftButtonStyle != ButtonStyleHelper.getSavedStyle(this);
+        }
+        return !draftButtons.configEquals(ButtonStyleHelper.getCallerButtonsConfig(this));
     }
 
     private void refreshApplyState() {
@@ -219,6 +239,25 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
         boolean alreadyApplied = currentlyApplied.id.equals(previewWallpaper.id)
                 && !hasUnsavedCallSettings();
         binding.badgeWallpaperPreviewApplied.setVisibility(alreadyApplied ? View.VISIBLE : View.GONE);
+        ViewGroup.MarginLayoutParams titleLp =
+                (ViewGroup.MarginLayoutParams) binding.tvWallpaperPreviewHeaderTitle.getLayoutParams();
+        float density = getResources().getDisplayMetrics().density;
+        int minSideMargin = Math.round(52f * density);
+        if (alreadyApplied) {
+            binding.badgeWallpaperPreviewApplied.measure(
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            minSideMargin = Math.max(
+                    minSideMargin,
+                    binding.badgeWallpaperPreviewApplied.getMeasuredWidth() + Math.round(8f * density));
+        }
+        if (titleLp.leftMargin != minSideMargin || titleLp.rightMargin != minSideMargin) {
+            titleLp.leftMargin = minSideMargin;
+            titleLp.rightMargin = minSideMargin;
+            titleLp.setMarginStart(minSideMargin);
+            titleLp.setMarginEnd(minSideMargin);
+            binding.tvWallpaperPreviewHeaderTitle.setLayoutParams(titleLp);
+        }
         binding.btnApplyWallpaper.setText(
                 alreadyApplied ? R.string.wallpaper_applied : R.string.wallpaper_apply);
     }
@@ -233,7 +272,8 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
 
         binding.btnWallpaperPreviewBack.setOnClickListener(v -> finishScreen());
         binding.chipWpDisplayInfo.setOnClickListener(v -> showSheet(SheetMode.DISPLAY));
-        binding.chipWpButtons.setOnClickListener(v -> showSheet(SheetMode.BUTTONS));
+        binding.chipWpButtons.setOnClickListener(v -> showSheet(
+                isIncomingPreview ? SheetMode.BUTTON_STYLE : SheetMode.BUTTONS));
         binding.wpSheetDim.setOnClickListener(v -> hideSheet());
 
         binding.wpSwitchShowPhoto.setOnCheckedChangeListener((b, checked) -> {
@@ -258,13 +298,17 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
         });
 
         // Confirmation / Apply button: saves wallpaper independently for incoming or outgoing calls,
-        // plus any Caller Display Info / Caller Buttons changes made here.
+        // plus any Caller Display Info / Button Style / Caller Buttons changes made here.
         binding.btnApplyWallpaper.setOnClickListener(v -> {
             WallpaperCatalog.saveWallpaper(this, isIncomingPreview, previewWallpaper);
             if (!draftDisplay.configEquals(ButtonStyleHelper.getCallerDisplayConfig(this))) {
                 ButtonStyleHelper.saveCallerDisplayConfig(this, draftDisplay);
             }
-            if (!draftButtons.configEquals(ButtonStyleHelper.getCallerButtonsConfig(this))) {
+            if (isIncomingPreview) {
+                if (draftButtonStyle != ButtonStyleHelper.getSavedStyle(this)) {
+                    ButtonStyleHelper.saveSelectedStyle(this, draftButtonStyle);
+                }
+            } else if (!draftButtons.configEquals(ButtonStyleHelper.getCallerButtonsConfig(this))) {
                 ButtonStyleHelper.saveCallerButtonsConfig(this, draftButtons);
             }
             Toast.makeText(
@@ -289,17 +333,29 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
         refreshApplyState();
     }
 
+    private void onButtonStyleChanged() {
+        renderIncomingButtonStyleStage();
+        refreshApplyState();
+    }
+
     // ---- Glass bottom sheet ----
 
     private void showSheet(SheetMode mode) {
         sheetMode = mode;
         sheetVisible = true;
-        boolean display = mode == SheetMode.DISPLAY;
-        binding.tvWpSheetTitle.setText(display
-                ? R.string.caller_display_section_title
-                : R.string.caller_buttons_section_title);
-        binding.wpSheetDisplayToggles.setVisibility(display ? View.VISIBLE : View.GONE);
-        binding.wpSwitchLedBorder.setVisibility(display ? View.GONE : View.VISIBLE);
+        int titleRes;
+        if (mode == SheetMode.DISPLAY) {
+            titleRes = R.string.caller_display_section_title;
+        } else if (mode == SheetMode.BUTTON_STYLE) {
+            titleRes = R.string.button_style_title;
+        } else {
+            titleRes = R.string.caller_buttons_section_title;
+        }
+        binding.tvWpSheetTitle.setText(titleRes);
+        binding.wpSheetDisplayToggles.setVisibility(
+                mode == SheetMode.DISPLAY ? View.VISIBLE : View.GONE);
+        binding.wpSwitchLedBorder.setVisibility(
+                mode == SheetMode.BUTTONS ? View.VISIBLE : View.GONE);
         buildSheetChips();
         syncToggles();
         binding.wpSheetOverlay.setVisibility(View.VISIBLE);
@@ -334,6 +390,8 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
 
     private void buildSheetChips() {
         LinearLayout row = binding.wpSheetChips;
+        View parent = row.getParent() instanceof View ? (View) row.getParent() : null;
+        int preservedScrollX = parent instanceof HorizontalScrollView ? parent.getScrollX() : 0;
         row.removeAllViews();
         if (sheetMode == SheetMode.DISPLAY) {
             for (DisplayStyle style : DisplayStyle.values()) {
@@ -345,6 +403,10 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
                             onDisplayChanged();
                         });
             }
+        } else if (sheetMode == SheetMode.BUTTON_STYLE) {
+            for (ButtonStyleHelper.ButtonStyle style : ButtonStyleHelper.ButtonStyle.values()) {
+                addButtonStyleChip(row, style);
+            }
         } else {
             for (ButtonLayoutStyle style : ButtonLayoutStyle.values()) {
                 addChip(row, style.badgeLetter, getString(style.titleRes),
@@ -355,6 +417,161 @@ public class WallpaperPreviewActivity extends AppCompatActivity {
                         });
             }
         }
+        if (parent instanceof HorizontalScrollView) {
+            parent.post(() -> parent.setScrollX(preservedScrollX));
+        }
+    }
+
+    private void addButtonStyleChip(LinearLayout row, ButtonStyleHelper.ButtonStyle style) {
+        float d = getResources().getDisplayMetrics().density;
+        int accent = ContextCompat.getColor(this, R.color.led_accent_orange);
+        int muted = 0xB3FFFFFF;
+        boolean selected = style == draftButtonStyle;
+
+        LinearLayout chip = new LinearLayout(this);
+        chip.setOrientation(LinearLayout.VERTICAL);
+        chip.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                Math.round(92f * d), ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.setMarginEnd(Math.round(8f * d));
+        chip.setLayoutParams(cardLp);
+        chip.setPadding(
+                Math.round(8f * d), Math.round(10f * d),
+                Math.round(8f * d), Math.round(10f * d));
+        chip.setClipChildren(false);
+        chip.setClipToPadding(false);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setShape(GradientDrawable.RECTANGLE);
+        cardBg.setCornerRadius(16f * d);
+        cardBg.setColor(selected ? 0x33FFFFFF : 0x1AFFFFFF);
+        cardBg.setStroke(
+                Math.round((selected ? 1.5f : 1f) * d),
+                selected ? accent : 0x3DFFFFFF);
+        chip.setBackground(cardBg);
+
+        FrameLayout previewBox = new FrameLayout(this);
+        previewBox.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(38f * d)));
+        previewBox.setClipChildren(false);
+        previewBox.setClipToPadding(false);
+
+        if (style == ButtonStyleHelper.ButtonStyle.SLIDE_TO_ANSWER) {
+            RelativeLayout track = new RelativeLayout(this);
+            FrameLayout.LayoutParams trackLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Math.round(28f * d),
+                    Gravity.CENTER);
+            track.setLayoutParams(trackLp);
+            track.setBackgroundResource(R.drawable.bg_slide_to_answer_track);
+            track.setBackgroundTintList(ColorStateList.valueOf(0x806A7284));
+            int pad = Math.round(3f * d);
+            track.setPadding(pad, pad, pad, pad);
+
+            FrameLayout thumb = new FrameLayout(this);
+            int thumbSize = Math.round(22f * d);
+            RelativeLayout.LayoutParams thumbLp = new RelativeLayout.LayoutParams(thumbSize, thumbSize);
+            thumbLp.addRule(RelativeLayout.ALIGN_PARENT_START);
+            thumbLp.addRule(RelativeLayout.CENTER_VERTICAL);
+            thumb.setId(View.generateViewId());
+            thumb.setLayoutParams(thumbLp);
+            thumb.setBackgroundResource(R.drawable.bg_slide_thumb_white);
+
+            ImageView thumbIcon = new ImageView(this);
+            int iconSize = Math.round(11f * d);
+            thumbIcon.setLayoutParams(new FrameLayout.LayoutParams(
+                    iconSize, iconSize, Gravity.CENTER));
+            thumbIcon.setImageResource(R.drawable.ic_phone);
+            ImageViewCompat.setImageTintList(
+                    thumbIcon,
+                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.ios_green)));
+            thumb.addView(thumbIcon);
+            track.addView(thumb);
+
+            TextView slideLabel = new TextView(this);
+            RelativeLayout.LayoutParams slideLabelLp = new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slideLabelLp.addRule(RelativeLayout.END_OF, thumb.getId());
+            slideLabelLp.addRule(RelativeLayout.CENTER_VERTICAL);
+            slideLabelLp.setMarginStart(Math.round(4f * d));
+            slideLabelLp.setMarginEnd(Math.round(4f * d));
+            slideLabel.setLayoutParams(slideLabelLp);
+            slideLabel.setText(R.string.slide_to_answer);
+            slideLabel.setTextColor(0xFFFFFFFF);
+            slideLabel.setTextSize(8.5f);
+            slideLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            slideLabel.setSingleLine(true);
+            slideLabel.setEllipsize(TextUtils.TruncateAt.END);
+            slideLabel.setGravity(Gravity.CENTER_VERTICAL);
+            track.addView(slideLabel);
+
+            previewBox.addView(track);
+        } else {
+            LinearLayout pair = new LinearLayout(this);
+            pair.setOrientation(LinearLayout.HORIZONTAL);
+            pair.setGravity(Gravity.CENTER);
+            pair.setClipChildren(false);
+            pair.setClipToPadding(false);
+            pair.setLayoutParams(new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER));
+
+            int btnSize = Math.round(30f * d);
+            FrameLayout declineBox = new FrameLayout(this);
+            LinearLayout.LayoutParams declineLp = new LinearLayout.LayoutParams(btnSize, btnSize);
+            declineLp.setMarginEnd(Math.round(6f * d));
+            declineBox.setLayoutParams(declineLp);
+            ImageView declineIv = new ImageView(this);
+            declineBox.addView(declineIv, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER));
+
+            FrameLayout acceptBox = new FrameLayout(this);
+            acceptBox.setLayoutParams(new LinearLayout.LayoutParams(btnSize, btnSize));
+            ImageView acceptIv = new ImageView(this);
+            acceptBox.addView(acceptIv, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER));
+
+            ButtonStyleHelper.applyPreviewButtonPair(
+                    acceptBox, acceptIv, declineBox, declineIv, style, 15, 2f);
+
+            pair.addView(declineBox);
+            pair.addView(acceptBox);
+            previewBox.addView(pair);
+        }
+
+        TextView name = new TextView(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(7f * d);
+        name.setLayoutParams(lp);
+        name.setGravity(Gravity.CENTER);
+        name.setMaxLines(1);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setText(style.titleRes);
+        name.setTextSize(11f);
+        name.setTextColor(selected ? accent : muted);
+        name.setTypeface(selected
+                ? android.graphics.Typeface.DEFAULT_BOLD
+                : android.graphics.Typeface.DEFAULT);
+
+        chip.addView(previewBox);
+        chip.addView(name);
+        IosAnimHelper.applySpringTouch(chip);
+        chip.setOnClickListener(v -> {
+            if (draftButtonStyle != style) {
+                draftButtonStyle = style;
+                buildSheetChips();
+                onButtonStyleChanged();
+            }
+        });
+        row.addView(chip);
     }
 
     private void addChip(LinearLayout row, String letter, String label, boolean selected,

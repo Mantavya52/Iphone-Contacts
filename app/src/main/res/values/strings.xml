@@ -162,6 +162,7 @@
     <string name="speed_dial_manage_hint">Click on number to add speed dial</string>
     <string name="speed_dial_manage_footer">After setting speed dial, Long click on number to use speed dial in dialer keypad screen</string>
     <string name="speed_dial_zero_reserved">0 is reserved for the + sign</string>
+    <string name="speed_dial_key_restricted">Speed dial can only be assigned to keys 2–9</string>
     <string name="settings_section_placeholder_desc">Settings and options for %1$s will appear here.</string>
     <string name="button_style_title">Button Style</string>
     <string name="button_style_subtitle">Choose an incoming &amp; call button style</string>

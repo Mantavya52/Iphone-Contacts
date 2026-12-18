@@ -10,6 +10,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.OnBackPressedDispatcher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LifecycleOwner;
 
 import com.example.iphonecontacts.R;
@@ -24,8 +25,8 @@ public final class SpeedDialPopupController {
         /** User chose "Set" or "Edit": pick a contact for this key. */
         void onPickContact(@NonNull String key);
 
-        /** User chose "Call" on an assigned key. */
-        void onCall(@NonNull String number);
+        /** User chose "Remove" on an assigned key. */
+        void onRemove(@NonNull String key);
     }
 
     private final Context context;
@@ -95,6 +96,7 @@ public final class SpeedDialPopupController {
             btnSecondary.setText(R.string.cancel);
             btnSecondary.setOnClickListener(v -> dismiss());
             btnPrimary.setText(R.string.speed_dial_set);
+            btnPrimary.setTextColor(ContextCompat.getColor(context, R.color.ios_blue));
             btnPrimary.setOnClickListener(v -> {
                 dismiss();
                 listener.onPickContact(key);
@@ -110,10 +112,11 @@ public final class SpeedDialPopupController {
                 dismiss();
                 listener.onPickContact(key);
             });
-            btnPrimary.setText(R.string.speed_dial_call);
+            btnPrimary.setText(R.string.remove);
+            btnPrimary.setTextColor(ContextCompat.getColor(context, R.color.ios_red));
             btnPrimary.setOnClickListener(v -> {
                 dismiss();
-                listener.onCall(entry.number);
+                listener.onRemove(key);
             });
         }
 

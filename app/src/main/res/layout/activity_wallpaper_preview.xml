@@ -71,7 +71,7 @@
             android:id="@+id/tv_wallpaper_preview_header_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="10dp"
+            android:layout_marginHorizontal="52dp"
             android:ellipsize="end"
             android:gravity="center"
             android:letterSpacing="-0.01"
@@ -89,8 +89,8 @@
             app:autoSizeTextType="uniform"
             app:layout_constrainedWidth="true"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/badge_wallpaper_preview_applied"
-            app:layout_constraintStart_toEndOf="@id/btn_wallpaper_preview_back"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
         <LinearLayout

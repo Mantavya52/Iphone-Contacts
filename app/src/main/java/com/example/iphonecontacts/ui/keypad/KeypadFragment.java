@@ -277,7 +277,7 @@ public class KeypadFragment extends Fragment {
             dialed.append(digit);
             updateDialedUi();
         });
-        if (digit != '0') {
+        if (SpeedDialStore.isAssignable(String.valueOf(digit))) {
             keyView.setOnLongClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 if (dialed.length() == 0 && speedDialPopup != null) {
@@ -317,8 +317,10 @@ public class KeypadFragment extends Fragment {
                     }
 
                     @Override
-                    public void onCall(@NonNull String number) {
-                        PhoneFormatUtils.placeCall(requireContext(), number);
+                    public void onRemove(@NonNull String key) {
+                        if (getContext() != null) {
+                            SpeedDialStore.clear(requireContext(), key);
+                        }
                     }
                 });
     }
