@@ -7,11 +7,16 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.telecom.Call;
 import android.telecom.TelecomManager;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
+
+import java.util.Locale;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -29,7 +34,10 @@ import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.iphonecontacts.R;
+import com.example.iphonecontacts.call.CallManager;
+import com.example.iphonecontacts.call.OngoingCallNotificationState;
 import com.example.iphonecontacts.databinding.ActivityMainBinding;
+import com.example.iphonecontacts.ui.call.InCallActivity;
 import com.example.iphonecontacts.ui.calls.CallsFragment;
 import com.example.iphonecontacts.ui.contacts.ContactsDirectoryFragment;
 import com.example.iphonecontacts.ui.create.CreateEditContactActivity;
@@ -94,6 +102,18 @@ public class MainActivity extends AppCompatActivity {
     private boolean isRuntimePermissionPromptInFlight = false;
     private boolean isInternalChildActivityInFlight = false;
     private boolean shouldCheckDefaultDialerOnResume = false;
+    private int lastLeftInset = 0;
+    private int lastTopInset = 0;
+    private int lastRightInset = 0;
+
+    private final Handler ongoingCallHandler = new Handler(Looper.getMainLooper());
+    private final Runnable ongoingCallStateObserver = this::updateOngoingCallBanner;
+    private final Runnable ongoingCallTimerRunnable = new Runnable() {
+        @Override
+        public void run() {
+            updateOngoingCallBanner();
+        }
+    };
 
     private FavoritesFragment favoritesFragment;
     private FavoriteContactsPickerFragment favoritePickerFragment;
@@ -178,11 +198,13 @@ public class MainActivity extends AppCompatActivity {
 
         setupInsets();
         setupBottomBar();
+        setupOngoingCallBanner();
         setupFragments(savedInstanceState);
         setupBackHandler();
         observeLayoutMode();
         updatePermissionUiAndLoad();
         updateDefaultDialerBanner();
+        updateOngoingCallBanner();
         handleDialIntent(getIntent());
 
         if (savedInstanceState == null) {
@@ -341,7 +363,16 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        CallManager.getInstance().addCallStateObserver(ongoingCallStateObserver);
+        updateOngoingCallBanner();
+    }
+
+    @Override
     protected void onStop() {
+        CallManager.getInstance().removeCallStateObserver(ongoingCallStateObserver);
+        ongoingCallHandler.removeCallbacks(ongoingCallTimerRunnable);
         super.onStop();
         if (!isChangingConfigurations()
                 && !isDefaultDialerPromptInFlight
@@ -361,6 +392,7 @@ public class MainActivity extends AppCompatActivity {
         }
         updatePermissionUiAndLoad();
         updateDefaultDialerBanner();
+        updateOngoingCallBanner();
 
         if (shouldCheckDefaultDialerOnResume
                 && !isDefaultDialerPromptInFlight
@@ -374,7 +406,10 @@ public class MainActivity extends AppCompatActivity {
     private void setupInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            binding.fragmentContainer.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+            lastLeftInset = systemBars.left;
+            lastTopInset = systemBars.top;
+            lastRightInset = systemBars.right;
+            applyTopInsets();
             int dockHorizPad = getResources().getDimensionPixelSize(R.dimen.ios_bottom_dock_horizontal_padding);
             int bottomPad = getResources().getDimensionPixelSize(R.dimen.ios_bottom_dock_bottom_padding)
                     + systemBars.bottom;
@@ -385,6 +420,89 @@ public class MainActivity extends AppCompatActivity {
                     bottomPad);
             return insets;
         });
+    }
+
+    private void applyTopInsets() {
+        if (binding == null) {
+            return;
+        }
+        boolean bannerVisible = binding.ongoingCallBanner.getVisibility() == View.VISIBLE;
+        if (binding.ongoingCallBanner.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams lp =
+                    (ViewGroup.MarginLayoutParams) binding.ongoingCallBanner.getLayoutParams();
+            int topMargin = lastTopInset + Math.round(6f * getResources().getDisplayMetrics().density);
+            if (lp.topMargin != topMargin) {
+                lp.topMargin = topMargin;
+                binding.ongoingCallBanner.setLayoutParams(lp);
+            }
+        }
+        binding.fragmentContainer.setPadding(
+                lastLeftInset,
+                bannerVisible ? 0 : lastTopInset,
+                lastRightInset,
+                0);
+    }
+
+    private void setupOngoingCallBanner() {
+        IosAnimHelper.applySpringTouch(binding.ongoingCallBanner);
+        binding.ongoingCallBanner.setOnClickListener(v -> {
+            Intent intent = new Intent(this, InCallActivity.class);
+            intent.addFlags(
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            isInternalChildActivityInFlight = true;
+            startActivity(intent);
+        });
+    }
+
+    private void updateOngoingCallBanner() {
+        ongoingCallHandler.removeCallbacks(ongoingCallTimerRunnable);
+        if (binding == null) {
+            return;
+        }
+        CallManager.NotificationSnapshot snapshot =
+                CallManager.getInstance().getNotificationSnapshot(this);
+        if (snapshot.mode != OngoingCallNotificationState.Mode.ONGOING) {
+            if (binding.ongoingCallBanner.getVisibility() != View.GONE) {
+                binding.ongoingCallBanner.setVisibility(View.GONE);
+                applyTopInsets();
+            }
+            return;
+        }
+
+        String displayName = TextUtils.isEmpty(snapshot.displayName)
+                ? getString(R.string.unknown)
+                : snapshot.displayName;
+        binding.tvOngoingCallName.setText(displayName);
+        binding.tvOngoingCallStatus.setText(formatOngoingBannerStatus(snapshot));
+
+        if (binding.ongoingCallBanner.getVisibility() != View.VISIBLE) {
+            binding.ongoingCallBanner.setVisibility(View.VISIBLE);
+            applyTopInsets();
+        }
+        if (snapshot.state == Call.STATE_ACTIVE) {
+            ongoingCallHandler.postDelayed(ongoingCallTimerRunnable, 1000L);
+        }
+    }
+
+    @NonNull
+    private String formatOngoingBannerStatus(@NonNull CallManager.NotificationSnapshot snapshot) {
+        if (snapshot.state == Call.STATE_HOLDING) {
+            return getString(R.string.in_call_on_hold);
+        }
+        if (snapshot.state == Call.STATE_CONNECTING) {
+            return getString(R.string.in_call_connecting);
+        }
+        if (snapshot.state == Call.STATE_ACTIVE) {
+            if (snapshot.connectTimeMs > 0L) {
+                long elapsedSec = Math.max(
+                        0L, (System.currentTimeMillis() - snapshot.connectTimeMs) / 1000L);
+                long mins = elapsedSec / 60L;
+                long secs = elapsedSec % 60L;
+                return String.format(Locale.US, "%02d:%02d", mins, secs);
+            }
+            return "00:00";
+        }
+        return getString(R.string.in_call_calling);
     }
 
     private void setupBottomBar() {

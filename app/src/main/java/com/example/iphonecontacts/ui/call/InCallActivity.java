@@ -41,9 +41,11 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.example.iphonecontacts.R;
 import com.example.iphonecontacts.call.AfterCallLauncher;
 import com.example.iphonecontacts.call.CallManager;
+import com.example.iphonecontacts.call.OngoingCallNotificationState;
 import com.example.iphonecontacts.data.model.Contact;
 import com.example.iphonecontacts.data.repository.ContactsRepository;
 import com.example.iphonecontacts.databinding.ActivityInCallBinding;
+import com.example.iphonecontacts.ui.main.MainActivity;
 import com.example.iphonecontacts.util.ButtonStyleHelper;
 import com.example.iphonecontacts.util.CallThemeCatalog;
 import com.example.iphonecontacts.util.CallerButtonsConfig;
@@ -144,6 +146,10 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
             public void handleOnBackPressed() {
                 if (isKeypadOpen) {
                     toggleDtmfKeypad(false);
+                    return;
+                }
+                if (canNavigateToMainScreen()) {
+                    navigateToMainScreen();
                 }
             }
         });
@@ -163,6 +169,23 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
             stopIncomingLedBorder();
             CallManager.getInstance().answerRingingCall();
         }
+    }
+
+    private boolean canNavigateToMainScreen() {
+        CallManager callManager = CallManager.getInstance();
+        if (callManager.hasRingingCall() || currentCallState == Call.STATE_RINGING) {
+            return false;
+        }
+        return callManager.hasAnyLiveCall()
+                || OngoingCallNotificationState.isOngoingCallState(currentCallState);
+    }
+
+    private void navigateToMainScreen() {
+        Intent mainIntent = new Intent(this, MainActivity.class);
+        mainIntent.addFlags(
+                Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(mainIntent);
+        finish();
     }
 
     @Override

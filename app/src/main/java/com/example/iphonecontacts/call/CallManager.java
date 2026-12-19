@@ -133,6 +133,7 @@ public final class CallManager {
     private final Map<Call, Long> callConnectTimes = new ConcurrentHashMap<>();
     private final Map<Call, Boolean> callWasConnectedMap = new ConcurrentHashMap<>();
     private final List<Call> allCalls = new CopyOnWriteArrayList<>();
+    private final List<Runnable> callStateObservers = new CopyOnWriteArrayList<>();
 
     @Nullable
     private Context appContext;
@@ -297,6 +298,20 @@ public final class CallManager {
                     callerPhoneNumber,
                     callerSimLabel);
             listener.onAudioStateChanged(muted, speakerOn);
+        }
+    }
+
+    public void addCallStateObserver(@NonNull Runnable observer) {
+        callStateObservers.add(observer);
+    }
+
+    public void removeCallStateObserver(@NonNull Runnable observer) {
+        callStateObservers.remove(observer);
+    }
+
+    private void notifyCallStateObservers() {
+        for (Runnable observer : callStateObservers) {
+            observer.run();
         }
     }
 
@@ -982,6 +997,7 @@ public final class CallManager {
             if (listener != null) {
                 listener.onCallChanged(call, state);
             }
+            notifyCallStateObservers();
         });
     }
 
@@ -1247,6 +1263,7 @@ public final class CallManager {
                         callerPhoneNumber,
                         callerSimLabel);
             }
+            notifyCallStateObservers();
             syncNotificationIfServiceAttached();
         });
     }
