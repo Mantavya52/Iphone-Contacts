@@ -1,7 +1,11 @@
 package com.example.iphonecontacts.ui.settings;
 
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -28,6 +32,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -49,6 +54,8 @@ import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.QuickRepliesStore;
 import com.example.iphonecontacts.util.SimSelector;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -274,16 +281,24 @@ public class SettingsActivity extends AppCompatActivity {
         binding.rowSettingsHomeCountry.setOnClickListener(v -> showHomeCountryPicker());
 
         // Rate Us
-        binding.rowSettingsRateUs.setOnClickListener(v ->
-                Toast.makeText(this, R.string.settings_rate_us_toast, Toast.LENGTH_SHORT).show());
+        binding.rowSettingsRateUs.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                gotoStore(SettingsActivity.this);
+            }
+        });
 
         // Privacy Policy
         binding.rowSettingsPrivacyPolicy.setOnClickListener(v ->
                 Toast.makeText(this, R.string.settings_privacy_policy_toast, Toast.LENGTH_SHORT).show());
 
         // Share App
-        binding.rowSettingsShareApp.setOnClickListener(v ->
-                Toast.makeText(this, R.string.settings_share_app_toast, Toast.LENGTH_SHORT).show());
+        binding.rowSettingsShareApp.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                shareapp(SettingsActivity.this);
+            }
+        });
     }
 
     private void showAppLanguagePicker() {
@@ -559,6 +574,43 @@ public class SettingsActivity extends AppCompatActivity {
                 })
                 .create();
         LiquidGlassHelper.showGlassDialog(dialog);
+    }
+
+    public void shareapp(Context context) {
+        Bitmap bm = BitmapFactory.decodeResource(this.getResources(), R.drawable.final_logo);
+        File f = new File(getExternalCacheDir() + "/image.png");
+
+        try {
+            FileOutputStream outStream = new FileOutputStream(f);
+            bm.compress(Bitmap.CompressFormat.PNG, 100, outStream);
+            outStream.flush();
+            outStream.close();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+        shareIntent.setType("image/*");
+        shareIntent.putExtra(Intent.EXTRA_TEXT, "https://play.google.com/store/apps/details?id=" + this.getPackageName());
+        Uri urishare;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            urishare = FileProvider.getUriForFile(this, this.getPackageName() + ".fileprovider", f);
+        } else {
+            urishare = Uri.fromFile(f);
+        }
+        shareIntent.putExtra(Intent.EXTRA_STREAM, urishare);
+        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        this.startActivity(Intent.createChooser(shareIntent, "Share Image using"));
+    }
+
+    public static void gotoStore(Context context) {
+        Uri uri = Uri.parse("market://details?id=" + context.getPackageName());
+        Intent myAppLinkToMarket = new Intent(Intent.ACTION_VIEW, uri);
+        try {
+            myAppLinkToMarket.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(myAppLinkToMarket);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(context, "Please Check Internet Connenction", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void finishScreen() {
