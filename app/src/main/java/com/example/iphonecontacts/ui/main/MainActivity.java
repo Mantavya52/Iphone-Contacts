@@ -138,6 +138,9 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> defaultDialerLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 isDefaultDialerPromptInFlight = false;
+                if (isDefaultPhoneApp()) {
+                    updatePermissionUiAndLoad();
+                }
                 updateDefaultDialerBanner();
                 continueInitialPermissionSequence();
             });
@@ -418,6 +421,11 @@ public class MainActivity extends AppCompatActivity {
                     0,
                     dockHorizPad + systemBars.right,
                     bottomPad);
+            binding.defaultDialerBanner.setPadding(
+                    systemBars.left,
+                    systemBars.top,
+                    systemBars.right,
+                    systemBars.bottom);
             return insets;
         });
     }
@@ -457,6 +465,13 @@ public class MainActivity extends AppCompatActivity {
     private void updateOngoingCallBanner() {
         ongoingCallHandler.removeCallbacks(ongoingCallTimerRunnable);
         if (binding == null) {
+            return;
+        }
+        if (!isDefaultPhoneApp()) {
+            if (binding.ongoingCallBanner.getVisibility() != View.GONE) {
+                binding.ongoingCallBanner.setVisibility(View.GONE);
+                applyTopInsets();
+            }
             return;
         }
         CallManager.NotificationSnapshot snapshot =
@@ -596,6 +611,11 @@ public class MainActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (!isDefaultPhoneApp()) {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    return;
+                }
                 if (isFavoritePickerOpen) {
                     closeFavoriteContactPicker();
                 } else if (isSearchOpen) {
@@ -615,16 +635,28 @@ public class MainActivity extends AppCompatActivity {
     private void updatePermissionUiAndLoad() {
         boolean granted = PermissionHelper.hasCorePermissions(this);
         viewModel.setPermissionsGranted(granted);
-        binding.permissionBanner.setVisibility(granted ? View.GONE : View.VISIBLE);
+        binding.permissionBanner.setVisibility(
+                (granted || !isDefaultPhoneApp()) ? View.GONE : View.VISIBLE);
         viewModel.refreshAllData();
     }
 
     private void updateDefaultDialerBanner() {
-        boolean show = !isDefaultPhoneApp()
-                && !isSearchOpen
-                && !isFavoritePickerOpen
-                && PermissionHelper.hasCorePermissions(this);
-        binding.defaultDialerBanner.setVisibility(show ? View.VISIBLE : View.GONE);
+        boolean isDefault = isDefaultPhoneApp();
+        binding.defaultDialerBanner.setVisibility(isDefault ? View.GONE : View.VISIBLE);
+        binding.fragmentContainer.setVisibility(isDefault ? View.VISIBLE : View.GONE);
+        binding.bottomNavContainer.setVisibility(
+                isDefault && !isSearchOpen && !isFavoritePickerOpen ? View.VISIBLE : View.GONE);
+        if (!isDefault) {
+            binding.permissionBanner.setVisibility(View.GONE);
+            if (binding.ongoingCallBanner.getVisibility() != View.GONE) {
+                binding.ongoingCallBanner.setVisibility(View.GONE);
+                applyTopInsets();
+            }
+        } else {
+            binding.permissionBanner.setVisibility(
+                    PermissionHelper.hasCorePermissions(this) ? View.GONE : View.VISIBLE);
+            updateOngoingCallBanner();
+        }
     }
 
     public void selectTab(Tab tab) {
@@ -697,6 +729,10 @@ public class MainActivity extends AppCompatActivity {
                     })
                     .start();
         } else {
+            if (!isDefaultPhoneApp()) {
+                binding.bottomNavContainer.setVisibility(View.GONE);
+                return;
+            }
             binding.bottomNavContainer.setVisibility(View.VISIBLE);
             binding.bottomNavContainer.setAlpha(0f);
             binding.bottomNavContainer.setTranslationY(40f);
@@ -746,14 +782,16 @@ public class MainActivity extends AppCompatActivity {
     public void closeSearch() {
         isSearchOpen = false;
         updateDefaultDialerBanner();
-        binding.bottomNavContainer.setVisibility(View.VISIBLE);
-        binding.bottomNavContainer.setAlpha(0f);
-        binding.bottomNavContainer.setTranslationY(40f);
-        binding.bottomNavContainer.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setDuration(200)
-                .start();
+        if (isDefaultPhoneApp()) {
+            binding.bottomNavContainer.setVisibility(View.VISIBLE);
+            binding.bottomNavContainer.setAlpha(0f);
+            binding.bottomNavContainer.setTranslationY(40f);
+            binding.bottomNavContainer.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(200)
+                    .start();
+        }
         selectTab(currentTab);
     }
 
@@ -800,14 +838,16 @@ public class MainActivity extends AppCompatActivity {
     public void closeFavoriteContactPicker() {
         isFavoritePickerOpen = false;
         updateDefaultDialerBanner();
-        binding.bottomNavContainer.setVisibility(View.VISIBLE);
-        binding.bottomNavContainer.setAlpha(0f);
-        binding.bottomNavContainer.setTranslationY(40f);
-        binding.bottomNavContainer.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setDuration(200)
-                .start();
+        if (isDefaultPhoneApp()) {
+            binding.bottomNavContainer.setVisibility(View.VISIBLE);
+            binding.bottomNavContainer.setAlpha(0f);
+            binding.bottomNavContainer.setTranslationY(40f);
+            binding.bottomNavContainer.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(200)
+                    .start();
+        }
 
         getSupportFragmentManager().executePendingTransactions();
         if (isUnifiedFavoritesOpen && !isClassicMode) {
@@ -898,9 +938,11 @@ public class MainActivity extends AppCompatActivity {
         isSearchOpen = false;
         isFavoritePickerOpen = false;
         updateDefaultDialerBanner();
-        binding.bottomNavContainer.setVisibility(View.VISIBLE);
-        binding.bottomNavContainer.setAlpha(1f);
-        binding.bottomNavContainer.setTranslationY(0f);
+        if (isDefaultPhoneApp()) {
+            binding.bottomNavContainer.setVisibility(View.VISIBLE);
+            binding.bottomNavContainer.setAlpha(1f);
+            binding.bottomNavContainer.setTranslationY(0f);
+        }
     }
 
     private void launchChildActivity(@NonNull Intent intent) {

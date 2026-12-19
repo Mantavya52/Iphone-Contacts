@@ -31,9 +31,10 @@ import com.example.iphonecontacts.ui.call.InCallActivity;
  */
 public class PhoneInCallService extends InCallService {
 
-    // New id: an existing channel's sound can't be changed after creation.
+    // New ids: an existing channel's sound or importance can't be changed after creation.
     private static final String INCOMING_CHANNEL_ID = "incoming_call_channel_silent";
-    private static final String ONGOING_CHANNEL_ID = "ongoing_call_channel_silent";
+    private static final String LEGACY_ONGOING_CHANNEL_ID = "ongoing_call_channel_silent";
+    private static final String ONGOING_CHANNEL_ID = "ongoing_call_channel_low";
     private static final int NOTIFICATION_ID = 4101;
 
     private static final int REQ_OPEN_IN_CALL = 0;
@@ -190,12 +191,13 @@ public class PhoneInCallService extends InCallService {
                 .setSmallIcon(R.drawable.ic_phone)
                 .setContentTitle(safeTitle)
                 .setContentText(statusText)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setOnlyAlertOnce(true)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setContentIntent(openInCallPending)
                 .setStyle(NotificationCompat.CallStyle.forOngoingCall(caller, hangUpPending));
 
@@ -203,12 +205,13 @@ public class PhoneInCallService extends InCallService {
                 .setSmallIcon(R.drawable.ic_phone)
                 .setContentTitle(safeTitle)
                 .setContentText(statusText)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setOnlyAlertOnce(true)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setContentIntent(openInCallPending)
                 .addAction(R.drawable.ic_phone, getString(R.string.in_call_hang_up), hangUpPending);
 
@@ -319,11 +322,14 @@ public class PhoneInCallService extends InCallService {
                 incomingChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
                 nm.createNotificationChannel(incomingChannel);
             }
+            if (nm.getNotificationChannel(LEGACY_ONGOING_CHANNEL_ID) != null) {
+                nm.deleteNotificationChannel(LEGACY_ONGOING_CHANNEL_ID);
+            }
             if (nm.getNotificationChannel(ONGOING_CHANNEL_ID) == null) {
                 NotificationChannel ongoingChannel = new NotificationChannel(
                         ONGOING_CHANNEL_ID,
                         getString(R.string.ongoing_call_notification_channel),
-                        NotificationManager.IMPORTANCE_HIGH);
+                        NotificationManager.IMPORTANCE_LOW);
                 ongoingChannel.setDescription(getString(R.string.ongoing_call_notification_channel_desc));
                 ongoingChannel.setSound(null, null);
                 ongoingChannel.enableVibration(false);
