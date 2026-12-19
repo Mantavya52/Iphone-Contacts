@@ -328,36 +328,29 @@ public final class ButtonStyleHelper {
         Context app = context.getApplicationContext();
         boolean flashOnCall = isFlashOnCallEnabled(app);
         boolean flashSilentOnly = isFlashInSilentModeOnlyEnabled(app);
-        if (flashOnCall) {
-            return true;
-        }
-        if (!flashSilentOnly) {
+        if (!flashOnCall && !flashSilentOnly) {
             return false;
         }
         AudioManager audio = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         int ringerMode = audio != null ? audio.getRingerMode() : AudioManager.RINGER_MODE_NORMAL;
-        return shouldFlashForRingerMode(false, true, ringerMode);
+        return shouldFlashForRingerMode(flashOnCall, flashSilentOnly, ringerMode);
     }
 
     /**
      * Evaluates whether flash should activate for the supplied toggle states and ringer mode.
      *
-     * <p>"Flash on Call" applies across all ringer modes; "Flash in Silent Mode Only" operates
-     * independently and triggers only when the device is in {@link AudioManager#RINGER_MODE_SILENT}
-     * or {@link AudioManager#RINGER_MODE_VIBRATE}.
+     * <p>"Flash on Call" controls flashing when the device is not in silent mode
+     * ({@link AudioManager#RINGER_MODE_NORMAL}), while "Flash in Silent Mode Only" controls
+     * flashing when the device is in silent mode ({@link AudioManager#RINGER_MODE_SILENT} or
+     * {@link AudioManager#RINGER_MODE_VIBRATE}).
      */
     public static boolean shouldFlashForRingerMode(
             boolean flashOnCallEnabled,
             boolean flashSilentOnlyEnabled,
             int ringerMode) {
-        if (flashOnCallEnabled) {
-            return true;
-        }
-        if (!flashSilentOnlyEnabled) {
-            return false;
-        }
-        return ringerMode == AudioManager.RINGER_MODE_SILENT
+        boolean isSilentMode = ringerMode == AudioManager.RINGER_MODE_SILENT
                 || ringerMode == AudioManager.RINGER_MODE_VIBRATE;
+        return isSilentMode ? flashSilentOnlyEnabled : flashOnCallEnabled;
     }
 
     /** Returns whether Flip to Silence is enabled (default OFF). */

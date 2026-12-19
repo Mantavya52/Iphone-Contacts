@@ -23,12 +23,12 @@ public class FlashAlertPreferenceTest {
     }
 
     @Test
-    public void flashOnCallEnabled_flashesInAllModes() {
+    public void flashOnCallOnlyEnabled_flashesOnlyWhenNotSilent() {
         assertTrue(ButtonStyleHelper.shouldFlashForRingerMode(
                 true, false, AudioManager.RINGER_MODE_NORMAL));
-        assertTrue(ButtonStyleHelper.shouldFlashForRingerMode(
+        assertFalse(ButtonStyleHelper.shouldFlashForRingerMode(
                 true, false, AudioManager.RINGER_MODE_VIBRATE));
-        assertTrue(ButtonStyleHelper.shouldFlashForRingerMode(
+        assertFalse(ButtonStyleHelper.shouldFlashForRingerMode(
                 true, false, AudioManager.RINGER_MODE_SILENT));
     }
 
