@@ -64,12 +64,14 @@
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@drawable/final_logo"
         android:supportsRtl="true"
-        android:theme="@style/Theme.IphoneContacts">
+        android:theme="@style/Theme.IphoneContacts"
+        tools:ignore="DiscouragedApi,LockedOrientationActivity">
 
         <activity
             android:name=".ui.main.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -95,116 +97,145 @@
         <activity
             android:name=".ui.onboarding.LanguageSelectionActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.detail.ContactDetailActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.detail.MyCardActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.detail.EditMyCardActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.detail.CallHistoryActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.create.CreateEditContactActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.create.PickExistingContactActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.DefaultSimActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.SettingsSectionActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.ButtonStyleActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.ButtonStylePreviewActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.WallpaperActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.WallpaperPreviewActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.LedLightActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.CustomizeCallActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.KeypadSoundActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.KeypadSoundTrimActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.SpeedDialSettingsActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
+
+        <activity
+            android:name=".ui.settings.QuickRepliesSettingsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.IphoneContacts"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.settings.DuplicateContactsActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.CallThemeActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
             android:name=".ui.settings.CallThemePreviewActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.IphoneContacts" />
 
         <activity
@@ -212,6 +243,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"
+            android:screenOrientation="portrait"
             android:showWhenLocked="true"
             android:theme="@style/Theme.IphoneContacts"
             android:turnScreenOn="true" />
@@ -221,6 +253,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"
+            android:screenOrientation="portrait"
             android:showWhenLocked="true"
             android:theme="@style/Theme.IphoneContacts"
             android:turnScreenOn="true" />

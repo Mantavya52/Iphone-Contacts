@@ -54,6 +54,7 @@ import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.LedLightConfig;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
 import com.example.iphonecontacts.util.PhoneFormatUtils;
+import com.example.iphonecontacts.util.QuickRepliesStore;
 import com.example.iphonecontacts.util.WallpaperCatalog;
 
 import java.util.List;
@@ -444,20 +445,79 @@ public class InCallActivity extends AppCompatActivity implements CallManager.Cal
     }
 
     private void showQuickReplyDialog() {
-        String[] replies = {
-                getString(R.string.in_call_quick_reply_1),
-                getString(R.string.in_call_quick_reply_2),
-                getString(R.string.in_call_quick_reply_3)
-        };
+        List<String> selectedReplies = QuickRepliesStore.getSelectedTexts(this);
+        String customOption = getString(R.string.in_call_quick_reply_custom);
+        String[] options = new String[selectedReplies.size() + 1];
+        for (int i = 0; i < selectedReplies.size(); i++) {
+            options[i] = selectedReplies.get(i);
+        }
+        options[selectedReplies.size()] = customOption;
+
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.in_call_quick_reply_title)
-                .setItems(replies, (d, which) -> {
-                    stopIncomingLedBorder();
-                    CallManager.getInstance().rejectWithMessage(replies[which]);
+                .setItems(options, (d, which) -> {
+                    if (which == selectedReplies.size()) {
+                        showCustomMessageDialog();
+                    } else {
+                        stopIncomingLedBorder();
+                        CallManager.getInstance().rejectWithMessage(options[which]);
+                    }
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .create();
         LiquidGlassHelper.showGlassDialog(dialog);
+    }
+
+    private void showCustomMessageDialog() {
+        // Silence ringtone while typing so the user can compose comfortably.
+        CallManager.getInstance().silenceRinger();
+
+        float density = getResources().getDisplayMetrics().density;
+        int pad = Math.round(18f * density);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, Math.round(10f * density), pad, 0);
+
+        EditText input = new EditText(this);
+        input.setHint(R.string.in_call_custom_message_hint);
+        input.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setMinLines(2);
+        input.setMaxLines(4);
+        input.setBackgroundResource(R.drawable.bg_glass_search_pill);
+        input.setTextColor(getColor(R.color.ios_text_primary));
+        input.setHintTextColor(getColor(R.color.ios_text_secondary));
+        input.setPadding(
+                Math.round(14f * density),
+                Math.round(12f * density),
+                Math.round(14f * density),
+                Math.round(12f * density));
+        container.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.in_call_custom_message_title)
+                .setView(container)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.in_call_custom_message_send, null)
+                .create();
+        LiquidGlassHelper.showGlassDialog(dialog);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(
+                    ContextCompat.getDrawable(this, R.drawable.bg_glass_dialog_opaque));
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String message = input.getText().toString().trim();
+            if (TextUtils.isEmpty(message)) {
+                Toast.makeText(this, R.string.in_call_custom_message_empty, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            dialog.dismiss();
+            stopIncomingLedBorder();
+            CallManager.getInstance().rejectWithMessage(message);
+        });
     }
 
     private void buildDtmfKeypad() {

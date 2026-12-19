@@ -552,16 +552,38 @@ public final class CallManager {
     }
 
     public void rejectWithMessage(@NonNull String message) {
-        flashStoppedForCurrentCall = true;
-        FlashCallController.getInstance().stopFlashing();
-        if (currentCall == null) {
+        silenceLocalRinger();
+        final Call targetCall = currentCall;
+        if (targetCall == null) {
             return;
         }
-        if (currentCall.getState() == Call.STATE_RINGING) {
+        if (targetCall.getState() == Call.STATE_RINGING) {
             currentCallRejectedLocally = true;
-            currentCall.reject(true, message);
+            String trimmed = message.trim();
+            try {
+                targetCall.reject(!TextUtils.isEmpty(trimmed), TextUtils.isEmpty(trimmed) ? null : trimmed);
+            } catch (Exception ignored) {
+                try {
+                    targetCall.reject(false, null);
+                } catch (Exception ignoredInner) {
+                }
+            }
+            // Fallback: some Telecom/OEM implementations fail to terminate a ringing call after
+            // reject(true, message); ensure the call ends like Google/iOS Phone apps.
+            mainHandler.postDelayed(() -> {
+                if (targetCall.getState() == Call.STATE_RINGING) {
+                    try {
+                        targetCall.reject(false, null);
+                    } catch (Exception ignored) {
+                        try {
+                            targetCall.disconnect();
+                        } catch (Exception ignoredInner) {
+                        }
+                    }
+                }
+            }, 600L);
         } else {
-            currentCall.disconnect();
+            targetCall.disconnect();
         }
     }
 

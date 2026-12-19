@@ -46,6 +46,7 @@ import com.example.iphonecontacts.util.HomeCountryStore;
 import com.example.iphonecontacts.util.IosAnimHelper;
 import com.example.iphonecontacts.util.KeypadSoundStore;
 import com.example.iphonecontacts.util.LiquidGlassHelper;
+import com.example.iphonecontacts.util.QuickRepliesStore;
 import com.example.iphonecontacts.util.SimSelector;
 
 import java.util.ArrayList;
@@ -246,6 +247,12 @@ public class SettingsActivity extends AppCompatActivity {
             IosAnimHelper.applyOpenTransition(this);
         });
 
+        // Quick Responses
+        binding.rowSettingsQuickReplies.setOnClickListener(v -> {
+            childSettingsLauncher.launch(new Intent(this, QuickRepliesSettingsActivity.class));
+            IosAnimHelper.applyOpenTransition(this);
+        });
+
         // Check Duplicate Contacts
         binding.rowSettingsDuplicateContacts.setOnClickListener(v -> {
             childSettingsLauncher.launch(new Intent(this, DuplicateContactsActivity.class));
@@ -437,6 +444,10 @@ public class SettingsActivity extends AppCompatActivity {
         binding.tvCurrentDefaultSim.setText(SimSelector.getDefaultSimLabel(this));
         binding.tvCurrentHomeCountry.setText(HomeCountryStore.get(this).label());
         binding.tvCurrentAppLanguage.setText(AppLanguageStore.getSelectedLabel(this));
+        binding.tvCurrentQuickReplies.setText(getString(
+                R.string.quick_replies_count_format,
+                QuickRepliesStore.getSelectedCount(this),
+                QuickRepliesStore.MAX_SELECTED));
         updateThemeUi(ButtonStyleHelper.isDarkThemeActive(this));
         syncFlashToggleState();
         boolean flipEnabled = ButtonStyleHelper.isFlipToSilenceEnabled(this);
